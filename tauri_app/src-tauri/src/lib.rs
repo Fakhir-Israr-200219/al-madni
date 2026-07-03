@@ -19,10 +19,12 @@
 use db::entities::company::Model as CompanyModel;
 use db::repositories::company_repo::CreateCompanyInput;
 use db::{establish_connection, RepoContainer};
+use migration::{Migrator, MigratorTrait};
 use service::AppResult;
 use service::CompanyService;
 use std::sync::Arc;
-use tauri::Manager; // 🔥 Yeh line error ko khatam karegi
+use tauri::Manager;
+use sea_orm::{ConnectionTrait, Statement, DbBackend}; // 🔥 Yeh line error ko khatam karegi
 
 // 1. AppState Jo Poori App Mein Shared Hoga
 pub struct AppState {
@@ -67,6 +69,29 @@ pub fn run() {
                     .await
                     .expect("Failed to connect to SQLite database");
 
+                Migrator::up(&db_conn, None)
+                    .await
+                    .expect("Failed to run database migrations");
+
+                use sea_orm::{ConnectionTrait, DbBackend, Statement};
+                let result = db_conn
+                    .query_all(Statement::from_string(
+                        DbBackend::Sqlite,
+                        "SELECT name FROM sqlite_master WHERE type='table';".to_owned(),
+                    ))
+                    .await
+                    .expect("Failed to query tables");
+
+                println!("🔍 Tables in database:");
+                for row in result {
+                    let name: String = row.try_get("", "name").unwrap();
+                    println!("  - {}", name);
+                }
+
+                println!(
+                    "🔍 Current working directory: {:?}",
+                    std::env::current_dir()
+                );
                 // Repositories ka container banao
                 let repos = Arc::new(RepoContainer::new(db_conn));
 

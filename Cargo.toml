@@ -2,6 +2,7 @@
 members = [
     "db",
     "service",
-    "tauri_app/src-tauri"
+    "tauri_app/src-tauri",
+    "migration"
 ]
 resolver = "3"

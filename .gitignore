@@ -1,0 +1,47 @@
+# ==========================================
+# 🦀 Rust & Cargo (db, service, tauri_app backend)
+# ==========================================
+# Cargo ka main build directory jahan saari heavy files banti hain
+/target/
+# Kisi bhee sub-crate ka local target folder (agar koi isolated build chali ho)
+**/target/
+
+# Cargo locks aur local test configuration files
+Cargo.lock
+
+# ==========================================
+# 🟢 Node & Frontend (tauri_app frontend)
+# ==========================================
+# Node modules folder jo internet se download hota hy
+**/node_modules/
+# Vite/React ke build distribution outputs
+**/dist/
+# Local logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ==========================================
+# 🗄️ Database & Environment (Local Files)
+# ==========================================
+# Jo SQLite database file automatic chalte huay banegi (cats.db)
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Environment variables (agar tumne secret keys rakhi hon)
+.env
+.env.local
+.env.*.local
+
+# ==========================================
+# 💻 Operating System & IDEs
+# ==========================================
+# VS Code specific settings aur caches
+.vscode/
+# Mac OS specific cache files
+.DS_Store
+# Windows specific thumbnail caches
+Thumbs.db

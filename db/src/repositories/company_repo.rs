@@ -56,4 +56,12 @@ impl CompanyRepository {
             None => Err(DbErr::RecordNotFound("Company not found".to_owned())),
         }
     }
+
+    pub async fn get_by_id(&self, id: i32) -> Result<Option<CompanyModel>, DbErr> {
+        Company::find_by_id(id).one(&self.db).await
+    }
+
+    pub async fn delete(&self, id: i32) -> Result<DeleteResult, DbErr> {
+        Company::delete_by_id(id).exec(&self.db).await
+    }
 }

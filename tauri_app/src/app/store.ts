@@ -1,11 +1,15 @@
 import { configureStore } from "@reduxjs/toolkit";
+import companyReducer from "./Slices/companySlice"; // Apne file ka sahi path set karein
+
 export const store = configureStore({
   reducer: {
+    // Yahan company reducer map ho gaya
+    company: companyReducer,
   },
-  middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware().concat(),
+  // Agar aapko koi custom middleware (jaise logging ya RTK Query) add nahi karna, 
+  // to is line ko simple default par chora ja sakta hy:
+  middleware: (getDefaultMiddleware) => getDefaultMiddleware(),
 });
-
 
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;

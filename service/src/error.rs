@@ -1,5 +1,3 @@
-// G:\POS\service\src\error.rs
-
 use serde::Serialize;
 use sea_orm::DbErr;
 

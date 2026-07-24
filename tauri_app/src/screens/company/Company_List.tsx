@@ -29,7 +29,7 @@ const Company_List = () => {
 
   // Local States
   const [perPage, setPerPage] = useState(20);
-  const [currentPage, setCurrentPage] = useState(1);
+  const currentPage = 1;
   const [search, setSearch] = useState("");
   const [searchId, setSearchId] = useState("");
   const [showFilters, setShowFilters] = useState(false);

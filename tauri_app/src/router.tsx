@@ -1,7 +1,7 @@
 import { createBrowserRouter } from "react-router-dom";
 import Layout from "./shear/Layout";
 import Dashboard from "./screens/Dashboard";
-import App from "./App";
+// import App from "./App";
 import Company_List from "./screens/company/Company_List";
 import Company_create_update from "./screens/company/Company_create_update";
 import NotFound from "./screens/NotFound";

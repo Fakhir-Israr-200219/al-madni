@@ -1,10 +1,12 @@
 import { configureStore } from "@reduxjs/toolkit";
-import companyReducer from "./Slices/companySlice"; // Apne file ka sahi path set karein
+import companyReducer from "./Slices/companySlice";
+import  brandReducer from "./Slices/brandSlice"; // Apne file ka sahi path set karein
 
 export const store = configureStore({
   reducer: {
     // Yahan company reducer map ho gaya
     company: companyReducer,
+    brand: brandReducer,
   },
   // Agar aapko koi custom middleware (jaise logging ya RTK Query) add nahi karna, 
   // to is line ko simple default par chora ja sakta hy:

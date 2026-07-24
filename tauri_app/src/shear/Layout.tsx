@@ -17,7 +17,7 @@ const menuItems = [
   {
     label: "App", icon: FaMagento, path: "/app",
   },
-  { label: "Order Management", icon: FaShoppingCart, path: "/orderlist" },
+  { label: "Brand", icon: FaShoppingCart, path: "/brand" },
   {
     label: "Stores",
     icon: FaStore,

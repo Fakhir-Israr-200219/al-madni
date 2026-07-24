@@ -30,6 +30,7 @@ impl CompanyRepository {
             id: NotSet, 
             name: Set(input.name),
             phone: Set(input.phone),
+            ..Default::default()
         };
         
         new_company.insert(&self.db).await

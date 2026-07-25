@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "../../app/store";
@@ -11,12 +11,17 @@ import {
 import { fetchCompanies } from "../../app/Slices/companySlice";
 import {
   FaSearch,
-  FaFilter,
   FaColumns,
   FaChevronLeft,
   FaChevronRight,
   FaChevronDown,
   FaTrash,
+  FaEdit,
+  FaPlus,
+  FaTimes,
+  FaBuilding,
+  FaHashtag,
+  FaDownload,
 } from "react-icons/fa";
 
 const Brand_List = () => {
@@ -31,99 +36,242 @@ const Brand_List = () => {
 
   // Local States
   const [perPage, setPerPage] = useState(20);
-  const currentPage = 1;
+  const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState("");
   const [searchId, setSearchId] = useState("");
-  const [showFilters, setShowFilters] = useState(false);
   const [showColumns, setShowColumns] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+
+  // Column Visibility State
+  const [visibleColumns, setVisibleColumns] = useState({
+    id: true,
+    name: true,
+    company: true,
+    status: true,
+    actions: true,
+  });
 
   useEffect(() => {
     dispatch(fetchBrands());
     dispatch(fetchCompanies());
   }, [dispatch]);
 
-  // Handle Delete
-  const handleDelete = (id: number) => {
-    if (confirm("Are you sure you want to delete this brand?")) {
-      dispatch(deleteBrand(id));
-    }
+  // OPTIMIZATION 1: Map Companies for O(1) Instant Lookup
+  const companyMap = useMemo(() => {
+    const map = new Map<number, string>();
+    companies.forEach((c) => map.set(c.id, c.name));
+    return map;
+  }, [companies]);
+
+  // Helper to get company name safely
+  const getCompanyName = useCallback(
+    (compId: number) => companyMap.get(compId) || `Company #${compId}`,
+    [companyMap]
+  );
+
+  // OPTIMIZATION 2: Reset pagination when filters change
+  const handleSearchChange = (val: string) => {
+    setSearch(val);
+    setCurrentPage(1);
   };
+
+  const handleStatusChange = (val: "all" | "active" | "inactive") => {
+    setStatusFilter(val);
+    setCurrentPage(1);
+  };
+
+  // Handle Delete
+  const handleDelete = useCallback(
+    (id: number) => {
+      if (window.confirm("Are you sure you want to delete this brand?")) {
+        dispatch(deleteBrand(id));
+      }
+    },
+    [dispatch]
+  );
 
   // Handle Search by ID
   const handleSearchById = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!searchId) return;
-    dispatch(searchBrandById(parseInt(searchId)));
+    if (!searchId.trim()) return;
+    dispatch(searchBrandById(parseInt(searchId.trim())));
+    setCurrentPage(1);
   };
 
-  // Helper to get company name by company_id
-  const getCompanyName = (comp_id: number) => {
-    const comp = companies.find((c) => c.id === comp_id);
-    return comp ? comp.name : `Company #${comp_id}`;
+  // Filtered & Search Data Logic
+  const filteredBrands = useMemo(() => {
+    if (searchedBrand) return [searchedBrand];
+
+    const query = search.toLowerCase().trim();
+
+    return brands.filter((b) => {
+      const matchesSearch =
+        !query ||
+        b.name.toLowerCase().includes(query) ||
+        (b.description && b.description.toLowerCase().includes(query));
+
+      const matchesStatus =
+        statusFilter === "all"
+          ? true
+          : statusFilter === "active"
+            ? b.is_active
+            : !b.is_active;
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [brands, searchedBrand, search, statusFilter]);
+
+  // Client-side Pagination Logic
+  const totalPages = Math.ceil(filteredBrands.length / perPage) || 1;
+  const paginatedBrands = useMemo(() => {
+    const start = (currentPage - 1) * perPage;
+    return filteredBrands.slice(start, start + perPage);
+  }, [filteredBrands, currentPage, perPage]);
+
+  const toggleColumn = (key: keyof typeof visibleColumns) => {
+    setVisibleColumns((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  // Filtered List
-  const displayBrands = searchedBrand
-    ? [searchedBrand]
-    : brands.filter((b) =>
-        b.name.toLowerCase().includes(search.toLowerCase()) ||
-        (b.description && b.description.toLowerCase().includes(search.toLowerCase()))
-      );
+  // OPTIMIZATION 3: Blob-based CSV Exporter (Safe & Fast)
+  const handleExportCSV = useCallback(() => {
+    if (filteredBrands.length === 0) {
+      alert("No data available to export");
+      return;
+    }
 
-  const thClass =
-    "px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wide whitespace-nowrap";
-  const tdClass = "px-4 py-3 text-xs text-gray-600 whitespace-nowrap";
+    const headers = ["ID", "Brand Name", "Description", "Company ID", "Status"];
+    const rows = filteredBrands.map((b) => [
+      b.id,
+      `"${b.name.replace(/"/g, '""')}"`,
+      `"${(b.description || "").replace(/"/g, '""')}"`,
+      b.company_id,
+      b.is_active ? "Active" : "Inactive",
+    ]);
+
+    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `brands_export_${Date.now()}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }, [filteredBrands]);
 
   return (
-    <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-      {/* HEADER */}
-      <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between flex-wrap gap-3">
+    <div className="space-y-3 p-1 w-full mx-auto">
+      {/* 1. COMPACT HEADER BAR */}
+      <div className="bg-white rounded-xl px-4 py-2.5 shadow-xs border border-gray-100 flex items-center justify-between gap-3 w-full">
         <div>
-          <h2 className="text-xl font-semibold text-gray-800">
+          <h1 className="text-lg font-bold text-gray-900 tracking-tight leading-tight">
             Brand Directory
-          </h2>
-          <p className="text-sm text-gray-400 mt-0.5">
-            Manage your registered product brands and associated companies
+          </h1>
+          <p className="text-xs text-gray-400">
+            Manage product brands, search records, and associated companies.
           </p>
         </div>
+
         <button
           onClick={() => navigate("/brand_create")}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm font-semibold hover:opacity-90 transition-all"
-          style={{ background: "linear-gradient(to right, #f97316, #ea580c)" }}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 shrink-0 cursor-pointer"
         >
-          + Add New Brand
+          <FaPlus className="text-[10px]" /> Add Brand
         </button>
       </div>
 
-      {/* TOOLBAR */}
-      <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3 flex-wrap">
-          {/* General Search */}
-          <div className="flex items-center border border-gray-200 rounded-xl px-4 py-2 bg-gray-50 focus-within:border-teal-400 transition-all">
-            <input
-              placeholder="Search by brand name..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="bg-transparent text-sm text-gray-700 outline-none w-64 placeholder-gray-400"
-            />
-            <FaSearch className="text-gray-400 text-sm ml-2" />
+      {/* 2. FILTER CARD */}
+      <div className="bg-white rounded-xl p-3 shadow-xs border border-gray-100 space-y-3 w-full">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 w-full">
+          {/* Field 1: Name Search */}
+          <div className="flex items-center gap-2 w-full">
+            <label className="text-[11px] font-semibold text-gray-600 whitespace-nowrap shrink-0">
+              Brand Name:
+            </label>
+            <div className="relative w-full">
+              <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+              <input
+                type="text"
+                placeholder="e.g. Nike, Adidas..."
+                value={search}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                className="w-full pl-8 pr-7 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 placeholder-gray-400 outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => handleSearchChange("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                >
+                  <FaTimes className="text-[10px]" />
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* Direct Search by ID */}
-          <form onSubmit={handleSearchById} className="flex items-center gap-2">
-            <input
-              type="number"
-              placeholder="ID Search..."
-              value={searchId}
-              onChange={(e) => setSearchId(e.target.value)}
-              className="w-28 px-3 py-2 rounded-xl border border-gray-200 text-xs outline-none focus:border-teal-400 bg-gray-50"
-            />
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-xl border border-gray-200 text-xs font-medium hover:bg-gray-50"
+          {/* Field 2: Direct ID Search */}
+          <form onSubmit={handleSearchById} className="flex items-center gap-2 w-full">
+            <label className="text-[11px] font-semibold text-gray-600 whitespace-nowrap shrink-0">
+              Brand ID:
+            </label>
+            <div className="relative w-full">
+              <FaHashtag className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+              <input
+                type="number"
+                placeholder="e.g. 101"
+                value={searchId}
+                onChange={(e) => setSearchId(e.target.value)}
+                className="w-full pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 placeholder-gray-400 outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all"
+              />
+            </div>
+          </form>
+
+          {/* Field 3: Status Filter Dropdown */}
+          <div className="flex items-center gap-2 w-full">
+            <label className="text-[11px] font-semibold text-gray-600 whitespace-nowrap shrink-0">
+              Status:
+            </label>
+            <select
+              value={statusFilter}
+              onChange={(e) =>
+                handleStatusChange(e.target.value as "all" | "active" | "inactive")
+              }
+              className="w-full px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 font-medium outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all cursor-pointer"
             >
-              Search ID
+              <option value="all">All Statuses</option>
+              <option value="active">Active Only</option>
+              <option value="inactive">Inactive Only</option>
+            </select>
+          </div>
+        </div>
+
+        {/* BOTTOM ACTIONS TOOLBAR */}
+        <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
+          <span className="text-[11px] text-gray-400 font-medium hidden sm:inline">
+            Quick filter actions
+          </span>
+
+          <div className="flex items-center gap-2 ml-auto">
+            {/* Reset All Button */}
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setSearchId("");
+                setStatusFilter("all");
+                setCurrentPage(1);
+                if (searchedBrand) {
+                  dispatch(clearSearchedBrand());
+                }
+              }}
+              className="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 bg-gray-50 hover:bg-gray-100 active:bg-gray-200 transition-all text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+            >
+              <FaTimes className="text-[10px]" /> Reset All
             </button>
+
+            {/* Clear ID Result */}
             {searchedBrand && (
               <button
                 type="button"
@@ -131,168 +279,251 @@ const Brand_List = () => {
                   dispatch(clearSearchedBrand());
                   setSearchId("");
                 }}
-                className="px-3 py-2 rounded-xl bg-gray-100 text-xs text-gray-600 hover:bg-gray-200"
+                className="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 transition-all text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
               >
-                Clear
+                <FaTimes className="text-[10px]" /> Clear ID Result
               </button>
             )}
-          </form>
-        </div>
 
-        <div className="flex items-center gap-3 flex-wrap">
-          <button
-            onClick={() => setShowFilters(!showFilters)}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-medium transition-all ${
-              showFilters
-                ? "border-teal-400 text-teal-600 bg-teal-50"
-                : "border-gray-200 text-gray-600 hover:bg-gray-50"
-            }`}
-          >
-            <FaFilter className="text-xs" /> Filters
-          </button>
-          <div className="relative">
+            {/* Find by ID */}
             <button
-              onClick={() => setShowColumns(!showColumns)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 text-gray-600 text-xs font-medium hover:bg-gray-50"
+              type="button"
+              onClick={handleSearchById}
+              className="px-4 py-1.5 bg-gray-900 text-white rounded-lg text-xs font-semibold hover:bg-gray-800 active:scale-95 transition-all shrink-0 shadow-xs cursor-pointer"
             >
-              <FaColumns className="text-xs" /> Columns{" "}
-              <FaChevronDown className="text-xs opacity-50" />
+              Find by ID
             </button>
-            {showColumns && (
-              <>
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => setShowColumns(false)}
-                />
-                <div className="absolute right-0 top-10 z-20 bg-white rounded-xl shadow-lg border border-gray-100 p-3 w-48 space-y-2">
-                  {["ID", "Brand Name", "Company Name", "Status", "Actions"].map(
-                    (col) => (
-                      <label
-                        key={col}
-                        className="flex items-center gap-2 text-xs text-gray-600 cursor-pointer"
-                      >
-                        <input
-                          type="checkbox"
-                          defaultChecked
-                          className="accent-teal-500"
-                        />{" "}
-                        {col}
-                      </label>
-                    )
-                  )}
-                </div>
-              </>
-            )}
           </div>
         </div>
       </div>
 
-      {/* PAGINATION BAR */}
-      <div className="px-6 py-3 border-b border-gray-100 flex items-center justify-between flex-wrap gap-2">
-        <span className="text-xs text-gray-400">
-          <span className="font-semibold text-gray-700">
-            {displayBrands.length}
-          </span>{" "}
-          records found {loading && "(Loading...)"}
-        </span>
-        <div className="flex items-center gap-2">
-          <select
-            value={perPage}
-            onChange={(e) => setPerPage(Number(e.target.value))}
-            className="px-2 py-1.5 border border-gray-200 rounded-xl text-xs text-gray-600 outline-none bg-gray-50"
-          >
-            {[20, 30, 50, 100].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-          <span className="text-xs text-gray-400">per page</span>
-          <button
-            className="w-7 h-7 rounded-lg border border-gray-200 flex items-center justify-center hover:bg-gray-50 text-gray-400"
-            disabled={currentPage === 1}
-          >
-            <FaChevronLeft className="text-xs" />
-          </button>
-          <span className="text-xs font-medium text-gray-700">
-            {currentPage} of 1
-          </span>
-          <button className="w-7 h-7 rounded-lg border border-gray-200 flex items-center justify-center hover:bg-gray-50 text-gray-400">
-            <FaChevronRight className="text-xs" />
-          </button>
-        </div>
-      </div>
-
-      {/* TABLE */}
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse min-w-[700px]">
-          <thead>
-            <tr
-              style={{
-                background: "linear-gradient(to right, #38bdf8, #3b82f6)",
-              }}
-            >
-              <th className={thClass}>ID</th>
-              <th className={thClass}>Brand Name</th>
-              <th className={thClass}>Associated Company</th>
-              <th className={thClass}>Status</th>
-              <th className={`${thClass} text-right`}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {displayBrands.map((brand) => (
-              <tr
-                key={brand.id}
-                className="border-b border-gray-200 hover:bg-blue-50/30 transition-all"
-              >
-                <td className={`${tdClass} font-medium text-gray-700`}>
-                  #{brand.id}
-                </td>
-                <td className={`${tdClass} font-semibold text-gray-800`}>
-                  {brand.name}
-                </td>
-                <td className={tdClass}>
-                  <span className="bg-gray-100 text-gray-700 px-2.5 py-1 rounded-lg text-xs font-medium">
-                    {getCompanyName(brand.company_id)}
-                  </span>
-                </td>
-                <td className={tdClass}>
-                  <span
-                    className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                      brand.is_active
-                        ? "bg-emerald-100 text-emerald-700"
-                        : "bg-red-100 text-red-600"
-                    }`}
-                  >
-                    {brand.is_active ? "Active" : "Inactive"}
-                  </span>
-                </td>
-                <td className={`${tdClass} text-right space-x-3`}>
-                  <button
-                    onClick={() => navigate(`/brand_create/${brand.id}`)}
-                    className="text-xs font-semibold text-blue-600 hover:text-blue-800 transition-colors"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => handleDelete(brand.id)}
-                    className="text-xs font-semibold text-red-500 hover:text-red-700 transition-colors"
-                  >
-                    <FaTrash className="inline mb-0.5" />
-                  </button>
-                </td>
-              </tr>
-            ))}
-
-            {displayBrands.length === 0 && !loading && (
-              <tr>
-                <td colSpan={5} className="text-center py-12 text-gray-500">
-                  No brands found.
-                </td>
-              </tr>
+      {/* 3. DATA GRID CONTAINER */}
+      <div className="bg-white rounded-xl shadow-xs border border-gray-100 overflow-hidden w-full">
+        {/* TOP STATUS BAR */}
+        <div className="px-4 py-2 bg-gray-50/60 border-b border-gray-100 flex items-center justify-between text-xs text-gray-500">
+          <div className="flex items-center gap-2">
+            <span>
+              Showing <strong className="text-gray-800">{paginatedBrands.length}</strong> of{" "}
+              <strong className="text-gray-800">{filteredBrands.length}</strong> entries
+            </span>
+            {loading && (
+              <span className="text-orange-600 font-medium text-[11px] animate-pulse">
+                Updating...
+              </span>
             )}
-          </tbody>
-        </table>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* Export CSV Button */}
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 active:scale-95 text-xs font-semibold transition-all shadow-2xs cursor-pointer"
+              title="Export current list to CSV"
+            >
+              <FaDownload className="text-[10px] text-gray-500" /> Export
+            </button>
+
+            {/* Toggle Columns Dropdown */}
+            <div className="relative">
+              <button
+                onClick={() => setShowColumns(!showColumns)}
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-gray-200 text-gray-700 bg-white text-xs font-semibold hover:bg-gray-50 transition-all shadow-2xs cursor-pointer"
+              >
+                <FaColumns className="text-[10px]" /> Columns{" "}
+                <FaChevronDown className="text-[8px] opacity-60" />
+              </button>
+
+              {showColumns && (
+                <>
+                  <div
+                    className="fixed inset-0 z-10"
+                    onClick={() => setShowColumns(false)}
+                  />
+                  <div className="absolute right-0 top-8 z-20 bg-white rounded-xl shadow-lg border border-gray-100 p-2 w-44 space-y-1">
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-2 py-0.5">
+                      Toggle Columns
+                    </p>
+                    {Object.keys(visibleColumns).map((col) => (
+                      <label
+                        key={col}
+                        className="flex items-center justify-between px-2 py-1 rounded-lg hover:bg-gray-50 text-xs text-gray-700 cursor-pointer capitalize font-medium"
+                      >
+                        {col}
+                        <input
+                          type="checkbox"
+                          checked={
+                            visibleColumns[col as keyof typeof visibleColumns]
+                          }
+                          onChange={() =>
+                            toggleColumn(col as keyof typeof visibleColumns)
+                          }
+                          className="w-3.5 h-3.5 rounded accent-orange-600 cursor-pointer"
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* GRID TABLE */}
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-left">
+            <thead>
+              <tr className="bg-gray-50/40 border-b border-gray-100 text-gray-500 text-[10px] font-bold uppercase tracking-wider">
+                {visibleColumns.id && <th className="px-4 py-2.5">ID</th>}
+                {visibleColumns.name && <th className="px-4 py-2.5">Brand Name</th>}
+                {visibleColumns.company && <th className="px-4 py-2.5">Associated Company</th>}
+                {visibleColumns.status && <th className="px-4 py-2.5">Status</th>}
+                {visibleColumns.actions && <th className="px-4 py-2.5 text-right">Actions</th>}
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-gray-100 text-xs text-gray-700">
+              {paginatedBrands.map((brand) => (
+                <tr
+                  key={brand.id}
+                  className="hover:bg-orange-50/20 transition-colors group"
+                >
+                  {/* ID */}
+                  {visibleColumns.id && (
+                    <td className="px-4 py-2.5 font-mono font-semibold text-gray-500">
+                      #{brand.id}
+                    </td>
+                  )}
+
+                  {/* BRAND NAME */}
+                  {visibleColumns.name && (
+                    <td className="px-4 py-2.5">
+                      <div className="font-semibold text-gray-900 text-xs">
+                        {brand.name}
+                      </div>
+                      {brand.description && (
+                        <div className="text-gray-400 text-[10px] truncate max-w-xs">
+                          {brand.description}
+                        </div>
+                      )}
+                    </td>
+                  )}
+
+                  {/* COMPANY */}
+                  {visibleColumns.company && (
+                    <td className="px-4 py-2.5">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gray-100 text-gray-700 font-medium text-[11px]">
+                        <FaBuilding className="text-gray-400 text-[9px]" />
+                        {getCompanyName(brand.company_id)}
+                      </span>
+                    </td>
+                  )}
+
+                  {/* STATUS */}
+                  {visibleColumns.status && (
+                    <td className="px-4 py-2.5">
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${brand.is_active
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            : "bg-red-50 text-red-600 border border-red-200"
+                          }`}
+                      >
+                        <span
+                          className={`w-1 h-1 rounded-full mr-1 ${brand.is_active ? "bg-emerald-500" : "bg-red-500"
+                            }`}
+                        />
+                        {brand.is_active ? "Active" : "Inactive"}
+                      </span>
+                    </td>
+                  )}
+
+                  {/* ACTIONS */}
+                  {visibleColumns.actions && (
+                    <td className="px-4 py-2.5 text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => navigate(`/brand_create/${brand.id}`)}
+                          className="p-1.5 rounded text-gray-500 hover:text-orange-600 hover:bg-orange-50 transition-all cursor-pointer"
+                          title="Edit Brand"
+                        >
+                          <FaEdit className="text-xs" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(brand.id)}
+                          className="p-1.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50 transition-all cursor-pointer"
+                          title="Delete Brand"
+                        >
+                          <FaTrash className="text-xs" />
+                        </button>
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              ))}
+
+              {/* EMPTY STATE */}
+              {paginatedBrands.length === 0 && !loading && (
+                <tr>
+                  <td
+                    colSpan={Object.values(visibleColumns).filter(Boolean).length}
+                    className="text-center py-10 text-gray-400"
+                  >
+                    <div className="max-w-xs mx-auto space-y-1">
+                      <div className="text-2xl">🔍</div>
+                      <p className="font-semibold text-gray-700 text-xs">No brands found</p>
+                      <p className="text-[11px]">
+                        Try adjusting your search terms or clearing current filters.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* 4. FOOTER & PAGINATION */}
+        <div className="px-4 py-2.5 border-t border-gray-100 flex items-center justify-between flex-wrap gap-2 bg-gray-50/30">
+          <div className="flex items-center gap-1.5 text-xs text-gray-500">
+            <span>Rows per page:</span>
+            <select
+              value={perPage}
+              onChange={(e) => {
+                setPerPage(Number(e.target.value));
+                setCurrentPage(1);
+              }}
+              className="px-2 py-1 border border-gray-200 rounded bg-white text-xs text-gray-700 font-medium outline-none focus:border-orange-500 cursor-pointer"
+            >
+              {[10, 20, 30, 50].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs text-gray-500 mr-1">
+              Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong>
+            </span>
+
+            <button
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+              className="p-1.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+            >
+              <FaChevronLeft className="text-[10px]" />
+            </button>
+
+            <button
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+              className="p-1.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+            >
+              <FaChevronRight className="text-[10px]" />
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

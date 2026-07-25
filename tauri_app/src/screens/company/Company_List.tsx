@@ -1,124 +1,231 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { AppDispatch, RootState } from "../../app/store"; // Apne store path adjust karein agar zaroorat ho
+import { AppDispatch, RootState } from "../../app/store";
 import {
   fetchCompanies,
   deleteCompany,
   searchCompanyById,
-  clearSearchedCompany
+  clearSearchedCompany,
 } from "../../app/Slices/companySlice";
 import {
   FaSearch,
-  FaFilter,
   FaColumns,
   FaChevronLeft,
   FaChevronRight,
   FaChevronDown,
-  FaTrash
+  FaTrash,
+  FaEdit,
+  FaPlus,
+  FaTimes,
+  FaHashtag,
+  FaDownload,
+  FaPhoneAlt,
 } from "react-icons/fa";
+
+interface ColumnVisibility {
+  id: boolean;
+  name: boolean;
+  phone: boolean;
+  actions: boolean;
+}
 
 const Company_List = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
 
-  // Redux State
+  // Redux States
   const { companies, searchedCompany, loading } = useSelector(
     (state: RootState) => state.company
   );
 
   // Local States
-  const [perPage, setPerPage] = useState(20);
-  const currentPage = 1;
-  const [search, setSearch] = useState("");
-  const [searchId, setSearchId] = useState("");
-  const [showFilters, setShowFilters] = useState(false);
-  const [showColumns, setShowColumns] = useState(false);
+  const [perPage, setPerPage] = useState<number>(20);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [search, setSearch] = useState<string>("");
+  const [searchId, setSearchId] = useState<string>("");
+  const [showColumns, setShowColumns] = useState<boolean>(false);
+
+  // Column Visibility State
+  const [visibleColumns, setVisibleColumns] = useState<ColumnVisibility>({
+    id: true,
+    name: true,
+    phone: true,
+    actions: true,
+  });
 
   useEffect(() => {
     dispatch(fetchCompanies());
   }, [dispatch]);
 
-  // Handle Delete
-  const handleDelete = (id: number) => {
-    if (confirm("Are you sure you want to delete this company?")) {
-      dispatch(deleteCompany(id));
-    }
+  // Reset pagination when filters change
+  const handleSearchChange = (val: string) => {
+    setSearch(val);
+    setCurrentPage(1);
   };
+
+  // Handle Delete
+  const handleDelete = useCallback(
+    (id: number) => {
+      if (window.confirm("Are you sure you want to delete this company?")) {
+        dispatch(deleteCompany(id));
+      }
+    },
+    [dispatch]
+  );
 
   // Handle Search by ID
   const handleSearchById = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!searchId) return;
-    dispatch(searchCompanyById(parseInt(searchId)));
+    if (!searchId.trim()) return;
+    dispatch(searchCompanyById(parseInt(searchId.trim())));
+    setCurrentPage(1);
   };
 
-  // Filtered List (Client-side Search on Name or Phone)
-  const displayCompanies = searchedCompany
-    ? [searchedCompany]
-    : companies.filter(
-        (c) =>
-          c.name.toLowerCase().includes(search.toLowerCase()) ||
-          (c.phone && c.phone.includes(search))
-      );
+  // Filtered & Search Data Logic
+  const filteredCompanies = useMemo(() => {
+    if (searchedCompany) return [searchedCompany];
 
-  const thClass =
-    "px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wide whitespace-nowrap";
-  const tdClass = "px-4 py-3 text-xs text-gray-600 whitespace-nowrap";
+    const query = search.toLowerCase().trim();
+    if (!query) return companies;
+
+    return companies.filter(
+      (c) =>
+        c.name.toLowerCase().includes(query) ||
+        (c.phone && c.phone.toLowerCase().includes(query))
+    );
+  }, [companies, searchedCompany, search]);
+
+  // Client-side Pagination Logic
+  const totalPages = Math.ceil(filteredCompanies.length / perPage) || 1;
+  const paginatedCompanies = useMemo(() => {
+    const start = (currentPage - 1) * perPage;
+    return filteredCompanies.slice(start, start + perPage);
+  }, [filteredCompanies, currentPage, perPage]);
+
+  const toggleColumn = (key: keyof ColumnVisibility) => {
+    setVisibleColumns((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  // Blob-based CSV Exporter
+  const handleExportCSV = useCallback(() => {
+    if (filteredCompanies.length === 0) {
+      alert("No data available to export");
+      return;
+    }
+
+    const headers = ["ID", "Company Name", "Phone Number"];
+    const rows = filteredCompanies.map((c) => [
+      c.id,
+      `"${c.name.replace(/"/g, '""')}"`,
+      `"${(c.phone || "N/A").replace(/"/g, '""')}"`,
+    ]);
+
+    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `companies_export_${Date.now()}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }, [filteredCompanies]);
 
   return (
-    <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-      {/* HEADER */}
-      <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between flex-wrap gap-3">
+    <div className="space-y-3 p-1 w-full mx-auto">
+      {/* 1. COMPACT HEADER BAR */}
+      <div className="bg-white rounded-xl px-4 py-2.5 shadow-xs border border-gray-100 flex items-center justify-between gap-3 w-full">
         <div>
-          <h2 className="text-xl font-semibold text-gray-800">
+          <h1 className="text-lg font-bold text-gray-900 tracking-tight leading-tight">
             Company Directory
-          </h2>
-          <p className="text-sm text-gray-400 mt-0.5">
-            Manage your registered companies and contact details
+          </h1>
+          <p className="text-xs text-gray-400">
+            Manage registered companies, search records, and contact details.
           </p>
         </div>
+
         <button
           onClick={() => navigate("/app_create")}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm font-semibold hover:opacity-90 transition-all"
-          style={{ background: "linear-gradient(to right, #f97316, #ea580c)" }}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 shrink-0 cursor-pointer"
         >
-          + Add New Company
+          <FaPlus className="text-[10px]" /> Add Company
         </button>
       </div>
 
-      {/* TOOLBAR */}
-      <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3 flex-wrap">
-          {/* General Search */}
-          <div className="flex items-center border border-gray-200 rounded-xl px-4 py-2 bg-gray-50 focus-within:border-teal-400 transition-all">
-            <input
-              placeholder="Search by name or phone..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="bg-transparent text-sm text-gray-700 outline-none w-64 placeholder-gray-400"
-            />
-            <FaSearch className="text-gray-400 text-sm ml-2" />
+      {/* 2. FILTER CARD */}
+      <div className="bg-white rounded-xl p-3 shadow-xs border border-gray-100 space-y-3 w-full">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 w-full">
+          {/* Field 1: Name / Phone Search */}
+          <div className="flex items-center gap-2 w-full">
+            <label className="text-[11px] font-semibold text-gray-600 whitespace-nowrap shrink-0">
+              Search:
+            </label>
+            <div className="relative w-full">
+              <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+              <input
+                type="text"
+                placeholder="Name or Phone..."
+                value={search}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                className="w-full pl-8 pr-7 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 placeholder-gray-400 outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => handleSearchChange("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                >
+                  <FaTimes className="text-[10px]" />
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* Direct Search by ID */}
-          <form
-            onSubmit={handleSearchById}
-            className="flex items-center gap-2"
-          >
-            <input
-              type="number"
-              placeholder="ID Search..."
-              value={searchId}
-              onChange={(e) => setSearchId(e.target.value)}
-              className="w-28 px-3 py-2 rounded-xl border border-gray-200 text-xs outline-none focus:border-teal-400 bg-gray-50"
-            />
+          {/* Field 2: Direct ID Search */}
+          <form onSubmit={handleSearchById} className="flex items-center gap-2 w-full">
+            <label className="text-[11px] font-semibold text-gray-600 whitespace-nowrap shrink-0">
+              Company ID:
+            </label>
+            <div className="relative w-full">
+              <FaHashtag className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+              <input
+                type="number"
+                placeholder="e.g. 101"
+                value={searchId}
+                onChange={(e) => setSearchId(e.target.value)}
+                className="w-full pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 placeholder-gray-400 outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all"
+              />
+            </div>
+          </form>
+        </div>
+
+        {/* BOTTOM ACTIONS TOOLBAR */}
+        <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
+          <span className="text-[11px] text-gray-400 font-medium hidden sm:inline">
+            Quick filter actions
+          </span>
+
+          <div className="flex items-center gap-2 ml-auto">
+            {/* Reset All Button */}
             <button
-              type="submit"
-              className="px-4 py-2 rounded-xl border border-gray-200 text-xs font-medium hover:bg-gray-50"
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setSearchId("");
+                setCurrentPage(1);
+                if (searchedCompany) {
+                  dispatch(clearSearchedCompany());
+                }
+              }}
+              className="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 bg-gray-50 hover:bg-gray-100 active:bg-gray-200 transition-all text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
             >
-              Search ID
+              <FaTimes className="text-[10px]" /> Reset All
             </button>
+
+            {/* Clear ID Result */}
             {searchedCompany && (
               <button
                 type="button"
@@ -126,156 +233,227 @@ const Company_List = () => {
                   dispatch(clearSearchedCompany());
                   setSearchId("");
                 }}
-                className="px-3 py-2 rounded-xl bg-gray-100 text-xs text-gray-600 hover:bg-gray-200"
+                className="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 transition-all text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
               >
-                Clear
+                <FaTimes className="text-[10px]" /> Clear ID Result
               </button>
             )}
-          </form>
-        </div>
 
-        <div className="flex items-center gap-3 flex-wrap">
-          <button
-            onClick={() => setShowFilters(!showFilters)}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-medium transition-all ${
-              showFilters
-                ? "border-teal-400 text-teal-600 bg-teal-50"
-                : "border-gray-200 text-gray-600 hover:bg-gray-50"
-            }`}
-          >
-            <FaFilter className="text-xs" /> Filters
-          </button>
-          <div className="relative">
+            {/* Find by ID */}
             <button
-              onClick={() => setShowColumns(!showColumns)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 text-gray-600 text-xs font-medium hover:bg-gray-50"
+              type="button"
+              onClick={handleSearchById}
+              className="px-4 py-1.5 bg-gray-900 text-white rounded-lg text-xs font-semibold hover:bg-gray-800 active:scale-95 transition-all shrink-0 shadow-xs cursor-pointer"
             >
-              <FaColumns className="text-xs" /> Columns{" "}
-              <FaChevronDown className="text-xs opacity-50" />
+              Find by ID
             </button>
-            {showColumns && (
-              <>
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => setShowColumns(false)}
-                />
-                <div className="absolute right-0 top-10 z-20 bg-white rounded-xl shadow-lg border border-gray-100 p-3 w-48 space-y-2">
-                  {["ID", "Company Name", "Phone Number", "Actions"].map(
-                    (col) => (
-                      <label
-                        key={col}
-                        className="flex items-center gap-2 text-xs text-gray-600 cursor-pointer"
-                      >
-                        <input
-                          type="checkbox"
-                          defaultChecked
-                          className="accent-teal-500"
-                        />{" "}
-                        {col}
-                      </label>
-                    )
-                  )}
-                </div>
-              </>
-            )}
           </div>
         </div>
       </div>
 
-      {/* PAGINATION BAR */}
-      <div className="px-6 py-3 border-b border-gray-100 flex items-center justify-between flex-wrap gap-2">
-        <span className="text-xs text-gray-400">
-          <span className="font-semibold text-gray-700">
-            {displayCompanies.length}
-          </span>{" "}
-          records found {loading && "(Loading...)"}
-        </span>
-        <div className="flex items-center gap-2">
-          <select
-            value={perPage}
-            onChange={(e) => setPerPage(Number(e.target.value))}
-            className="px-2 py-1.5 border border-gray-200 rounded-xl text-xs text-gray-600 outline-none bg-gray-50"
-          >
-            {[20, 30, 50, 100].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-          <span className="text-xs text-gray-400">per page</span>
-          <button
-            className="w-7 h-7 rounded-lg border border-gray-200 flex items-center justify-center hover:bg-gray-50 text-gray-400"
-            disabled={currentPage === 1}
-          >
-            <FaChevronLeft className="text-xs" />
-          </button>
-          <span className="text-xs font-medium text-gray-700">
-            {currentPage} of 1
-          </span>
-          <button className="w-7 h-7 rounded-lg border border-gray-200 flex items-center justify-center hover:bg-gray-50 text-gray-400">
-            <FaChevronRight className="text-xs" />
-          </button>
-        </div>
-      </div>
-
-      {/* TABLE */}
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse min-w-[700px]">
-          <thead>
-            <tr
-              style={{
-                background: "linear-gradient(to right, #38bdf8, #3b82f6)"
-              }}
-            >
-              <th className={thClass}>ID</th>
-              <th className={thClass}>Company Name</th>
-              <th className={thClass}>Phone Number</th>
-              <th className={`${thClass} text-right`}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {displayCompanies.map((company) => (
-              <tr
-                key={company.id}
-                className="border-b border-gray-200 hover:bg-blue-50/30 transition-all"
-              >
-                <td className={`${tdClass} font-medium text-gray-700`}>
-                  #{company.id}
-                </td>
-                <td className={`${tdClass} font-semibold text-gray-800`}>
-                  {company.name}
-                </td>
-                <td className={tdClass}>
-                  {company.phone || (
-                    <em className="text-gray-400">Not Provided</em>
-                  )}
-                </td>
-                <td className={`${tdClass} text-right space-x-3`}>
-                  <button
-                    onClick={() => navigate(`/app_create/${company.id}`)}
-                    className="text-xs font-semibold text-blue-600 hover:text-blue-800 transition-colors"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => handleDelete(company.id)}
-                    className="text-xs font-semibold text-red-500 hover:text-red-700 transition-colors"
-                  >
-                    <FaTrash className="inline mb-0.5" />
-                  </button>
-                </td>
-              </tr>
-            ))}
-
-            {displayCompanies.length === 0 && !loading && (
-              <tr>
-                <td colSpan={4} className="text-center py-12 text-gray-500">
-                  No companies found.
-                </td>
-              </tr>
+      {/* 3. DATA GRID CONTAINER */}
+      <div className="bg-white rounded-xl shadow-xs border border-gray-100 overflow-hidden w-full">
+        {/* TOP STATUS BAR */}
+        <div className="px-4 py-2 bg-gray-50/60 border-b border-gray-100 flex items-center justify-between text-xs text-gray-500">
+          <div className="flex items-center gap-2">
+            <span>
+              Showing <strong className="text-gray-800">{paginatedCompanies.length}</strong> of{" "}
+              <strong className="text-gray-800">{filteredCompanies.length}</strong> entries
+            </span>
+            {loading && (
+              <span className="text-orange-600 font-medium text-[11px] animate-pulse">
+                Updating...
+              </span>
             )}
-          </tbody>
-        </table>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* Export CSV Button */}
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 active:scale-95 text-xs font-semibold transition-all shadow-2xs cursor-pointer"
+              title="Export current list to CSV"
+            >
+              <FaDownload className="text-[10px] text-gray-500" /> Export
+            </button>
+
+            {/* Toggle Columns Dropdown */}
+            <div className="relative">
+              <button
+                onClick={() => setShowColumns(!showColumns)}
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-gray-200 text-gray-700 bg-white text-xs font-semibold hover:bg-gray-50 transition-all shadow-2xs cursor-pointer"
+              >
+                <FaColumns className="text-[10px]" /> Columns{" "}
+                <FaChevronDown className="text-[8px] opacity-60" />
+              </button>
+
+              {showColumns && (
+                <>
+                  <div
+                    className="fixed inset-0 z-10"
+                    onClick={() => setShowColumns(false)}
+                  />
+                  <div className="absolute right-0 top-8 z-20 bg-white rounded-xl shadow-lg border border-gray-100 p-2 w-44 space-y-1">
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-2 py-0.5">
+                      Toggle Columns
+                    </p>
+                    {Object.keys(visibleColumns).map((col) => (
+                      <label
+                        key={col}
+                        className="flex items-center justify-between px-2 py-1 rounded-lg hover:bg-gray-50 text-xs text-gray-700 cursor-pointer capitalize font-medium"
+                      >
+                        {col}
+                        <input
+                          type="checkbox"
+                          checked={
+                            visibleColumns[col as keyof ColumnVisibility]
+                          }
+                          onChange={() =>
+                            toggleColumn(col as keyof ColumnVisibility)
+                          }
+                          className="w-3.5 h-3.5 rounded accent-orange-600 cursor-pointer"
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* GRID TABLE */}
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-left">
+            <thead>
+              <tr className="bg-gray-50/40 border-b border-gray-100 text-gray-500 text-[10px] font-bold uppercase tracking-wider">
+                {visibleColumns.id && <th className="px-4 py-2.5">ID</th>}
+                {visibleColumns.name && <th className="px-4 py-2.5">Company Name</th>}
+                {visibleColumns.phone && <th className="px-4 py-2.5">Phone Number</th>}
+                {visibleColumns.actions && <th className="px-4 py-2.5 text-right">Actions</th>}
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-gray-100 text-xs text-gray-700">
+              {paginatedCompanies.map((company) => (
+                <tr
+                  key={company.id}
+                  className="hover:bg-orange-50/20 transition-colors group"
+                >
+                  {/* ID */}
+                  {visibleColumns.id && (
+                    <td className="px-4 py-2.5 font-mono font-semibold text-gray-500">
+                      #{company.id}
+                    </td>
+                  )}
+
+                  {/* COMPANY NAME */}
+                  {visibleColumns.name && (
+                    <td className="px-4 py-2.5">
+                      <div className="font-semibold text-gray-900 text-xs">
+                        {company.name}
+                      </div>
+                    </td>
+                  )}
+
+                  {/* PHONE NUMBER */}
+                  {visibleColumns.phone && (
+                    <td className="px-4 py-2.5">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gray-100 text-gray-700 font-medium text-[11px]">
+                        <FaPhoneAlt className="text-gray-400 text-[9px]" />
+                        {company.phone || "Not Provided"}
+                      </span>
+                    </td>
+                  )}
+
+                  {/* ACTIONS */}
+                  {visibleColumns.actions && (
+                    <td className="px-4 py-2.5 text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => navigate(`/app_create/${company.id}`)}
+                          className="p-1.5 rounded text-gray-500 hover:text-orange-600 hover:bg-orange-50 transition-all cursor-pointer"
+                          title="Edit Company"
+                        >
+                          <FaEdit className="text-xs" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(company.id)}
+                          className="p-1.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50 transition-all cursor-pointer"
+                          title="Delete Company"
+                        >
+                          <FaTrash className="text-xs" />
+                        </button>
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              ))}
+
+              {/* EMPTY STATE */}
+              {paginatedCompanies.length === 0 && !loading && (
+                <tr>
+                  <td
+                    colSpan={Object.values(visibleColumns).filter(Boolean).length}
+                    className="text-center py-10 text-gray-400"
+                  >
+                    <div className="max-w-xs mx-auto space-y-1">
+                      <div className="text-2xl">🔍</div>
+                      <p className="font-semibold text-gray-700 text-xs">No companies found</p>
+                      <p className="text-[11px]">
+                        Try adjusting your search terms or clearing current filters.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* 4. FOOTER & PAGINATION */}
+        <div className="px-4 py-2.5 border-t border-gray-100 flex items-center justify-between flex-wrap gap-2 bg-gray-50/30">
+          <div className="flex items-center gap-1.5 text-xs text-gray-500">
+            <span>Rows per page:</span>
+            <select
+              value={perPage}
+              onChange={(e) => {
+                setPerPage(Number(e.target.value));
+                setCurrentPage(1);
+              }}
+              className="px-2 py-1 border border-gray-200 rounded bg-white text-xs text-gray-700 font-medium outline-none focus:border-orange-500 cursor-pointer"
+            >
+              {[10, 20, 30, 50].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs text-gray-500 mr-1">
+              Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong>
+            </span>
+
+            <button
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+              className="p-1.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+            >
+              <FaChevronLeft className="text-[10px]" />
+            </button>
+
+            <button
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+              className="p-1.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+            >
+              <FaChevronRight className="text-[10px]" />
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

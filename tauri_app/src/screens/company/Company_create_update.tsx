@@ -1,14 +1,22 @@
 import { useState, useEffect, FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { AppDispatch, RootState } from "../../app/store"; // Apne store path adjust karein
+import { AppDispatch, RootState } from "../../app/store";
 import {
   registerCompany,
   updateCompany,
   fetchCompanies,
-  setStatus
+  setStatus,
 } from "../../app/Slices/companySlice";
-import { FaArrowLeft, FaChevronDown } from "react-icons/fa";
+import {
+  FaArrowLeft,
+  FaChevronDown,
+  FaCheck,
+  FaRedo,
+  FaBuilding,
+  FaPhone,
+  FaPercentage,
+} from "react-icons/fa";
 
 // AutoComplete MultiSelect Dropdown
 const AutoCompleteMultiSelect = ({
@@ -39,27 +47,27 @@ const AutoCompleteMultiSelect = ({
   return (
     <div className="relative">
       {label && (
-        <label className="text-sm font-medium text-gray-700 block mb-1">
+        <label className="text-xs font-semibold text-gray-700 block mb-1">
           {label} <span className="text-red-500">*</span>
         </label>
       )}
       <div
-        className="w-full px-4 py-2.5 rounded-xl border border-gray-300 bg-gray-50 text-sm text-gray-700 flex items-center justify-between cursor-pointer focus-within:border-teal-500"
+        className="w-full px-3.5 py-2 rounded-lg border border-gray-200 bg-gray-50/50 text-xs text-gray-700 flex items-center justify-between cursor-pointer focus-within:border-orange-500 transition-colors"
         onClick={() => setIsOpen(!isOpen)}
       >
         <span>{selectedValues.length} selected</span>
-        <FaChevronDown className="text-gray-500" />
+        <FaChevronDown className="text-gray-400 text-xs" />
       </div>
 
       {isOpen && (
-        <div className="absolute w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-60 overflow-y-auto z-10">
-          <div className="p-2 border-b border-gray-200">
+        <div className="absolute w-full mt-1 bg-white border border-gray-100 rounded-xl shadow-lg max-h-60 overflow-y-auto z-10">
+          <div className="p-2 border-b border-gray-100">
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search..."
-              className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm outline-none focus:border-teal-400"
+              placeholder="Search tax rates..."
+              className="w-full px-3 py-1.5 rounded-lg border border-gray-200 text-xs outline-none focus:border-orange-500"
               onClick={(e) => e.stopPropagation()}
             />
           </div>
@@ -67,20 +75,20 @@ const AutoCompleteMultiSelect = ({
             <div
               key={opt.value}
               onClick={() => toggleValue(opt.value)}
-              className="px-4 py-2.5 hover:bg-gray-50 cursor-pointer flex items-center gap-2 text-sm"
+              className="px-3.5 py-2 hover:bg-gray-50 cursor-pointer flex items-center gap-2 text-xs text-gray-700"
             >
               <input
                 type="checkbox"
                 checked={selectedValues.includes(opt.value)}
                 readOnly
-                className="w-4 h-4 accent-teal-500"
+                className="w-3.5 h-3.5 accent-orange-600 rounded cursor-pointer"
               />
               {opt.label}
             </div>
           ))}
           {filteredOptions.length === 0 && (
-            <div className="px-4 py-2.5 text-sm text-gray-500">
-              No results found
+            <div className="px-3.5 py-2 text-xs text-gray-400">
+              No tax rates found
             </div>
           )}
         </div>
@@ -121,11 +129,10 @@ const Company_create_update = () => {
   const nameErr = touched && !name.trim();
 
   const inputClass = (err?: boolean) =>
-    `w-full px-4 py-2.5 rounded-xl border text-sm text-gray-700 outline-none transition-all bg-gray-50 focus:bg-white
-    ${
+    `w-full px-3.5 py-2 text-xs text-gray-800 bg-gray-50/50 rounded-lg border transition-all duration-200 focus:bg-white outline-none ${
       err
-        ? "border-red-400 focus:border-red-400"
-        : "border-gray-300 focus:border-teal-500"
+        ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
+        : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
 
   const handleSave = (e?: FormEvent) => {
@@ -163,112 +170,138 @@ const Company_create_update = () => {
   ];
 
   return (
-    <div className="space-y-6 pb-10">
-      {/* TOP BAR */}
-      <div className="bg-white rounded-xl shadow-sm px-6 py-4 flex items-center justify-between flex-wrap gap-3 border-b border-gray-100">
-        <div className="flex items-center gap-4">
+    <div className="w-full space-y-5 pb-12">
+      {/* TOP HEADER BAR - EXACT MATCH WITH BRAND HEADER */}
+      <div className="bg-white rounded-xl px-4 py-2.5 shadow-xs border border-gray-100 flex items-center justify-between gap-3 w-full">
+        <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={() => navigate("/MagentoTaxRulesList")}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-300 text-gray-600 text-sm hover:bg-gray-50"
+            className="p-1.5 rounded-lg border border-gray-200 text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all cursor-pointer"
+            title="Back to Companies"
           >
-            <FaArrowLeft className="text-sm" /> Back
+            <FaArrowLeft className="text-xs" />
           </button>
-          <h2 className="text-lg font-semibold text-gray-800">
-            {isEdit ? `Edit Company (ID: ${id})` : "New Company"}
-          </h2>
+          <div>
+            <h1 className="text-lg font-bold text-gray-900 tracking-tight leading-tight">
+              {isEdit ? "Edit Company" : "Create New Company"}
+            </h1>
+            <p className="text-xs text-gray-400">
+              {isEdit
+                ? `Updating company profile for ID: #${id}`
+                : "Add a new company record and set tax association"}
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-3 flex-wrap">
+
+        {/* Action Buttons */}
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handleReset}
-            className="px-5 py-2.5 rounded-xl border border-gray-300 text-gray-600 text-sm hover:bg-gray-50"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
           >
-            Reset
+            <FaRedo className="text-[10px]" /> Reset
           </button>
           <button
             type="button"
             onClick={handleSave}
-            className="px-6 py-2.5 rounded-xl text-white text-sm font-semibold hover:opacity-90 transition-all"
-            style={{
-              background: "linear-gradient(to right, #f97316, #ea580c)",
-            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
           >
+            <FaCheck className="text-[10px]" />
             {isEdit ? "Update Company" : "Save Company"}
           </button>
         </div>
       </div>
 
-      {/* STATUS MESSAGE */}
+      {/* STATUS NOTIFICATION */}
       {statusMsg && (
         <div
-          className="px-5 py-3 rounded-xl border text-sm"
-          style={{
-            backgroundColor: statusColor === "green" ? "#f0fdf4" : "#fff7ed",
-            borderColor: statusColor === "green" ? "#bbf7d0" : "#ffedd5",
-            color: statusColor === "green" ? "#15803d" : "#c2410c",
-          }}
+          className={`px-4 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-between ${
+            statusColor === "green"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+              : "bg-amber-50 border-amber-200 text-amber-800"
+          }`}
         >
-          {statusMsg}
+          <span>{statusMsg}</span>
         </div>
       )}
 
-      {/* FORM CARD */}
+      {/* MAIN FORM CARD */}
       <form
         onSubmit={handleSave}
-        className="bg-white rounded-xl shadow-sm overflow-hidden p-6 space-y-8"
+        className="w-full bg-white rounded-xl border border-gray-100 shadow-xs overflow-hidden"
       >
-        <h3 className="text-base font-semibold text-gray-800 border-b border-gray-200 pb-2">
-          Company Information
-        </h3>
+        <div className="p-5 sm:p-6 space-y-5">
+          <div className="border-b border-gray-100 pb-3">
+            <h2 className="text-sm font-semibold text-gray-900">
+              Company Information
+            </h2>
+            <p className="text-xs text-gray-400">
+              Provide general profile details and default tax configuration.
+            </p>
+          </div>
 
-        {/* Company Name */}
-        <div className="grid md:grid-cols-4 gap-4 items-start">
-          <label className="md:col-span-1 text-sm font-medium text-gray-700 text-right pt-2.5">
-            Company Name <span className="text-red-500">*</span>
-          </label>
-          <div className="md:col-span-3">
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onBlur={() => setTouched(true)}
-              className={inputClass(nameErr)}
-              placeholder="Enter company name"
-            />
-            {nameErr && (
-              <p className="mt-1 text-xs text-red-600">
-                This is a required field.
-              </p>
-            )}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* Company Name Input */}
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                <span className="flex items-center gap-1.5">
+                  <FaBuilding className="text-gray-400" /> Company Name{" "}
+                  <span className="text-red-500">*</span>
+                </span>
+              </label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                onBlur={() => setTouched(true)}
+                className={inputClass(nameErr)}
+                placeholder="e.g. Acme Corporation, Nestlé Global"
+              />
+              {nameErr && (
+                <p className="mt-1 text-xs text-red-500 font-medium">
+                  Company name is required.
+                </p>
+              )}
+            </div>
+
+            {/* Phone Number Input */}
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                <span className="flex items-center gap-1.5">
+                  <FaPhone className="text-gray-400" /> Phone Number
+                </span>
+              </label>
+              <input
+                type="text"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className={inputClass()}
+                placeholder="e.g. +1 555-0198 (Optional)"
+              />
+            </div>
+
+            
           </div>
         </div>
 
-        {/* Phone Number */}
-        <div className="grid md:grid-cols-4 gap-4 items-start">
-          <label className="md:col-span-1 text-sm font-medium text-gray-700 text-right pt-2.5">
-            Phone Number
-          </label>
-          <div className="md:col-span-3">
-            <input
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className={inputClass()}
-              placeholder="Enter phone number (Optional)"
-            />
-          </div>
-        </div>
-
-        {/* Tax Rate – Multi-Select */}
-        <div className="grid md:grid-cols-4 gap-4 items-start">
-          <label className="md:col-span-1 text-sm font-medium text-gray-700 text-right pt-2.5">
-            Associated Tax Rate
-          </label>
-          <div className="md:col-span-3 space-y-2">
-            <AutoCompleteMultiSelect
-              options={availableRates}
-              selectedValues={selectedRates}
-              onChange={setSelectedRates}
-            />
-          </div>
+        {/* BOTTOM FOOTER BAR */}
+        <div className="px-5 py-3 bg-gray-50/80 border-t border-gray-100 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => navigate("/MagentoTaxRulesList")}
+            className="px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-900 transition-colors cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
+          >
+            <FaCheck className="text-[10px]" />
+            {isEdit ? "Update Company" : "Save Company"}
+          </button>
         </div>
       </form>
     </div>

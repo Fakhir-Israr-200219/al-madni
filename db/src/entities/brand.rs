@@ -10,8 +10,6 @@ pub struct Model {
     pub description: Option<String>,
     pub is_active: bool,
     pub company_id: i32,
-    
-    // DateTime types in SeaORM Model
     pub created_at: DateTime,
     pub updated_at: Option<DateTime>,
 }

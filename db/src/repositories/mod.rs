@@ -5,10 +5,16 @@ pub mod category_repo;
 pub mod role_repo;
 pub mod employee_repo;
 pub mod customer_repo;
+pub mod invoice_repo;
+pub mod invoice_item_repo;
 use sea_orm::DatabaseConnection;
 use crate::repositories::category_repo::CategoryRepository;
 use crate::repositories::company_repo::CompanyRepository;
 use crate::repositories::brand_repo::BrandRepository;
+use crate::repositories::customer_repo::CustomerRepository;
+use crate::repositories::employee_repo::EmployeeRepository;
+use crate::repositories::invoice_item_repo::InvoiceItemRepository;
+use crate::repositories::invoice_repo::InvoiceRepository;
 use crate::repositories::product_repo::ProductRepository;
 use crate::repositories::role_repo::RoleRepository;
 
@@ -18,7 +24,11 @@ pub struct RepoContainer {
     pub brand : BrandRepository,
     pub product : ProductRepository,
     pub category : CategoryRepository,
-    pub role : RoleRepository
+    pub role : RoleRepository,
+    pub employee : EmployeeRepository,
+    pub customer : CustomerRepository,
+    pub invoice : InvoiceRepository,
+    pub invoice_item : InvoiceItemRepository
 }
 
 impl RepoContainer {
@@ -29,6 +39,10 @@ impl RepoContainer {
             product : ProductRepository::new(db_conn.clone()),
             category : CategoryRepository::new(db_conn.clone()),
             role : RoleRepository::new(db_conn.clone()),
+            employee : EmployeeRepository::new(db_conn.clone()),
+            customer : CustomerRepository::new(db_conn.clone()),
+            invoice : InvoiceRepository::new(db_conn.clone()),
+            invoice_item : InvoiceItemRepository::new(db_conn.clone()),
             db_conn,
         }
     }

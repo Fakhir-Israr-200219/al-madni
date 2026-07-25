@@ -1,14 +1,24 @@
 pub mod company_repo; // Baad mein file banayenge
 pub mod brand_repo;
+pub mod product_repo;
+pub mod category_repo;
+pub mod role_repo;
+pub mod employee_repo;
+pub mod customer_repo;
 use sea_orm::DatabaseConnection;
+use crate::repositories::category_repo::CategoryRepository;
 use crate::repositories::company_repo::CompanyRepository;
 use crate::repositories::brand_repo::BrandRepository;
+use crate::repositories::product_repo::ProductRepository;
+use crate::repositories::role_repo::RoleRepository;
 
 pub struct RepoContainer {
     pub db_conn: DatabaseConnection,
     pub company: CompanyRepository,
-    pub brand : BrandRepository
-    // pub company: CompanyRepository, // Nayi repos yahan aayengi
+    pub brand : BrandRepository,
+    pub product : ProductRepository,
+    pub category : CategoryRepository,
+    pub role : RoleRepository
 }
 
 impl RepoContainer {
@@ -16,6 +26,9 @@ impl RepoContainer {
         Self {
             company: CompanyRepository::new(db_conn.clone()),
             brand : BrandRepository::new(db_conn.clone()),
+            product : ProductRepository::new(db_conn.clone()),
+            category : CategoryRepository::new(db_conn.clone()),
+            role : RoleRepository::new(db_conn.clone()),
             db_conn,
         }
     }

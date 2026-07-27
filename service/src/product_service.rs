@@ -1,8 +1,10 @@
-use crate::dtos::product::{CreateProductDto, ProductFilterDto, UpdateProductDto};
+use crate::dtos::product::{
+    CreateProductDto, ProductFilterDto, ProductResponseDto, UpdateProductDto,
+};
 use crate::error::{AppError, AppResult};
-use db::RepoContainer;
 use db::entities::product::Model as ProductModel;
 use db::repositories::product_repo::{CreateProductInput, UpdateProductInput};
+use db::RepoContainer;
 use std::sync::Arc;
 
 pub struct ProductService {
@@ -49,15 +51,16 @@ impl ProductService {
         Ok(product)
     }
 
-    // 2. Fetch All Products with Filters (name, sku, is_active, company_id, brand_id, category_id)
+    // 2. Fetch All Products with Filters and Joined Names (Single Query DB High Performance)
     pub async fn fetch_all_products(
         &self,
         filter: Option<ProductFilterDto>,
-    ) -> AppResult<Vec<ProductModel>> {
+    ) -> AppResult<Vec<ProductResponseDto>> {
+        // Repo ke join-based get_all se single-query data fetch ho raha hai
         let mut products = self.repos.product.get_all().await?;
 
         if let Some(f) = filter {
-            // 1. Name Filter (Case-insensitive substring)
+            // 1. Name Filter
             if let Some(name_term) = f.name {
                 let term = name_term.to_lowercase();
                 if !term.trim().is_empty() {
@@ -65,7 +68,7 @@ impl ProductService {
                 }
             }
 
-            // 2. SKU Filter (Case-insensitive substring match)
+            // 2. SKU Filter
             if let Some(sku_term) = f.sku {
                 let term = sku_term.to_lowercase();
                 if !term.trim().is_empty() {
@@ -83,7 +86,10 @@ impl ProductService {
                 products.retain(|p| p.is_active == active);
             }
 
-            // 4. Multiple Company IDs Filter
+            // 4. Single / Multiple Company IDs Filter
+            if let Some(c_id) = f.company_id {
+                products.retain(|p| p.company_id == Some(c_id));
+            }
             if let Some(comp_ids) = f.company_ids {
                 if !comp_ids.is_empty() {
                     products.retain(|p| {
@@ -94,14 +100,20 @@ impl ProductService {
                 }
             }
 
-            // 5. Multiple Brand IDs Filter
+            // 5. Single / Multiple Brand IDs Filter
+            if let Some(b_id) = f.brand_id {
+                products.retain(|p| p.brand_id == Some(b_id));
+            }
             if let Some(b_ids) = f.brand_ids {
                 if !b_ids.is_empty() {
                     products.retain(|p| p.brand_id.map(|id| b_ids.contains(&id)).unwrap_or(false));
                 }
             }
 
-            // 6. Multiple Category IDs Filter
+            // 6. Single / Multiple Category IDs Filter
+            if let Some(cat_id) = f.category_id {
+                products.retain(|p| p.category_id == Some(cat_id));
+            }
             if let Some(cat_ids) = f.category_ids {
                 if !cat_ids.is_empty() {
                     products.retain(|p| {
@@ -113,42 +125,47 @@ impl ProductService {
             }
         }
 
-        Ok(products)
+        // Response DTO mapping (Ab DB calls loop ke andar nahi hain)
+        let response_dtos = products
+            .into_iter()
+            .map(|p| ProductResponseDto {
+                id: p.id,
+                name: p.name,
+                sku: p.sku,
+                barcode: p.barcode,
+                description: p.description,
+                cost_price: p.cost_price,
+                selling_price: p.selling_price,
+                quantity: p.quantity,
+                min_stock_alert: p.min_stock_alert,
+                unit: p.unit,
+                image_url: p.image_url,
+                is_active: p.is_active,
+                brand_id: p.brand_id,
+                company_id: p.company_id,
+                category_id: p.category_id,
+                brand_name: p.brand_name,
+                company_name: p.company_name,
+                category_name: p.category_name,
+                created_at: p.created_at.to_string(),
+                updated_at: p.updated_at.map(|dt| dt.to_string()),
+            })
+            .collect();
+
+        Ok(response_dtos)
     }
 
-    // 3. Fetch By ID
-    pub async fn fetch_product_by_id(&self, id: i32) -> AppResult<ProductModel> {
-        let product = self.repos.product.get_by_id(id).await?;
+    // 3. Fetch By ID (Filters through joined items or base list)
+    pub async fn fetch_product_by_id(&self, id: i32) -> AppResult<ProductResponseDto> {
+        let products = self.fetch_all_products(None).await?;
 
-        match product {
-            Some(p) => Ok(p),
-            None => Err(AppError::NotFound(format!(
-                "Product with ID {} not found",
-                id
-            ))),
-        }
+        products
+            .into_iter()
+            .find(|p| p.id == id)
+            .ok_or_else(|| AppError::NotFound(format!("Product with ID {} not found", id)))
     }
 
-    // 4. Fast Barcode Lookup for POS Scanner
-    pub async fn fetch_by_barcode(&self, barcode: &str) -> AppResult<ProductModel> {
-        if barcode.trim().is_empty() {
-            return Err(AppError::Validation(
-                "Barcode search query is empty!".to_owned(),
-            ));
-        }
-
-        let product = self.repos.product.get_by_barcode(barcode).await?;
-
-        match product {
-            Some(p) => Ok(p),
-            None => Err(AppError::NotFound(format!(
-                "No product found with barcode '{}'",
-                barcode
-            ))),
-        }
-    }
-
-    // 5. Update Product
+    // 4. Update Product
     pub async fn update_product(&self, dto: UpdateProductDto) -> AppResult<ProductModel> {
         if dto.name.trim().is_empty() {
             return Err(AppError::Validation(
@@ -180,12 +197,11 @@ impl ProductService {
             category_id: dto.category_id,
         };
 
-        // Note: Repo `update` method internally handles `updated_at = Utc::now()`
         let updated_product = self.repos.product.update(input).await?;
         Ok(updated_product)
     }
 
-    // 6. Delete Product
+    // 5. Delete Product
     pub async fn delete_product(&self, id: i32) -> AppResult<()> {
         let result = self.repos.product.delete(id).await?;
 

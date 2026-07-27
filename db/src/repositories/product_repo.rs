@@ -1,8 +1,13 @@
-use sea_orm::{sqlx::types::chrono, *};
 use rust_decimal::Decimal;
-use serde::Deserialize;
+use sea_orm::{
+    prelude::*,
+    sea_query::{Alias, Expr, JoinType},
+    sqlx::types::chrono,
+    *,
+};
+use serde::{Deserialize, Serialize};
 
-use crate::entities::product::{Entity as Product, Model as ProductModel, ActiveModel, Column as ProductColumn};
+use crate::entities::product::{ActiveModel, Entity as Product, Model as ProductModel};
 
 // 1. Create Product Input DTO
 #[derive(Deserialize)]
@@ -20,7 +25,7 @@ pub struct CreateProductInput {
     pub is_active: Option<bool>,
     pub brand_id: Option<i32>,
     pub company_id: Option<i32>,
-    pub category_id: Option<i32>, // Added category_id
+    pub category_id: Option<i32>,
 }
 
 // 2. Update Product Input DTO
@@ -40,7 +45,34 @@ pub struct UpdateProductInput {
     pub is_active: Option<bool>,
     pub brand_id: Option<i32>,
     pub company_id: Option<i32>,
-    pub category_id: Option<i32>, // Added category_id
+    pub category_id: Option<i32>,
+}
+
+// 3. Joined Custom Result DTO
+#[derive(Debug, Clone, FromQueryResult, Serialize, Deserialize)]
+pub struct ProductWithRelations {
+    pub id: i32,
+    pub name: String,
+    pub sku: Option<String>,
+    pub barcode: Option<String>,
+    pub description: Option<String>,
+    pub cost_price: Decimal,
+    pub selling_price: Decimal,
+    pub quantity: Decimal,
+    pub min_stock_alert: Option<i32>,
+    pub unit: Option<String>,
+    pub image_url: Option<String>,
+    pub is_active: bool,
+    pub created_at: DateTime,
+    pub updated_at: Option<DateTime>,
+    pub brand_id: Option<i32>,
+    pub company_id: Option<i32>,
+    pub category_id: Option<i32>,
+
+    // Joined Names
+    pub brand_name: Option<String>,
+    pub company_name: Option<String>,
+    pub category_name: Option<String>,
 }
 
 pub struct ProductRepository {
@@ -52,7 +84,7 @@ impl ProductRepository {
         Self { db }
     }
 
-    // Create Product
+    // CREATE
     pub async fn create(&self, input: CreateProductInput) -> Result<ProductModel, DbErr> {
         let new_product = ActiveModel {
             id: ActiveValue::NotSet,
@@ -69,57 +101,50 @@ impl ProductRepository {
             is_active: Set(input.is_active.unwrap_or(true)),
             brand_id: Set(input.brand_id),
             company_id: Set(input.company_id),
-            category_id: Set(input.category_id), // Set category_id
-            created_at: ActiveValue::NotSet, // Database default timestamp use hoga
+            category_id: Set(input.category_id),
+            created_at: ActiveValue::NotSet,
             updated_at: ActiveValue::NotSet,
         };
 
         new_product.insert(&self.db).await
     }
 
-    // Get All Products
-    pub async fn get_all(&self) -> Result<Vec<ProductModel>, DbErr> {
-        Product::find().all(&self.db).await
-    }
-
-    // Get Product By ID
-    pub async fn get_by_id(&self, id: i32) -> Result<Option<ProductModel>, DbErr> {
-        Product::find_by_id(id).one(&self.db).await
-    }
-
-    // Get Products By Category ID
-    pub async fn get_by_category_id(&self, category_id: i32) -> Result<Vec<ProductModel>, DbErr> {
+    // READ (Get All with JOIN relations)
+    pub async fn get_all(&self) -> Result<Vec<ProductWithRelations>, DbErr> {
         Product::find()
-            .filter(ProductColumn::CategoryId.eq(category_id))
+            .column_as(
+                Expr::col((Alias::new("brands"), Alias::new("name"))),
+                "brand_name",
+            )
+            .column_as(
+                Expr::col((Alias::new("companies"), Alias::new("name"))),
+                "company_name",
+            )
+            .column_as(
+                Expr::col((Alias::new("category"), Alias::new("name"))),
+                "category_name",
+            )
+            .join_as(
+                JoinType::LeftJoin,
+                crate::entities::product::Relation::Brand.def(),
+                Alias::new("brands"),
+            )
+            .join_as(
+                JoinType::LeftJoin,
+                crate::entities::product::Relation::Company.def(),
+                Alias::new("companies"),
+            )
+            .join_as(
+                JoinType::LeftJoin,
+                crate::entities::product::Relation::Category.def(),
+                Alias::new("category"),
+            )
+            .into_model::<ProductWithRelations>()
             .all(&self.db)
             .await
     }
 
-    // Get Products By Company ID
-    pub async fn get_by_company_id(&self, company_id: i32) -> Result<Vec<ProductModel>, DbErr> {
-        Product::find()
-            .filter(ProductColumn::CompanyId.eq(company_id))
-            .all(&self.db)
-            .await
-    }
-
-    // Get Products By Brand ID
-    pub async fn get_by_brand_id(&self, brand_id: i32) -> Result<Vec<ProductModel>, DbErr> {
-        Product::find()
-            .filter(ProductColumn::BrandId.eq(brand_id))
-            .all(&self.db)
-            .await
-    }
-
-    // Search By Barcode (POS Scanners ke liye fast lookup)
-    pub async fn get_by_barcode(&self, barcode: &str) -> Result<Option<ProductModel>, DbErr> {
-        Product::find()
-            .filter(ProductColumn::Barcode.eq(barcode))
-            .one(&self.db)
-            .await
-    }
-
-    // Update Product
+    // UPDATE
     pub async fn update(&self, input: UpdateProductInput) -> Result<ProductModel, DbErr> {
         let product: Option<ActiveModel> = Product::find_by_id(input.id)
             .one(&self.db)
@@ -138,14 +163,14 @@ impl ProductRepository {
                 db_product.min_stock_alert = Set(input.min_stock_alert);
                 db_product.unit = Set(input.unit);
                 db_product.image_url = Set(input.image_url);
-                
+
                 if let Some(active) = input.is_active {
                     db_product.is_active = Set(active);
                 }
-                
+
                 db_product.brand_id = Set(input.brand_id);
                 db_product.company_id = Set(input.company_id);
-                db_product.category_id = Set(input.category_id); // Update category_id
+                db_product.category_id = Set(input.category_id);
                 db_product.updated_at = Set(Some(chrono::Utc::now().naive_utc()));
 
                 db_product.update(&self.db).await
@@ -154,8 +179,12 @@ impl ProductRepository {
         }
     }
 
-    // Delete Product
+    // DELETE
     pub async fn delete(&self, id: i32) -> Result<DeleteResult, DbErr> {
         Product::delete_by_id(id).exec(&self.db).await
+    }
+
+    pub async fn get_by_id(&self, id: i32) -> Result<Option<ProductModel>, DbErr> {
+        Product::find_by_id(id).one(&self.db).await
     }
 }

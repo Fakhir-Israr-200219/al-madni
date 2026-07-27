@@ -69,9 +69,17 @@ pub struct ProductResponseDto {
     pub unit: Option<String>,
     pub image_url: Option<String>,
     pub is_active: bool,
+    
+    // IDs as optional
     pub brand_id: Option<i32>,
     pub company_id: Option<i32>,
     pub category_id: Option<i32>,
+    
+    // Naye Name Fields:
+    pub brand_name: Option<String>,
+    pub company_name: Option<String>,
+    pub category_name: Option<String>,
+    
     pub created_at: String,
     pub updated_at: Option<String>,
 }

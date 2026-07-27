@@ -4,51 +4,13 @@ use sea_orm::{
     sqlx::types::chrono,
     *,
 };
-use serde::{Deserialize, Serialize};
 
+use crate::dtos::employee::{
+    CreateEmployeeDto, EmployeeResponseDto, UpdateEmployeeDto,
+};
 use crate::entities::employee::{
     ActiveModel, Entity as Employee, Model as EmployeeModel,
 };
-
-// 1. Create Employee Input DTO
-#[derive(Deserialize)]
-pub struct CreateEmployeeInput {
-    pub name: String,
-    pub email: Option<String>,
-    pub phone: Option<String>,
-    pub role_id: Option<i32>,
-    pub pin_code: Option<String>,
-    pub is_active: Option<bool>,
-}
-
-// 2. Update Employee Input DTO
-#[derive(Deserialize)]
-pub struct UpdateEmployeeInput {
-    pub id: i32,
-    pub name: String,
-    pub email: Option<String>,
-    pub phone: Option<String>,
-    pub role_id: Option<i32>,
-    pub pin_code: Option<String>,
-    pub is_active: Option<bool>,
-}
-
-// 3. Flat Custom Model for Query Results
-#[derive(Debug, Clone, FromQueryResult, Serialize, Deserialize)]
-pub struct EmployeeWithRelations {
-    pub id: i32,
-    pub name: String,
-    pub email: Option<String>,
-    pub phone: Option<String>,
-    pub role_id: Option<i32>,
-    pub pin_code: Option<String>,
-    pub is_active: bool,
-    pub created_at: DateTime,
-    pub updated_at: Option<DateTime>,
-
-    // Role table se joined field
-    pub role_name: Option<String>,
-}
 
 pub struct EmployeeRepository {
     db: DatabaseConnection,
@@ -60,7 +22,7 @@ impl EmployeeRepository {
     }
 
     // CREATE
-    pub async fn create(&self, input: CreateEmployeeInput) -> Result<EmployeeModel, DbErr> {
+    pub async fn create(&self, input: CreateEmployeeDto) -> Result<EmployeeModel, DbErr> {
         let new_employee = ActiveModel {
             id: ActiveValue::NotSet,
             name: Set(input.name),
@@ -77,7 +39,7 @@ impl EmployeeRepository {
     }
 
     // READ (Get All with LEFT JOIN on Role)
-    pub async fn get_all(&self) -> Result<Vec<EmployeeWithRelations>, DbErr> {
+    pub async fn get_all(&self) -> Result<Vec<EmployeeResponseDto>, DbErr> {
         Employee::find()
             .column_as(Expr::col((Alias::new("role"), Alias::new("name"))), "role_name")
             .join_as(
@@ -85,13 +47,13 @@ impl EmployeeRepository {
                 crate::entities::employee::Relation::Role.def(),
                 Alias::new("role"),
             )
-            .into_model::<EmployeeWithRelations>()
+            .into_model::<EmployeeResponseDto>()
             .all(&self.db)
             .await
     }
 
     // READ (Get By ID with LEFT JOIN on Role)
-    pub async fn get_by_id(&self, id: i32) -> Result<Option<EmployeeWithRelations>, DbErr> {
+    pub async fn get_by_id(&self, id: i32) -> Result<Option<EmployeeResponseDto>, DbErr> {
         Employee::find_by_id(id)
             .column_as(Expr::col((Alias::new("role"), Alias::new("name"))), "role_name")
             .join_as(
@@ -99,13 +61,13 @@ impl EmployeeRepository {
                 crate::entities::employee::Relation::Role.def(),
                 Alias::new("role"),
             )
-            .into_model::<EmployeeWithRelations>()
+            .into_model::<EmployeeResponseDto>()
             .one(&self.db)
             .await
     }
 
     // UPDATE
-    pub async fn update(&self, input: UpdateEmployeeInput) -> Result<EmployeeModel, DbErr> {
+    pub async fn update(&self, input: UpdateEmployeeDto) -> Result<EmployeeModel, DbErr> {
         let employee: Option<ActiveModel> = Employee::find_by_id(input.id)
             .one(&self.db)
             .await?

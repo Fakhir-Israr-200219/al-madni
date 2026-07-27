@@ -1,9 +1,8 @@
+use crate::error::{AppError, AppResult};
 use db::dtos::product::{
     CreateProductDto, ProductFilterDto, ProductResponseDto, UpdateProductDto,
 };
-use crate::error::{AppError, AppResult};
 use db::entities::product::Model as ProductModel;
-use db::repositories::product_repo::{CreateProductInput, UpdateProductInput};
 use db::RepoContainer;
 use std::sync::Arc;
 
@@ -30,33 +29,15 @@ impl ProductService {
             ));
         }
 
-        let input = CreateProductInput {
-            name: dto.name,
-            sku: dto.sku,
-            barcode: dto.barcode,
-            description: dto.description,
-            cost_price: dto.cost_price,
-            selling_price: dto.selling_price,
-            quantity: dto.quantity,
-            min_stock_alert: dto.min_stock_alert,
-            unit: dto.unit,
-            image_url: dto.image_url,
-            is_active: dto.is_active,
-            brand_id: dto.brand_id,
-            company_id: dto.company_id,
-            category_id: dto.category_id,
-        };
-
-        let product = self.repos.product.create(input).await?;
+        let product = self.repos.product.create(dto).await?;
         Ok(product)
     }
 
-    // 2. Fetch All Products with Filters and Joined Names (Single Query DB High Performance)
+    // 2. Fetch All Products with Filters
     pub async fn fetch_all_products(
         &self,
         filter: Option<ProductFilterDto>,
     ) -> AppResult<Vec<ProductResponseDto>> {
-        // Repo ke join-based get_all se single-query data fetch ho raha hai
         let mut products = self.repos.product.get_all().await?;
 
         if let Some(f) = filter {
@@ -125,37 +106,10 @@ impl ProductService {
             }
         }
 
-        // Response DTO mapping (Ab DB calls loop ke andar nahi hain)
-        let response_dtos = products
-            .into_iter()
-            .map(|p| ProductResponseDto {
-                id: p.id,
-                name: p.name,
-                sku: p.sku,
-                barcode: p.barcode,
-                description: p.description,
-                cost_price: p.cost_price,
-                selling_price: p.selling_price,
-                quantity: p.quantity,
-                min_stock_alert: p.min_stock_alert,
-                unit: p.unit,
-                image_url: p.image_url,
-                is_active: p.is_active,
-                brand_id: p.brand_id,
-                company_id: p.company_id,
-                category_id: p.category_id,
-                brand_name: p.brand_name,
-                company_name: p.company_name,
-                category_name: p.category_name,
-                created_at: p.created_at.to_string(),
-                updated_at: p.updated_at.map(|dt| dt.to_string()),
-            })
-            .collect();
-
-        Ok(response_dtos)
+        Ok(products)
     }
 
-    // 3. Fetch By ID (Filters through joined items or base list)
+    // 3. Fetch By ID
     pub async fn fetch_product_by_id(&self, id: i32) -> AppResult<ProductResponseDto> {
         let products = self.fetch_all_products(None).await?;
 
@@ -179,25 +133,7 @@ impl ProductService {
             ));
         }
 
-        let input = UpdateProductInput {
-            id: dto.id,
-            name: dto.name,
-            sku: dto.sku,
-            barcode: dto.barcode,
-            description: dto.description,
-            cost_price: dto.cost_price,
-            selling_price: dto.selling_price,
-            quantity: dto.quantity,
-            min_stock_alert: dto.min_stock_alert,
-            unit: dto.unit,
-            image_url: dto.image_url,
-            is_active: dto.is_active,
-            brand_id: dto.brand_id,
-            company_id: dto.company_id,
-            category_id: dto.category_id,
-        };
-
-        let updated_product = self.repos.product.update(input).await?;
+        let updated_product = self.repos.product.update(dto).await?;
         Ok(updated_product)
     }
 

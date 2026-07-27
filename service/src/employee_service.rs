@@ -1,10 +1,9 @@
-use db::dtos::employee::{CreateEmployeeDto, EmployeeFilterDto, UpdateEmployeeDto};
-use crate::error::{AppError, AppResult};
-use db::RepoContainer;
-use db::entities::employee::Model as EmployeeModel;
-use db::repositories::employee_repo::{
-    CreateEmployeeInput, EmployeeWithRelations, UpdateEmployeeInput,
+use db::dtos::employee::{
+    CreateEmployeeDto, EmployeeFilterDto, EmployeeResponseDto, UpdateEmployeeDto,
 };
+use db::entities::employee::Model as EmployeeModel;
+use db::RepoContainer;
+use crate::error::{AppError, AppResult};
 use std::sync::Arc;
 
 pub struct EmployeeService {
@@ -45,16 +44,7 @@ impl EmployeeService {
             }
         }
 
-        let input = CreateEmployeeInput {
-            name: dto.name,
-            email: dto.email,
-            phone: dto.phone,
-            role_id: dto.role_id,
-            pin_code: dto.pin_code,
-            is_active: dto.is_active,
-        };
-
-        let employee = self.repos.employee.create(input).await?;
+        let employee = self.repos.employee.create(dto).await?;
         Ok(employee)
     }
 
@@ -62,7 +52,7 @@ impl EmployeeService {
     pub async fn fetch_all_employees(
         &self,
         filter: Option<EmployeeFilterDto>,
-    ) -> AppResult<Vec<EmployeeWithRelations>> {
+    ) -> AppResult<Vec<EmployeeResponseDto>> {
         let mut employees = self.repos.employee.get_all().await?;
 
         if let Some(f) = filter {
@@ -107,7 +97,7 @@ impl EmployeeService {
     }
 
     // 3. Fetch By ID (With Joined Role)
-    pub async fn fetch_employee_by_id(&self, id: i32) -> AppResult<EmployeeWithRelations> {
+    pub async fn fetch_employee_by_id(&self, id: i32) -> AppResult<EmployeeResponseDto> {
         let employee = self.repos.employee.get_by_id(id).await?;
 
         match employee {
@@ -147,17 +137,7 @@ impl EmployeeService {
             }
         }
 
-        let input = UpdateEmployeeInput {
-            id: dto.id,
-            name: dto.name,
-            email: dto.email,
-            phone: dto.phone,
-            role_id: dto.role_id,
-            pin_code: dto.pin_code,
-            is_active: dto.is_active,
-        };
-
-        let updated_employee = self.repos.employee.update(input).await?;
+        let updated_employee = self.repos.employee.update(dto).await?;
         Ok(updated_employee)
     }
 

@@ -1,8 +1,6 @@
 use std::sync::Arc;
 use db::RepoContainer;
-use db::entities::category::Model as CategoryModel;
-use db::repositories::category_repo::{CreateCategoryInput, UpdateCategoryInput};
-use db::dtos::category::{CategoryFilterDto, CreateCategoryDto, UpdateCategoryDto};
+use db::dtos::category::{CategoryFilterDto, CategoryResponseDto, CreateCategoryDto, UpdateCategoryDto};
 use crate::error::{AppError, AppResult};
 
 pub struct CategoryService {
@@ -15,23 +13,17 @@ impl CategoryService {
     }
 
     // 1. Create Category
-    pub async fn create_category(&self, dto: CreateCategoryDto) -> AppResult<CategoryModel> {
+    pub async fn create_category(&self, dto: CreateCategoryDto) -> AppResult<CategoryResponseDto> {
         if dto.name.trim().is_empty() {
             return Err(AppError::Validation("Category name cannot be empty!".to_owned()));
         }
 
-        let input = CreateCategoryInput {
-            name: dto.name,
-            description: dto.description,
-            is_active: dto.is_active,
-        };
-
-        let category = self.repos.category.create(input).await?; // `?` handles DbErr -> AppError::Database automatically
-        Ok(category)
+        let category = self.repos.category.create(dto).await?;
+        Ok(CategoryResponseDto::from(category))
     }
 
     // 2. Fetch All Categories (with filters applied)
-    pub async fn fetch_all_categories(&self, filter: Option<CategoryFilterDto>) -> AppResult<Vec<CategoryModel>> {
+    pub async fn fetch_all_categories(&self, filter: Option<CategoryFilterDto>) -> AppResult<Vec<CategoryResponseDto>> {
         let mut categories = self.repos.category.get_all().await?;
 
         if let Some(f) = filter {
@@ -55,34 +47,28 @@ impl CategoryService {
             }
         }
 
-        Ok(categories)
+        let response_dtos = categories.into_iter().map(CategoryResponseDto::from).collect();
+        Ok(response_dtos)
     }
 
     // 3. Fetch Category By ID
-    pub async fn fetch_category_by_id(&self, id: i32) -> AppResult<CategoryModel> {
+    pub async fn fetch_category_by_id(&self, id: i32) -> AppResult<CategoryResponseDto> {
         let category = self.repos.category.get_by_id(id).await?;
 
         match category {
-            Some(c) => Ok(c),
+            Some(c) => Ok(CategoryResponseDto::from(c)),
             None => Err(AppError::NotFound(format!("Category with ID {} not found", id))),
         }
     }
 
     // 4. Update Category
-    pub async fn update_category(&self, dto: UpdateCategoryDto) -> AppResult<CategoryModel> {
+    pub async fn update_category(&self, dto: UpdateCategoryDto) -> AppResult<CategoryResponseDto> {
         if dto.name.trim().is_empty() {
             return Err(AppError::Validation("Category name cannot be empty!".to_owned()));
         }
 
-        let input = UpdateCategoryInput {
-            id: dto.id,
-            name: dto.name,
-            description: dto.description,
-            is_active: dto.is_active,
-        };
-
-        let updated_category = self.repos.category.update(input).await?;
-        Ok(updated_category)
+        let updated_category = self.repos.category.update(dto).await?;
+        Ok(CategoryResponseDto::from(updated_category))
     }
 
     // 5. Delete Category

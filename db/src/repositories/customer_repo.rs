@@ -1,60 +1,7 @@
 use sea_orm::{prelude::*, sqlx::types::chrono, *};
-use serde::{Deserialize, Serialize};
-
-use crate::entities::customer::{
-    ActiveModel, Entity as Customer, Model as CustomerModel,
-};
+use crate::dtos::customer::{CreateCustomerDto, CustomerResponseDto, UpdateCustomerDto};
+use crate::entities::customer::{ActiveModel, Entity as Customer, Model as CustomerModel};
 use crate::entities::employee::{Column as EmployeeColumn, Entity as EmployeeEntity};
-
-// 1. Response DTO (Client/API response ke liye with employee_name)
-#[derive(Debug, Serialize, FromQueryResult)]
-pub struct CustomerResponseDto {
-    pub id: i32,
-    pub name: String,
-    pub phone: Option<String>,
-    pub whatsapp_number: Option<String>,
-    pub email: Option<String>,
-    pub address: Option<String>,
-    pub area: Option<String>,
-    pub city: Option<String>,
-    pub postal_code: Option<String>,
-    pub employee_id: Option<i32>,
-    pub is_active: bool,
-    pub created_at: DateTime,
-    pub updated_at: Option<DateTime>,
-    pub employee_name: Option<String>, // Left Join se aayega
-}
-
-// 2. Create Customer Input DTO
-#[derive(Deserialize)]
-pub struct CreateCustomerInput {
-    pub name: String,
-    pub phone: Option<String>,
-    pub whatsapp_number: Option<String>,
-    pub email: Option<String>,
-    pub address: Option<String>,
-    pub area: Option<String>,
-    pub city: Option<String>,
-    pub postal_code: Option<String>,
-    pub employee_id: Option<i32>,
-    pub is_active: Option<bool>,
-}
-
-// 3. Update Customer Input DTO
-#[derive(Deserialize)]
-pub struct UpdateCustomerInput {
-    pub id: i32,
-    pub name: String,
-    pub phone: Option<String>,
-    pub whatsapp_number: Option<String>,
-    pub email: Option<String>,
-    pub address: Option<String>,
-    pub area: Option<String>,
-    pub city: Option<String>,
-    pub postal_code: Option<String>,
-    pub employee_id: Option<i32>,
-    pub is_active: Option<bool>,
-}
 
 pub struct CustomerRepository {
     db: DatabaseConnection,
@@ -65,8 +12,7 @@ impl CustomerRepository {
         Self { db }
     }
 
-    // CREATE
-    pub async fn create(&self, input: CreateCustomerInput) -> Result<CustomerModel, DbErr> {
+    pub async fn create(&self, input: CreateCustomerDto) -> Result<CustomerModel, DbErr> {
         let new_customer = ActiveModel {
             id: ActiveValue::NotSet,
             name: Set(input.name),
@@ -86,7 +32,6 @@ impl CustomerRepository {
         new_customer.insert(&self.db).await
     }
 
-    // READ (Get All - Left Join with Employee)
     pub async fn get_all(&self) -> Result<Vec<CustomerResponseDto>, DbErr> {
         Customer::find()
             .left_join(EmployeeEntity)
@@ -96,7 +41,6 @@ impl CustomerRepository {
             .await
     }
 
-    // READ (Get By ID - Left Join with Employee)
     pub async fn get_by_id(&self, id: i32) -> Result<Option<CustomerResponseDto>, DbErr> {
         Customer::find_by_id(id)
             .left_join(EmployeeEntity)
@@ -106,8 +50,7 @@ impl CustomerRepository {
             .await
     }
 
-    // UPDATE
-    pub async fn update(&self, input: UpdateCustomerInput) -> Result<CustomerModel, DbErr> {
+    pub async fn update(&self, input: UpdateCustomerDto) -> Result<CustomerModel, DbErr> {
         let customer: Option<ActiveModel> = Customer::find_by_id(input.id)
             .one(&self.db)
             .await?
@@ -130,14 +73,12 @@ impl CustomerRepository {
                 }
 
                 db_customer.updated_at = Set(Some(chrono::Utc::now().naive_utc()));
-
                 db_customer.update(&self.db).await
             }
             None => Err(DbErr::RecordNotFound("Customer not found".to_owned())),
         }
     }
 
-    // DELETE
     pub async fn delete(&self, id: i32) -> Result<DeleteResult, DbErr> {
         Customer::delete_by_id(id).exec(&self.db).await
     }

@@ -1,12 +1,15 @@
-use db::dtos::invoice::{
-    CreateInvoiceDto, InvoiceFilterDto, InvoiceWithItemsResponseDto, UpdateInvoiceDto,
-};
-use crate::error::{AppError, AppResult};
+use std::sync::Arc;
+
 use db::RepoContainer;
+use db::dtos::invoice::{
+    CreateInvoiceDto, InvoiceFilterDto, InvoiceResponseDto, InvoiceWithItemsResponseDto,
+    UpdateInvoiceDto,
+};
 use db::entities::invoice::Model as InvoiceModel;
 use db::repositories::invoice_item_repo::CreateInvoiceItemInput;
-use db::repositories::invoice_repo::{CreateInvoiceInput, InvoiceResponseDto, UpdateInvoiceInput};
-use std::sync::Arc;
+use sea_orm::TransactionTrait;
+
+use crate::error::{AppError, AppResult};
 
 pub struct InvoiceService {
     repos: Arc<RepoContainer>,
@@ -104,7 +107,7 @@ impl InvoiceService {
 
     // --- SERVICE METHODS ---
 
-    // 1. Create Invoice (Support Single Invoice or Invoice With Line Items)
+    // 1. Create Invoice (Transactional)
     pub async fn create_invoice(&self, dto: CreateInvoiceDto) -> AppResult<InvoiceModel> {
         self.validate_create_dto(&dto)?;
 
@@ -121,7 +124,9 @@ impl InvoiceService {
             )));
         }
 
-        let input = CreateInvoiceInput {
+        let items_option = dto.items.clone();
+
+        let input = CreateInvoiceDto {
             invoice_number: dto.invoice_number,
             customer_id: dto.customer_id,
             employee_id: dto.employee_id,
@@ -133,13 +138,15 @@ impl InvoiceService {
             due_amount: dto.due_amount,
             payment_method: dto.payment_method,
             status: dto.status,
+            items: dto.items, // <-- Missing field added here
         };
 
-        // Create main invoice record
-        let invoice = self.repos.invoice.create(input).await?;
+        // DB connection parameter pass kar rahe hain (pehla argument)
+        let db = self.repos.invoice.get_db();
+        let invoice = self.repos.invoice.create(db, input).await?;
 
         // Agar payload me line items pass kiye gaye hain to bulk insert kar do
-        if let Some(items) = dto.items {
+        if let Some(items) = items_option {
             if !items.is_empty() {
                 let item_inputs: Vec<CreateInvoiceItemInput> = items
                     .into_iter()
@@ -162,7 +169,7 @@ impl InvoiceService {
         Ok(invoice)
     }
 
-    // 2. Fetch Invoice By ID Along With Its Line Items
+    // 2. Fetch Invoice By ID Along With Line Items
     pub async fn fetch_invoice_with_line_items(
         &self,
         invoice_id: i32,
@@ -171,7 +178,6 @@ impl InvoiceService {
             return Err(AppError::Validation("Invalid invoice ID!".to_owned()));
         }
 
-        // Fetch invoice headers with Customer & Employee names
         let invoice = self
             .repos
             .invoice
@@ -181,7 +187,6 @@ impl InvoiceService {
                 AppError::NotFound(format!("Invoice with ID {} not found", invoice_id))
             })?;
 
-        // Call `get_by_invoice_id` from InvoiceItemRepository
         let items = self
             .repos
             .invoice_item
@@ -191,7 +196,7 @@ impl InvoiceService {
         Ok(InvoiceWithItemsResponseDto { invoice, items })
     }
 
-    // 3. Fetch All Invoices
+    // 3. Fetch All Invoices + Service Layer Filtering
     pub async fn fetch_all_invoices(
         &self,
         filter: Option<InvoiceFilterDto>,
@@ -199,96 +204,114 @@ impl InvoiceService {
         let mut invoices = self.repos.invoice.get_all().await?;
 
         if let Some(f) = filter {
-            // General Search (Invoice Number, Payment Method, Status, Customer Name, Employee Name)
-            if let Some(search_term) = f.search {
-                let term = search_term.to_lowercase();
-                if !term.trim().is_empty() {
-                    invoices.retain(|i| {
-                        i.invoice_number.to_lowercase().contains(&term)
-                            || i.payment_method.to_lowercase().contains(&term)
-                            || i.status.to_lowercase().contains(&term)
-                            || i.customer_name
-                                .as_ref()
-                                .map(|cn| cn.to_lowercase().contains(&term))
-                                .unwrap_or(false)
-                            || i.employee_name
-                                .as_ref()
-                                .map(|en| en.to_lowercase().contains(&term))
-                                .unwrap_or(false)
-                    });
+            invoices.retain(|inv| {
+                // Search in multiple fields
+                if let Some(ref search) = f.search {
+                    let term = search.to_lowercase();
+                    let match_inv = inv.invoice_number.to_lowercase().contains(&term);
+                    let match_pm = inv.payment_method.to_lowercase().contains(&term);
+                    let match_st = inv.status.to_lowercase().contains(&term);
+                    let match_cust = inv
+                        .customer_name
+                        .as_ref()
+                        .map_or(false, |c| c.to_lowercase().contains(&term));
+                    let match_emp = inv
+                        .employee_name
+                        .as_ref()
+                        .map_or(false, |e| e.to_lowercase().contains(&term));
+
+                    if !(match_inv || match_pm || match_st || match_cust || match_emp) {
+                        return false;
+                    }
                 }
-            }
 
-            if let Some(inv_no) = f.invoice_number {
-                let term = inv_no.to_lowercase();
-                invoices.retain(|i| i.invoice_number.to_lowercase().contains(&term));
-            }
-
-            // Single Customer ID Filter
-            if let Some(cust_id) = f.customer_id {
-                invoices.retain(|i| i.customer_id == Some(cust_id));
-            }
-
-            // Multiple Customer IDs Filter
-            if let Some(cust_ids) = f.customer_ids {
-                if !cust_ids.is_empty() {
-                    invoices.retain(|i| {
-                        i.customer_id
-                            .map(|id| cust_ids.contains(&id))
-                            .unwrap_or(false)
-                    });
+                if let Some(ref inv_no) = f.invoice_number {
+                    if !inv_no.trim().is_empty()
+                        && !inv
+                            .invoice_number
+                            .to_lowercase()
+                            .contains(&inv_no.to_lowercase())
+                    {
+                        return false;
+                    }
                 }
-            }
 
-            // Single Employee ID Filter
-            if let Some(emp_id) = f.employee_id {
-                invoices.retain(|i| i.employee_id == emp_id);
-            }
-
-            // Multiple Employee IDs Filter
-            if let Some(emp_ids) = f.employee_ids {
-                if !emp_ids.is_empty() {
-                    invoices.retain(|i| emp_ids.contains(&i.employee_id));
+                if let Some(cust_id) = f.customer_id {
+                    if inv.customer_id != Some(cust_id) {
+                        return false;
+                    }
                 }
-            }
 
-            if let Some(pm) = f.payment_method {
-                let term = pm.to_lowercase();
-                invoices.retain(|i| i.payment_method.to_lowercase().contains(&term));
-            }
+                if let Some(ref cust_ids) = f.customer_ids {
+                    if !cust_ids.is_empty() {
+                        let matches = inv.customer_id.map_or(false, |id| cust_ids.contains(&id));
+                        if !matches {
+                            return false;
+                        }
+                    }
+                }
 
-            if let Some(st) = f.status {
-                let term = st.to_lowercase();
-                invoices.retain(|i| i.status.to_lowercase().contains(&term));
-            }
+                if let Some(emp_id) = f.employee_id {
+                    if inv.employee_id != emp_id {
+                        return false;
+                    }
+                }
 
-            if let Some(min_gt) = f.min_grand_total {
-                invoices.retain(|i| i.grand_total >= min_gt);
-            }
+                if let Some(ref emp_ids) = f.employee_ids {
+                    if !emp_ids.is_empty() && !emp_ids.contains(&inv.employee_id) {
+                        return false;
+                    }
+                }
 
-            if let Some(max_gt) = f.max_grand_total {
-                invoices.retain(|i| i.grand_total <= max_gt);
-            }
+                if let Some(ref pm) = f.payment_method {
+                    if !pm.trim().is_empty()
+                        && !inv
+                            .payment_method
+                            .to_lowercase()
+                            .contains(&pm.to_lowercase())
+                    {
+                        return false;
+                    }
+                }
+
+                if let Some(ref st) = f.status {
+                    if !st.trim().is_empty()
+                        && !inv.status.to_lowercase().contains(&st.to_lowercase())
+                    {
+                        return false;
+                    }
+                }
+
+                if let Some(min_gt) = f.min_grand_total {
+                    if inv.grand_total < min_gt {
+                        return false;
+                    }
+                }
+
+                if let Some(max_gt) = f.max_grand_total {
+                    if inv.grand_total > max_gt {
+                        return false;
+                    }
+                }
+
+                true
+            });
         }
 
         Ok(invoices)
     }
 
-    // 4. Fetch By ID (Without Line Items)
+    // 4. Fetch By ID
     pub async fn fetch_invoice_by_id(&self, id: i32) -> AppResult<InvoiceResponseDto> {
         if id <= 0 {
             return Err(AppError::Validation("Invalid invoice ID!".to_owned()));
         }
 
-        let invoice = self.repos.invoice.get_by_id(id).await?;
-
-        match invoice {
-            Some(i) => Ok(i),
-            None => Err(AppError::NotFound(format!(
-                "Invoice with ID {} not found",
-                id
-            ))),
-        }
+        self.repos
+            .invoice
+            .get_by_id(id)
+            .await?
+            .ok_or_else(|| AppError::NotFound(format!("Invoice with ID {} not found", id)))
     }
 
     // 5. Fetch By Invoice Number
@@ -303,39 +326,21 @@ impl InvoiceService {
             ));
         }
 
-        let invoice = self.repos.invoice.get_by_invoice_number(trimmed).await?;
-
-        match invoice {
-            Some(i) => Ok(i),
-            None => Err(AppError::NotFound(format!(
-                "Invoice with number '{}' not found",
-                trimmed
-            ))),
-        }
+        self.repos
+            .invoice
+            .get_by_invoice_number(trimmed)
+            .await?
+            .ok_or_else(|| {
+                AppError::NotFound(format!("Invoice with number '{}' not found", trimmed))
+            })
     }
 
     // 6. Update Invoice
     pub async fn update_invoice(&self, dto: UpdateInvoiceDto) -> AppResult<InvoiceModel> {
         self.validate_update_dto(&dto)?;
-
         let _ = self.fetch_invoice_by_id(dto.id).await?;
 
-        let input = UpdateInvoiceInput {
-            id: dto.id,
-            invoice_number: dto.invoice_number,
-            customer_id: dto.customer_id,
-            employee_id: dto.employee_id,
-            total_amount: dto.total_amount,
-            discount_amount: dto.discount_amount,
-            tax_amount: dto.tax_amount,
-            grand_total: dto.grand_total,
-            paid_amount: dto.paid_amount,
-            due_amount: dto.due_amount,
-            payment_method: dto.payment_method,
-            status: dto.status,
-        };
-
-        let updated_invoice = self.repos.invoice.update(input).await?;
+        let updated_invoice = self.repos.invoice.update(dto).await?;
         Ok(updated_invoice)
     }
 
@@ -346,7 +351,6 @@ impl InvoiceService {
         }
 
         let result = self.repos.invoice.delete(id).await?;
-
         if result.rows_affected == 0 {
             return Err(AppError::NotFound(format!(
                 "Invoice with ID {} not found to delete",

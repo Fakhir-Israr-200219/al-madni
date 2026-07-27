@@ -1,10 +1,9 @@
-use db::dtos::customer::{CreateCustomerDto, CustomerFilterDto, UpdateCustomerDto};
-use crate::error::{AppError, AppResult};
-use db::RepoContainer;
-use db::entities::customer::Model as CustomerModel;
-use db::repositories::customer_repo::{
-    CreateCustomerInput, CustomerResponseDto, UpdateCustomerInput,
+use db::dtos::customer::{
+    CreateCustomerDto, CustomerFilterDto, CustomerResponseDto, UpdateCustomerDto,
 };
+use db::entities::customer::Model as CustomerModel;
+use db::RepoContainer;
+use crate::error::{AppError, AppResult};
 use std::sync::Arc;
 
 pub struct CustomerService {
@@ -16,7 +15,6 @@ impl CustomerService {
         Self { repos }
     }
 
-    // 1. Create Customer
     pub async fn create_customer(&self, dto: CreateCustomerDto) -> AppResult<CustomerModel> {
         if dto.name.trim().is_empty() {
             return Err(AppError::Validation(
@@ -33,24 +31,10 @@ impl CustomerService {
             }
         }
 
-        let input = CreateCustomerInput {
-            name: dto.name,
-            phone: dto.phone,
-            whatsapp_number: dto.whatsapp_number,
-            email: dto.email,
-            address: dto.address,
-            area: dto.area,
-            city: dto.city,
-            postal_code: dto.postal_code,
-            employee_id: dto.employee_id,
-            is_active: dto.is_active,
-        };
-
-        let customer = self.repos.customer.create(input).await?;
+        let customer = self.repos.customer.create(dto).await?;
         Ok(customer)
     }
 
-    // 2. Fetch All Customers (With Employee Relation & Har Field Pe Filter)
     pub async fn fetch_all_customers(
         &self,
         filter: Option<CustomerFilterDto>,
@@ -58,131 +42,98 @@ impl CustomerService {
         let mut customers = self.repos.customer.get_all().await?;
 
         if let Some(f) = filter {
-            // General Search (Name, Phone, WhatsApp, Email, Area, City)
-            if let Some(search_term) = f.search {
-                let term = search_term.to_lowercase();
-                if !term.trim().is_empty() {
-                    customers.retain(|c| {
-                        c.name.to_lowercase().contains(&term)
-                            || c.phone.as_ref().map(|p| p.contains(&term)).unwrap_or(false)
-                            || c.whatsapp_number
-                                .as_ref()
-                                .map(|w| w.contains(&term))
-                                .unwrap_or(false)
-                            || c.email
-                                .as_ref()
-                                .map(|e| e.to_lowercase().contains(&term))
-                                .unwrap_or(false)
-                            || c.area
-                                .as_ref()
-                                .map(|a| a.to_lowercase().contains(&term))
-                                .unwrap_or(false)
-                            || c.city
-                                .as_ref()
-                                .map(|ct| ct.to_lowercase().contains(&term))
-                                .unwrap_or(false)
-                    });
+            customers.retain(|c| {
+                if let Some(ref search) = f.search {
+                    let s = search.to_lowercase();
+                    let matches_name = c.name.to_lowercase().contains(&s);
+                    let matches_phone = c.phone.as_ref().map_or(false, |p| p.to_lowercase().contains(&s));
+                    let matches_whatsapp = c.whatsapp_number.as_ref().map_or(false, |w| w.to_lowercase().contains(&s));
+                    let matches_email = c.email.as_ref().map_or(false, |e| e.to_lowercase().contains(&s));
+                    let matches_area = c.area.as_ref().map_or(false, |a| a.to_lowercase().contains(&s));
+                    let matches_city = c.city.as_ref().map_or(false, |ci| ci.to_lowercase().contains(&s));
+
+                    if !(matches_name || matches_phone || matches_whatsapp || matches_email || matches_area || matches_city) {
+                        return false;
+                    }
                 }
-            }
 
-            // Field-Specific Filtering
-            if let Some(name) = f.name {
-                let term = name.to_lowercase();
-                customers.retain(|c| c.name.to_lowercase().contains(&term));
-            }
-
-            if let Some(phone) = f.phone {
-                customers.retain(|c| {
-                    c.phone
-                        .as_ref()
-                        .map(|p| p.contains(&phone))
-                        .unwrap_or(false)
-                });
-            }
-
-            if let Some(whatsapp) = f.whatsapp_number {
-                customers.retain(|c| {
-                    c.whatsapp_number
-                        .as_ref()
-                        .map(|w| w.contains(&whatsapp))
-                        .unwrap_or(false)
-                });
-            }
-
-            if let Some(email) = f.email {
-                let term = email.to_lowercase();
-                customers.retain(|c| {
-                    c.email
-                        .as_ref()
-                        .map(|e| e.to_lowercase().contains(&term))
-                        .unwrap_or(false)
-                });
-            }
-
-            if let Some(address) = f.address {
-                let term = address.to_lowercase();
-                customers.retain(|c| {
-                    c.address
-                        .as_ref()
-                        .map(|a| a.to_lowercase().contains(&term))
-                        .unwrap_or(false)
-                });
-            }
-
-            if let Some(area) = f.area {
-                let term = area.to_lowercase();
-                customers.retain(|c| {
-                    c.area
-                        .as_ref()
-                        .map(|a| a.to_lowercase().contains(&term))
-                        .unwrap_or(false)
-                });
-            }
-
-            if let Some(city) = f.city {
-                let term = city.to_lowercase();
-                customers.retain(|c| {
-                    c.city
-                        .as_ref()
-                        .map(|ct| ct.to_lowercase().contains(&term))
-                        .unwrap_or(false)
-                });
-            }
-
-            if let Some(postal_code) = f.postal_code {
-                customers.retain(|c| {
-                    c.postal_code
-                        .as_ref()
-                        .map(|pc| pc.contains(&postal_code))
-                        .unwrap_or(false)
-                });
-            }
-
-            // Single Employee ID Filter
-            if let Some(employee_id) = f.employee_id {
-                customers.retain(|c| c.employee_id == Some(employee_id));
-            }
-
-            // Multiple Employee IDs Filter
-            if let Some(emp_ids) = f.employee_ids {
-                if !emp_ids.is_empty() {
-                    customers.retain(|c| {
-                        c.employee_id
-                            .map(|id| emp_ids.contains(&id))
-                            .unwrap_or(false)
-                    });
+                if let Some(ref name) = f.name {
+                    if !c.name.to_lowercase().contains(&name.to_lowercase()) {
+                        return false;
+                    }
                 }
-            }
 
-            if let Some(active) = f.is_active {
-                customers.retain(|c| c.is_active == active);
-            }
+                if let Some(ref phone) = f.phone {
+                    if !c.phone.as_ref().map_or(false, |p| p.contains(phone)) {
+                        return false;
+                    }
+                }
+
+                if let Some(ref whatsapp) = f.whatsapp_number {
+                    if !c.whatsapp_number.as_ref().map_or(false, |w| w.contains(whatsapp)) {
+                        return false;
+                    }
+                }
+
+                if let Some(ref email) = f.email {
+                    if !c.email.as_ref().map_or(false, |e| e.to_lowercase().contains(&email.to_lowercase())) {
+                        return false;
+                    }
+                }
+
+                if let Some(ref address) = f.address {
+                    if !c.address.as_ref().map_or(false, |a| a.to_lowercase().contains(&address.to_lowercase())) {
+                        return false;
+                    }
+                }
+
+                if let Some(ref area) = f.area {
+                    if !c.area.as_ref().map_or(false, |ar| ar.to_lowercase().contains(&area.to_lowercase())) {
+                        return false;
+                    }
+                }
+
+                if let Some(ref city) = f.city {
+                    if !c.city.as_ref().map_or(false, |ci| ci.to_lowercase().contains(&city.to_lowercase())) {
+                        return false;
+                    }
+                }
+
+                if let Some(ref postal) = f.postal_code {
+                    if !c.postal_code.as_ref().map_or(false, |p| p.contains(postal)) {
+                        return false;
+                    }
+                }
+
+                if let Some(emp_id) = f.employee_id {
+                    if c.employee_id != Some(emp_id) {
+                        return false;
+                    }
+                }
+
+                if let Some(ref emp_ids) = f.employee_ids {
+                    if let Some(emp_id) = c.employee_id {
+                        if !emp_ids.contains(&emp_id) {
+                            return false;
+                        }
+                    } else {
+                        return false;
+                    }
+                }
+
+                if let Some(active) = f.is_active {
+                    if c.is_active != active {
+                        return false;
+                    }
+                }
+
+                true
+            });
         }
 
         Ok(customers)
     }
 
-    // 3. Fetch By ID (With Employee Relation)
     pub async fn fetch_customer_by_id(&self, id: i32) -> AppResult<CustomerResponseDto> {
         let customer = self.repos.customer.get_by_id(id).await?;
 
@@ -195,7 +146,6 @@ impl CustomerService {
         }
     }
 
-    // 4. Update Customer
     pub async fn update_customer(&self, dto: UpdateCustomerDto) -> AppResult<CustomerModel> {
         if dto.name.trim().is_empty() {
             return Err(AppError::Validation(
@@ -212,25 +162,10 @@ impl CustomerService {
             }
         }
 
-        let input = UpdateCustomerInput {
-            id: dto.id,
-            name: dto.name,
-            phone: dto.phone,
-            whatsapp_number: dto.whatsapp_number,
-            email: dto.email,
-            address: dto.address,
-            area: dto.area,
-            city: dto.city,
-            postal_code: dto.postal_code,
-            employee_id: dto.employee_id,
-            is_active: dto.is_active,
-        };
-
-        let updated_customer = self.repos.customer.update(input).await?;
+        let updated_customer = self.repos.customer.update(dto).await?;
         Ok(updated_customer)
     }
 
-    // 5. Delete Customer
     pub async fn delete_customer(&self, id: i32) -> AppResult<()> {
         let result = self.repos.customer.delete(id).await?;
 

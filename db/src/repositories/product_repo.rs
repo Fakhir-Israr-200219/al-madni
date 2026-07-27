@@ -1,79 +1,12 @@
-use rust_decimal::Decimal;
 use sea_orm::{
     prelude::*,
     sea_query::{Alias, Expr, JoinType},
     sqlx::types::chrono,
     *,
 };
-use serde::{Deserialize, Serialize};
 
+use crate::dtos::product::{CreateProductDto, ProductResponseDto, UpdateProductDto};
 use crate::entities::product::{ActiveModel, Entity as Product, Model as ProductModel};
-
-// 1. Create Product Input DTO
-#[derive(Deserialize)]
-pub struct CreateProductInput {
-    pub name: String,
-    pub sku: Option<String>,
-    pub barcode: Option<String>,
-    pub description: Option<String>,
-    pub cost_price: Decimal,
-    pub selling_price: Decimal,
-    pub quantity: Decimal,
-    pub min_stock_alert: Option<i32>,
-    pub unit: Option<String>,
-    pub image_url: Option<String>,
-    pub is_active: Option<bool>,
-    pub brand_id: Option<i32>,
-    pub company_id: Option<i32>,
-    pub category_id: Option<i32>,
-}
-
-// 2. Update Product Input DTO
-#[derive(Deserialize)]
-pub struct UpdateProductInput {
-    pub id: i32,
-    pub name: String,
-    pub sku: Option<String>,
-    pub barcode: Option<String>,
-    pub description: Option<String>,
-    pub cost_price: Decimal,
-    pub selling_price: Decimal,
-    pub quantity: Decimal,
-    pub min_stock_alert: Option<i32>,
-    pub unit: Option<String>,
-    pub image_url: Option<String>,
-    pub is_active: Option<bool>,
-    pub brand_id: Option<i32>,
-    pub company_id: Option<i32>,
-    pub category_id: Option<i32>,
-}
-
-// 3. Joined Custom Result DTO
-#[derive(Debug, Clone, FromQueryResult, Serialize, Deserialize)]
-pub struct ProductWithRelations {
-    pub id: i32,
-    pub name: String,
-    pub sku: Option<String>,
-    pub barcode: Option<String>,
-    pub description: Option<String>,
-    pub cost_price: Decimal,
-    pub selling_price: Decimal,
-    pub quantity: Decimal,
-    pub min_stock_alert: Option<i32>,
-    pub unit: Option<String>,
-    pub image_url: Option<String>,
-    pub is_active: bool,
-    pub created_at: DateTime,
-    pub updated_at: Option<DateTime>,
-    pub brand_id: Option<i32>,
-    pub company_id: Option<i32>,
-    pub category_id: Option<i32>,
-
-    // Joined Names
-    pub brand_name: Option<String>,
-    pub company_name: Option<String>,
-    pub category_name: Option<String>,
-}
 
 pub struct ProductRepository {
     db: DatabaseConnection,
@@ -85,7 +18,7 @@ impl ProductRepository {
     }
 
     // CREATE
-    pub async fn create(&self, input: CreateProductInput) -> Result<ProductModel, DbErr> {
+    pub async fn create(&self, input: CreateProductDto) -> Result<ProductModel, DbErr> {
         let new_product = ActiveModel {
             id: ActiveValue::NotSet,
             name: Set(input.name),
@@ -110,7 +43,7 @@ impl ProductRepository {
     }
 
     // READ (Get All with JOIN relations)
-    pub async fn get_all(&self) -> Result<Vec<ProductWithRelations>, DbErr> {
+    pub async fn get_all(&self) -> Result<Vec<ProductResponseDto>, DbErr> {
         Product::find()
             .column_as(
                 Expr::col((Alias::new("brands"), Alias::new("name"))),
@@ -139,13 +72,13 @@ impl ProductRepository {
                 crate::entities::product::Relation::Category.def(),
                 Alias::new("category"),
             )
-            .into_model::<ProductWithRelations>()
+            .into_model::<ProductResponseDto>()
             .all(&self.db)
             .await
     }
 
     // UPDATE
-    pub async fn update(&self, input: UpdateProductInput) -> Result<ProductModel, DbErr> {
+    pub async fn update(&self, input: UpdateProductDto) -> Result<ProductModel, DbErr> {
         let product: Option<ActiveModel> = Product::find_by_id(input.id)
             .one(&self.db)
             .await?

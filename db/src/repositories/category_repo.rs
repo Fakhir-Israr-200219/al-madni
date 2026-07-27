@@ -1,26 +1,9 @@
 use sea_orm::{sqlx::types::chrono, *};
-use serde::Deserialize;
 
+use crate::dtos::category::{CreateCategoryDto, UpdateCategoryDto};
 use crate::entities::category::{
     ActiveModel, Entity as Category, Model as CategoryModel,
 };
-
-// 1. Create Category Input DTO
-#[derive(Deserialize)]
-pub struct CreateCategoryInput {
-    pub name: String,
-    pub description: Option<String>,
-    pub is_active: Option<bool>,
-}
-
-// 2. Update Category Input DTO
-#[derive(Deserialize)]
-pub struct UpdateCategoryInput {
-    pub id: i32,
-    pub name: String,
-    pub description: Option<String>,
-    pub is_active: Option<bool>,
-}
 
 pub struct CategoryRepository {
     db: DatabaseConnection,
@@ -32,7 +15,7 @@ impl CategoryRepository {
     }
 
     // CREATE
-    pub async fn create(&self, input: CreateCategoryInput) -> Result<CategoryModel, DbErr> {
+    pub async fn create(&self, input: CreateCategoryDto) -> Result<CategoryModel, DbErr> {
         let new_category = ActiveModel {
             id: ActiveValue::NotSet,
             name: Set(input.name),
@@ -56,7 +39,7 @@ impl CategoryRepository {
     }
 
     // UPDATE
-    pub async fn update(&self, input: UpdateCategoryInput) -> Result<CategoryModel, DbErr> {
+    pub async fn update(&self, input: UpdateCategoryDto) -> Result<CategoryModel, DbErr> {
         let category: Option<ActiveModel> = Category::find_by_id(input.id)
             .one(&self.db)
             .await?

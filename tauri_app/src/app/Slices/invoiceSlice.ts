@@ -1,72 +1,228 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { invoke } from '@tauri-apps/api/core';
 
-export interface Invoice {
+// --- Types Aligned with Rust DTOs ---
+
+export interface InvoiceItemInputDto {
+  product_id: number;
+  quantity: number;
+  unit_price: number;
+  discount_percentage?: number | null;
+  manual_discount?: number | null;
+  total_discount?: number | null;
+  subtotal: number;
+}
+
+export interface InvoiceItemModel {
+  id: number;
+  invoice_id: number;
+  product_id: number;
+  quantity: number;
+  unit_price: number;
+  discount_percentage?: number | null;
+  manual_discount?: number | null;
+  total_discount?: number | null;
+  subtotal: number;
+  created_at: string;
+}
+
+export interface CreateInvoiceDto {
+  invoice_number: string;
+  customer_id?: number | null;
+  employee_id: number;
+  total_amount: number;
+  discount_amount?: number | null;
+  tax_amount?: number | null;
+  grand_total: number;
+  paid_amount: number;
+  due_amount?: number | null;
+  payment_method: string;
+  status: string;
+  items?: InvoiceItemInputDto[] | null;
+}
+
+export interface UpdateInvoiceDto {
   id: number;
   invoice_number: string;
-  customer_id?: number;
+  customer_id?: number | null;
   employee_id: number;
+  total_amount: number;
+  discount_amount?: number | null;
+  tax_amount?: number | null;
   grand_total: number;
+  paid_amount: number;
+  due_amount?: number | null;
+  payment_method: string;
   status: string;
 }
 
+export interface InvoiceResponseDto {
+  id: number;
+  invoice_number: string;
+  customer_id: number | null;
+  employee_id: number;
+  total_amount: number;
+  discount_amount: number;
+  tax_amount: number;
+  grand_total: number;
+  paid_amount: number;
+  due_amount: number;
+  payment_method: string;
+  status: string;
+  created_at: string;
+  updated_at: string | null;
+  customer_name: string | null;
+  employee_name: string | null;
+}
+
+export interface InvoiceWithItemsResponseDto {
+  id: number;
+  invoice_number: string;
+  customer_id: number | null;
+  employee_id: number;
+  total_amount: number;
+  discount_amount: number;
+  tax_amount: number;
+  grand_total: number;
+  paid_amount: number;
+  due_amount: number;
+  payment_method: string;
+  status: string;
+  created_at: string;
+  updated_at: string | null;
+  customer_name: string | null;
+  employee_name: string | null;
+  items: InvoiceItemModel[];
+}
+
+export interface InvoiceFilterDto {
+  search?: string | null;
+  invoice_number?: string | null;
+  customer_id?: number | null;
+  customer_ids?: number[] | null;
+  employee_id?: number | null;
+  employee_ids?: number[] | null;
+  payment_method?: string | null;
+  status?: string | null;
+  min_grand_total?: number | null;
+  max_grand_total?: number | null;
+}
+
 export interface InvoiceState {
-  invoices: Invoice[];
-  selectedInvoice: any | null;
+  invoices: InvoiceResponseDto[];
+  selectedInvoice: InvoiceResponseDto | null;
+  selectedInvoiceWithItems: InvoiceWithItemsResponseDto | null;
   loading: boolean;
   error: string | null;
+  statusMsg: string;
 }
 
 const initialState: InvoiceState = {
   invoices: [],
   selectedInvoice: null,
+  selectedInvoiceWithItems: null,
   loading: false,
   error: null,
+  statusMsg: '',
 };
 
-// Async Thunks
+// --- Async Thunks ---
+
+// 1. Fetch All Invoices
 export const fetchAllInvoices = createAsyncThunk(
   'invoice/fetchAll',
-  async (filter?: any) => {
-    return await invoke<Invoice[]>('get_all_invoices_command', { filter });
+  async (filter: InvoiceFilterDto | undefined, { rejectWithValue }) => {
+    try {
+      return await invoke<InvoiceResponseDto[]>('get_all_invoices_command', { filter });
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to fetch invoices');
+    }
   }
 );
 
+// 2. Fetch Invoice By ID
+export const fetchInvoiceById = createAsyncThunk(
+  'invoice/fetchById',
+  async (id: number, { rejectWithValue }) => {
+    try {
+      return await invoke<InvoiceResponseDto>('get_invoice_by_id_command', { id });
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Invoice not found');
+    }
+  }
+);
+
+// 3. Fetch Invoice With Line Items (snake_case param: invoice_id)
 export const fetchInvoiceWithItems = createAsyncThunk(
   'invoice/fetchWithItems',
-  async (invoiceId: number) => {
-    return await invoke<any>('get_invoice_with_line_items_command', { invoiceId });
+  async (invoiceId: number, { rejectWithValue }) => {
+    try {
+      return await invoke<InvoiceWithItemsResponseDto>('get_invoice_with_line_items_command', {
+        invoice_id: invoiceId,
+      });
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to fetch invoice items');
+    }
   }
 );
 
+// 4. Fetch Invoice By Number
 export const fetchInvoiceByNumber = createAsyncThunk(
   'invoice/fetchByNumber',
-  async (invoiceNumber: string) => {
-    return await invoke<Invoice>('get_invoice_by_number_command', { invoiceNumber });
+  async (invoiceNumber: string, { rejectWithValue }) => {
+    try {
+      return await invoke<InvoiceResponseDto>('get_invoice_by_number_command', {
+        invoice_number: invoiceNumber,
+      });
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Invoice not found');
+    }
   }
 );
 
+// 5. Create Invoice (Re-fetches list to get customer_name & employee_name)
 export const createInvoice = createAsyncThunk(
   'invoice/create',
-  async (payload: any) => {
-    return await invoke<Invoice>('create_invoice_command', { payload });
+  async (payload: CreateInvoiceDto, { dispatch, rejectWithValue }) => {
+    try {
+      const response = await invoke<any>('create_invoice_command', { payload });
+      dispatch(fetchAllInvoices(undefined));
+      return response;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to create invoice');
+    }
   }
 );
 
+// 6. Update Invoice (Re-fetches list afterwards)
 export const updateInvoice = createAsyncThunk(
   'invoice/update',
-  async (payload: any) => {
-    return await invoke<Invoice>('update_invoice_command', { payload });
+  async (payload: UpdateInvoiceDto, { dispatch, rejectWithValue }) => {
+    try {
+      const response = await invoke<any>('update_invoice_command', { payload });
+      dispatch(fetchAllInvoices(undefined));
+      return response;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to update invoice');
+    }
   }
 );
 
+// 7. Delete Invoice
 export const deleteInvoice = createAsyncThunk(
   'invoice/delete',
-  async (id: number) => {
-    await invoke<void>('delete_invoice_command', { id });
-    return id;
+  async (id: number, { dispatch, rejectWithValue }) => {
+    try {
+      await invoke<void>('delete_invoice_command', { id });
+      dispatch(fetchAllInvoices(undefined));
+      return id;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to delete invoice');
+    }
   }
 );
+
+// --- Slice ---
 
 const invoiceSlice = createSlice({
   name: 'invoice',
@@ -74,10 +230,16 @@ const invoiceSlice = createSlice({
   reducers: {
     clearSelectedInvoice: (state) => {
       state.selectedInvoice = null;
+      state.selectedInvoiceWithItems = null;
+    },
+    clearInvoiceStatus: (state) => {
+      state.statusMsg = '';
+      state.error = null;
     },
   },
   extraReducers: (builder) => {
     builder
+      // Fetch All
       .addCase(fetchAllInvoices.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -88,23 +250,91 @@ const invoiceSlice = createSlice({
       })
       .addCase(fetchAllInvoices.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.error.message || 'Failed to fetch invoices';
+        state.error = action.payload as string;
       })
-      .addCase(fetchInvoiceWithItems.fulfilled, (state, action) => {
+
+      // Fetch By ID
+      .addCase(fetchInvoiceById.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(fetchInvoiceById.fulfilled, (state, action) => {
+        state.loading = false;
         state.selectedInvoice = action.payload;
       })
-      .addCase(createInvoice.fulfilled, (state, action) => {
-        state.invoices.unshift(action.payload);
+      .addCase(fetchInvoiceById.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
       })
-      .addCase(updateInvoice.fulfilled, (state, action) => {
-        const index = state.invoices.findIndex((i) => i.id === action.payload.id);
-        if (index !== -1) state.invoices[index] = action.payload;
+
+      // Fetch With Items
+      .addCase(fetchInvoiceWithItems.pending, (state) => {
+        state.loading = true;
       })
-      .addCase(deleteInvoice.fulfilled, (state, action) => {
-        state.invoices = state.invoices.filter((i) => i.id !== action.payload);
+      .addCase(fetchInvoiceWithItems.fulfilled, (state, action) => {
+        state.loading = false;
+        state.selectedInvoiceWithItems = action.payload;
+      })
+      .addCase(fetchInvoiceWithItems.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+
+      // Fetch By Number
+      .addCase(fetchInvoiceByNumber.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(fetchInvoiceByNumber.fulfilled, (state, action) => {
+        state.loading = false;
+        state.selectedInvoice = action.payload;
+      })
+      .addCase(fetchInvoiceByNumber.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+
+      // Create
+      .addCase(createInvoice.pending, (state) => {
+        state.loading = true;
+        state.statusMsg = 'Creating invoice...';
+      })
+      .addCase(createInvoice.fulfilled, (state) => {
+        state.loading = false;
+        state.statusMsg = 'Invoice created successfully!';
+      })
+      .addCase(createInvoice.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+
+      // Update
+      .addCase(updateInvoice.pending, (state) => {
+        state.loading = true;
+        state.statusMsg = 'Updating invoice...';
+      })
+      .addCase(updateInvoice.fulfilled, (state) => {
+        state.loading = false;
+        state.statusMsg = 'Invoice updated successfully!';
+      })
+      .addCase(updateInvoice.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+
+      // Delete
+      .addCase(deleteInvoice.pending, (state) => {
+        state.loading = true;
+        state.statusMsg = 'Deleting invoice...';
+      })
+      .addCase(deleteInvoice.fulfilled, (state) => {
+        state.loading = false;
+        state.statusMsg = 'Invoice deleted successfully!';
+      })
+      .addCase(deleteInvoice.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
       });
   },
 });
 
-export const { clearSelectedInvoice } = invoiceSlice.actions;
+export const { clearSelectedInvoice, clearInvoiceStatus } = invoiceSlice.actions;
 export default invoiceSlice.reducer;

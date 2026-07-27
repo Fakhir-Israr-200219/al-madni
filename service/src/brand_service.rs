@@ -1,7 +1,6 @@
 use std::sync::Arc;
 use db::RepoContainer;
-use db::entities::brand::Model as BrandModel;
-use db::dtos::brand::{CreateBrandInput, UpdateBrandInput, BrandFilterInput};
+use db::dtos::brand::{CreateBrandInput, UpdateBrandInput, BrandFilterInput, BrandWithCompanyDto};
 use crate::error::{AppResult, AppError};
 
 pub struct BrandService {
@@ -14,7 +13,7 @@ impl BrandService {
     }
 
     // 1. Create Brand
-    pub async fn create_brand(&self, input: CreateBrandInput) -> AppResult<BrandModel> {
+    pub async fn create_brand(&self, input: CreateBrandInput) -> AppResult<BrandWithCompanyDto> {
         println!("Service: Registering new brand: {}", input.name);
 
         if input.name.trim().is_empty() {
@@ -22,16 +21,29 @@ impl BrandService {
         }
 
         let brand = self.repos.brand.create(input).await?;
-        Ok(brand)
+        self.fetch_brand_by_id(brand.id).await
     }
 
-    // 2. Fetch All Brands (with filters)
-    pub async fn fetch_all_brands(&self, filter: Option<BrandFilterInput>) -> AppResult<Vec<BrandModel>> {
-        let mut brands = self.repos.brand.get_all().await?;
+    // 2. Fetch All Brands (With filters & company_name)
+    pub async fn fetch_all_brands(&self, filter: Option<BrandFilterInput>) -> AppResult<Vec<BrandWithCompanyDto>> {
+        let raw_brands = self.repos.brand.get_all().await?;
 
-        // Filtering logic applied in service layer
+        let mut brands: Vec<BrandWithCompanyDto> = raw_brands
+            .into_iter()
+            .map(|(b, c)| BrandWithCompanyDto {
+                id: b.id,
+                name: b.name,
+                description: b.description,
+                is_active: b.is_active,
+                company_id: b.company_id,
+                company_name: c.map(|comp| comp.name),
+                created_at: b.created_at,
+                updated_at: b.updated_at,
+            })
+            .collect();
+
+        // Filtering logic
         if let Some(f) = filter {
-            // Search Filter (Name ya Description match kare ga)
             if let Some(search_term) = f.search {
                 let term = search_term.to_lowercase();
                 if !term.trim().is_empty() {
@@ -41,16 +53,18 @@ impl BrandService {
                                 .as_ref()
                                 .map(|d| d.to_lowercase().contains(&term))
                                 .unwrap_or(false)
+                            || b.company_name
+                                .as_ref()
+                                .map(|cn| cn.to_lowercase().contains(&term))
+                                .unwrap_or(false)
                     });
                 }
             }
 
-            // Is Active Filter
             if let Some(active) = f.is_active {
                 brands.retain(|b| b.is_active == active);
             }
 
-            // Company ID Filter
             if let Some(comp_id) = f.company_id {
                 brands.retain(|b| b.company_id == comp_id);
             }
@@ -60,23 +74,32 @@ impl BrandService {
     }
 
     // 3. Fetch Brand By ID
-    pub async fn fetch_brand_by_id(&self, id: i32) -> AppResult<BrandModel> {
-        let brand = self.repos.brand.get_by_id(id).await?;
+    pub async fn fetch_brand_by_id(&self, id: i32) -> AppResult<BrandWithCompanyDto> {
+        let result = self.repos.brand.get_by_id(id).await?;
 
-        match brand {
-            Some(b) => Ok(b),
+        match result {
+            Some((b, c)) => Ok(BrandWithCompanyDto {
+                id: b.id,
+                name: b.name,
+                description: b.description,
+                is_active: b.is_active,
+                company_id: b.company_id,
+                company_name: c.map(|comp| comp.name),
+                created_at: b.created_at,
+                updated_at: b.updated_at,
+            }),
             None => Err(AppError::NotFound("Brand not found".to_owned())),
         }
     }
 
     // 4. Update Brand
-    pub async fn update_brand(&self, input: UpdateBrandInput) -> AppResult<BrandModel> {
+    pub async fn update_brand(&self, input: UpdateBrandInput) -> AppResult<BrandWithCompanyDto> {
         if input.name.trim().is_empty() {
             return Err(AppError::Validation("Brand name cannot be empty!".to_owned()));
         }
 
         let updated_brand = self.repos.brand.update(input).await?;
-        Ok(updated_brand)
+        self.fetch_brand_by_id(updated_brand.id).await
     }
 
     // 5. Delete Brand

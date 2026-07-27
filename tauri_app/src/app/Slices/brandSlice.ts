@@ -2,12 +2,13 @@ import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
 import { invoke } from "@tauri-apps/api/core";
 
 // --- Types ---
-export interface BrandModel {
+export interface BrandWithCompanyDto {
   id: number;
   name: string;
   description: string | null;
   is_active: boolean;
   company_id: number;
+  company_name: string | null;
   created_at: string;
   updated_at: string | null;
 }
@@ -19,8 +20,8 @@ export interface BrandFilterInput {
 }
 
 interface BrandState {
-  brands: BrandModel[];
-  searchedBrand: BrandModel | null;
+  brands: BrandWithCompanyDto[];
+  searchedBrand: BrandWithCompanyDto | null;
   loading: boolean;
   statusMsg: string;
   statusColor: string;
@@ -41,7 +42,7 @@ export const fetchBrands = createAsyncThunk(
   "brand/fetchBrands",
   async (filter: BrandFilterInput | undefined, { rejectWithValue }) => {
     try {
-      const data = await invoke<BrandModel[]>("get_all_brands_command", { filter });
+      const data = await invoke<BrandWithCompanyDto[]>("get_all_brands_command", { filter });
       return data;
     } catch (error: any) {
       return rejectWithValue(error.message || "Failed to fetch brands");
@@ -57,8 +58,8 @@ export const createBrand = createAsyncThunk(
     { dispatch, rejectWithValue }
   ) => {
     try {
-      const response = await invoke<BrandModel>("create_brand_command", { payload });
-      dispatch(fetchBrands()); // Fresh list fetch karega
+      const response = await invoke<BrandWithCompanyDto>("create_brand_command", { payload });
+      dispatch(fetchBrands(undefined)); // Fresh list fetch karega
       return response;
     } catch (error: any) {
       return rejectWithValue(error.message || "Failed to create brand");
@@ -74,8 +75,8 @@ export const updateBrand = createAsyncThunk(
     { dispatch, rejectWithValue }
   ) => {
     try {
-      const response = await invoke<BrandModel>("update_brand_command", { payload });
-      dispatch(fetchBrands());
+      const response = await invoke<BrandWithCompanyDto>("update_brand_command", { payload });
+      dispatch(fetchBrands(undefined));
       return response;
     } catch (error: any) {
       return rejectWithValue(error.message || "Failed to update brand");
@@ -88,7 +89,7 @@ export const searchBrandById = createAsyncThunk(
   "brand/searchBrandById",
   async (id: number, { rejectWithValue }) => {
     try {
-      const data = await invoke<BrandModel>("get_brand_by_id_command", { id });
+      const data = await invoke<BrandWithCompanyDto>("get_brand_by_id_command", { id });
       return data;
     } catch (error: any) {
       return rejectWithValue(error.message || "Brand not found");
@@ -102,7 +103,7 @@ export const deleteBrand = createAsyncThunk(
   async (id: number, { dispatch, rejectWithValue }) => {
     try {
       await invoke("delete_brand_command", { id });
-      dispatch(fetchBrands());
+      dispatch(fetchBrands(undefined));
       return id;
     } catch (error: any) {
       return rejectWithValue(error.message || "Failed to delete brand");

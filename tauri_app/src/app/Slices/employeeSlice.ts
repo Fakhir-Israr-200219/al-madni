@@ -1,20 +1,53 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { invoke } from '@tauri-apps/api/core';
 
-// Types
-export interface Employee {
+// --- Types Aligned with Rust DTOs ---
+
+export interface EmployeeResponseDto {
   id: number;
   name: string;
-  email: string;
-  role_id: number;
+  email: string | null;
+  phone: string | null;
+  role_id: number | null;
+  pin_code: string | null;
   is_active: boolean;
+  created_at: string;
+  updated_at: string | null;
+  role_name: string | null; // Role table se joined field
+}
+
+export interface CreateEmployeeDto {
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  role_id?: number | null;
+  pin_code?: string | null;
+  is_active?: boolean | null;
+}
+
+export interface UpdateEmployeeDto {
+  id: number;
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  role_id?: number | null;
+  pin_code?: string | null;
+  is_active?: boolean | null;
+}
+
+export interface EmployeeFilterDto {
+  search?: string | null;
+  role_id?: number | null;
+  role_ids?: number[] | null;
+  is_active?: boolean | null;
 }
 
 export interface EmployeeState {
-  employees: Employee[];
-  selectedEmployee: Employee | null;
+  employees: EmployeeResponseDto[];
+  selectedEmployee: EmployeeResponseDto | null;
   loading: boolean;
   error: string | null;
+  statusMsg: string;
 }
 
 const initialState: EmployeeState = {
@@ -22,52 +55,89 @@ const initialState: EmployeeState = {
   selectedEmployee: null,
   loading: false,
   error: null,
+  statusMsg: '',
 };
 
-// Async Thunks
+// --- Async Thunks ---
+
+// 1. Fetch All Employees
 export const fetchAllEmployees = createAsyncThunk(
   'employee/fetchAll',
-  async (filter?: any) => {
-    return await invoke<Employee[]>('get_all_employees_command', { filter });
+  async (filter: EmployeeFilterDto | undefined, { rejectWithValue }) => {
+    try {
+      return await invoke<EmployeeResponseDto[]>('get_all_employees_command', { filter });
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to fetch employees');
+    }
   }
 );
 
+// 2. Fetch Employee By ID
 export const fetchEmployeeById = createAsyncThunk(
   'employee/fetchById',
-  async (id: number) => {
-    return await invoke<Employee>('get_employee_by_id_command', { id });
+  async (id: number, { rejectWithValue }) => {
+    try {
+      return await invoke<EmployeeResponseDto>('get_employee_by_id_command', { id });
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Employee not found');
+    }
   }
 );
 
+// 3. Create Employee (Re-fetches fresh joined list afterwards for role_name)
 export const createEmployee = createAsyncThunk(
   'employee/create',
-  async (payload: any) => {
-    return await invoke<Employee>('create_employee_command', { payload });
+  async (payload: CreateEmployeeDto, { dispatch, rejectWithValue }) => {
+    try {
+      const response = await invoke<any>('create_employee_command', { payload });
+      dispatch(fetchAllEmployees(undefined));
+      return response;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to create employee');
+    }
   }
 );
 
+// 4. Update Employee (Re-fetches fresh joined list afterwards)
 export const updateEmployee = createAsyncThunk(
   'employee/update',
-  async (payload: any) => {
-    return await invoke<Employee>('update_employee_command', { payload });
+  async (payload: UpdateEmployeeDto, { dispatch, rejectWithValue }) => {
+    try {
+      const response = await invoke<any>('update_employee_command', { payload });
+      dispatch(fetchAllEmployees(undefined));
+      return response;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to update employee');
+    }
   }
 );
 
+// 5. Delete Employee
 export const deleteEmployee = createAsyncThunk(
   'employee/delete',
-  async (id: number) => {
-    await invoke<void>('delete_employee_command', { id });
-    return id;
+  async (id: number, { dispatch, rejectWithValue }) => {
+    try {
+      await invoke<void>('delete_employee_command', { id });
+      dispatch(fetchAllEmployees(undefined));
+      return id;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to delete employee');
+    }
   }
 );
 
-// Slice
+// --- Slice ---
+
 const employeeSlice = createSlice({
   name: 'employee',
   initialState,
   reducers: {
     clearSelectedEmployee: (state) => {
       state.selectedEmployee = null;
+    },
+    clearEmployeeStatus: (state) => {
+      state.statusMsg = '';
+      state.error = null;
     },
   },
   extraReducers: (builder) => {
@@ -83,27 +153,65 @@ const employeeSlice = createSlice({
       })
       .addCase(fetchAllEmployees.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.error.message || 'Failed to fetch employees';
+        state.error = action.payload as string;
       })
+
       // Fetch By ID
+      .addCase(fetchEmployeeById.pending, (state) => {
+        state.loading = true;
+      })
       .addCase(fetchEmployeeById.fulfilled, (state, action) => {
+        state.loading = false;
         state.selectedEmployee = action.payload;
       })
+      .addCase(fetchEmployeeById.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+
       // Create
-      .addCase(createEmployee.fulfilled, (state, action) => {
-        state.employees.push(action.payload);
+      .addCase(createEmployee.pending, (state) => {
+        state.loading = true;
+        state.statusMsg = 'Creating employee...';
       })
+      .addCase(createEmployee.fulfilled, (state) => {
+        state.loading = false;
+        state.statusMsg = 'Employee created successfully!';
+      })
+      .addCase(createEmployee.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+
       // Update
-      .addCase(updateEmployee.fulfilled, (state, action) => {
-        const index = state.employees.findIndex((e) => e.id === action.payload.id);
-        if (index !== -1) state.employees[index] = action.payload;
+      .addCase(updateEmployee.pending, (state) => {
+        state.loading = true;
+        state.statusMsg = 'Updating employee...';
       })
+      .addCase(updateEmployee.fulfilled, (state) => {
+        state.loading = false;
+        state.statusMsg = 'Employee updated successfully!';
+      })
+      .addCase(updateEmployee.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+
       // Delete
-      .addCase(deleteEmployee.fulfilled, (state, action) => {
-        state.employees = state.employees.filter((e) => e.id !== action.payload);
+      .addCase(deleteEmployee.pending, (state) => {
+        state.loading = true;
+        state.statusMsg = 'Deleting employee...';
+      })
+      .addCase(deleteEmployee.fulfilled, (state) => {
+        state.loading = false;
+        state.statusMsg = 'Employee deleted successfully!';
+      })
+      .addCase(deleteEmployee.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
       });
   },
 });
 
-export const { clearSelectedEmployee } = employeeSlice.actions;
+export const { clearSelectedEmployee, clearEmployeeStatus } = employeeSlice.actions;
 export default employeeSlice.reducer;

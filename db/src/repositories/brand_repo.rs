@@ -1,5 +1,6 @@
 use sea_orm::{sqlx::types::chrono, *};
 use crate::entities::brand::{Entity as Brand, Model as BrandModel, ActiveModel};
+use crate::entities::company::{Entity as Company, Model as CompanyModel};
 use crate::dtos::brand::{CreateBrandInput, UpdateBrandInput};
 
 pub struct BrandRepository {
@@ -19,21 +20,27 @@ impl BrandRepository {
             description: Set(input.description),
             is_active: Set(input.is_active.unwrap_or(true)),
             company_id: Set(input.company_id),
-            created_at: ActiveValue::NotSet, // DB default timestamp execute hoga
+            created_at: ActiveValue::NotSet,
             updated_at: ActiveValue::NotSet,
         };
 
         new_brand.insert(&self.db).await
     }
 
-    // Get All Brands
-    pub async fn get_all(&self) -> Result<Vec<BrandModel>, DbErr> {
-        Brand::find().all(&self.db).await
+    // Get All Brands (With Company Join)
+    pub async fn get_all(&self) -> Result<Vec<(BrandModel, Option<CompanyModel>)>, DbErr> {
+        Brand::find()
+            .find_also_related(Company)
+            .all(&self.db)
+            .await
     }
 
-    // Get Brand By ID
-    pub async fn get_by_id(&self, id: i32) -> Result<Option<BrandModel>, DbErr> {
-        Brand::find_by_id(id).one(&self.db).await
+    // Get Brand By ID (With Company Join)
+    pub async fn get_by_id(&self, id: i32) -> Result<Option<(BrandModel, Option<CompanyModel>)>, DbErr> {
+        Brand::find_by_id(id)
+            .find_also_related(Company)
+            .one(&self.db)
+            .await
     }
 
     // Get Brands By Company ID

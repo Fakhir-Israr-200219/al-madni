@@ -1,5 +1,10 @@
-use sea_orm::{sqlx::types::chrono, *};
-use serde::Deserialize;
+use sea_orm::{
+    prelude::*,
+    sea_query::{Alias, Expr, JoinType},
+    sqlx::types::chrono,
+    *,
+};
+use serde::{Deserialize, Serialize};
 
 use crate::entities::employee::{
     ActiveModel, Entity as Employee, Model as EmployeeModel,
@@ -28,6 +33,23 @@ pub struct UpdateEmployeeInput {
     pub is_active: Option<bool>,
 }
 
+// 3. Flat Custom Model for Query Results
+#[derive(Debug, Clone, FromQueryResult, Serialize, Deserialize)]
+pub struct EmployeeWithRelations {
+    pub id: i32,
+    pub name: String,
+    pub email: Option<String>,
+    pub phone: Option<String>,
+    pub role_id: Option<i32>,
+    pub pin_code: Option<String>,
+    pub is_active: bool,
+    pub created_at: DateTime,
+    pub updated_at: Option<DateTime>,
+
+    // Role table se joined field
+    pub role_name: Option<String>,
+}
+
 pub struct EmployeeRepository {
     db: DatabaseConnection,
 }
@@ -54,14 +76,32 @@ impl EmployeeRepository {
         new_employee.insert(&self.db).await
     }
 
-    // READ (Get All)
-    pub async fn get_all(&self) -> Result<Vec<EmployeeModel>, DbErr> {
-        Employee::find().all(&self.db).await
+    // READ (Get All with LEFT JOIN on Role)
+    pub async fn get_all(&self) -> Result<Vec<EmployeeWithRelations>, DbErr> {
+        Employee::find()
+            .column_as(Expr::col((Alias::new("role"), Alias::new("name"))), "role_name")
+            .join_as(
+                JoinType::LeftJoin,
+                crate::entities::employee::Relation::Role.def(),
+                Alias::new("role"),
+            )
+            .into_model::<EmployeeWithRelations>()
+            .all(&self.db)
+            .await
     }
 
-    // READ (Get By ID)
-    pub async fn get_by_id(&self, id: i32) -> Result<Option<EmployeeModel>, DbErr> {
-        Employee::find_by_id(id).one(&self.db).await
+    // READ (Get By ID with LEFT JOIN on Role)
+    pub async fn get_by_id(&self, id: i32) -> Result<Option<EmployeeWithRelations>, DbErr> {
+        Employee::find_by_id(id)
+            .column_as(Expr::col((Alias::new("role"), Alias::new("name"))), "role_name")
+            .join_as(
+                JoinType::LeftJoin,
+                crate::entities::employee::Relation::Role.def(),
+                Alias::new("role"),
+            )
+            .into_model::<EmployeeWithRelations>()
+            .one(&self.db)
+            .await
     }
 
     // UPDATE

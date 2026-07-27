@@ -1,12 +1,35 @@
-use sea_orm::{sqlx::types::chrono, *};
+use sea_orm::{prelude::*, sqlx::types::chrono, *};
 use sea_orm::prelude::Decimal;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::entities::invoice::{
-    ActiveModel, Entity as Invoice, Model as InvoiceModel,
+    ActiveModel, Column as InvoiceColumn, Entity as Invoice, Model as InvoiceModel,
 };
+use crate::entities::customer::{Column as CustomerColumn, Entity as CustomerEntity};
+use crate::entities::employee::{Column as EmployeeColumn, Entity as EmployeeEntity};
 
-// 1. Create Invoice Input DTO
+// 1. Response DTO (Joined Data with Customer Name & Employee Name)
+#[derive(Debug, Serialize, FromQueryResult)]
+pub struct InvoiceResponseDto {
+    pub id: i32,
+    pub invoice_number: String,
+    pub customer_id: Option<i32>,
+    pub employee_id: i32,
+    pub total_amount: Decimal,
+    pub discount_amount: Decimal,
+    pub tax_amount: Decimal,
+    pub grand_total: Decimal,
+    pub paid_amount: Decimal,
+    pub due_amount: Decimal,
+    pub payment_method: String,
+    pub status: String,
+    pub created_at: DateTime,
+    pub updated_at: Option<DateTime>,
+    pub customer_name: Option<String>, // Left Join Customer
+    pub employee_name: Option<String>, // Left Join Employee
+}
+
+// 2. Create Invoice Input DTO
 #[derive(Deserialize)]
 pub struct CreateInvoiceInput {
     pub invoice_number: String,
@@ -18,12 +41,11 @@ pub struct CreateInvoiceInput {
     pub grand_total: Decimal,
     pub paid_amount: Decimal,
     pub due_amount: Option<Decimal>,
-    pub change_amount: Option<Decimal>,
     pub payment_method: String,
     pub status: String,
 }
 
-// 2. Update Invoice Input DTO
+// 3. Update Invoice Input DTO
 #[derive(Deserialize)]
 pub struct UpdateInvoiceInput {
     pub id: i32,
@@ -36,7 +58,6 @@ pub struct UpdateInvoiceInput {
     pub grand_total: Decimal,
     pub paid_amount: Decimal,
     pub due_amount: Option<Decimal>,
-    pub change_amount: Option<Decimal>,
     pub payment_method: String,
     pub status: String,
 }
@@ -72,20 +93,39 @@ impl InvoiceRepository {
         new_invoice.insert(&self.db).await
     }
 
-    // READ (Get All)
-    pub async fn get_all(&self) -> Result<Vec<InvoiceModel>, DbErr> {
-        Invoice::find().all(&self.db).await
-    }
-
-    // READ (Get By ID)
-    pub async fn get_by_id(&self, id: i32) -> Result<Option<InvoiceModel>, DbErr> {
-        Invoice::find_by_id(id).one(&self.db).await
-    }
-
-    // READ (Get By Invoice Number)
-    pub async fn get_by_invoice_number(&self, invoice_number: &str) -> Result<Option<InvoiceModel>, DbErr> {
+    // READ (Get All - Left Join with Customer & Employee)
+    pub async fn get_all(&self) -> Result<Vec<InvoiceResponseDto>, DbErr> {
         Invoice::find()
-            .filter(crate::entities::invoice::Column::InvoiceNumber.eq(invoice_number))
+            .left_join(CustomerEntity)
+            .left_join(EmployeeEntity)
+            .column_as(CustomerColumn::Name, "customer_name")
+            .column_as(EmployeeColumn::Name, "employee_name")
+            .into_model::<InvoiceResponseDto>()
+            .all(&self.db)
+            .await
+    }
+
+    // READ (Get By ID - Left Join with Customer & Employee)
+    pub async fn get_by_id(&self, id: i32) -> Result<Option<InvoiceResponseDto>, DbErr> {
+        Invoice::find_by_id(id)
+            .left_join(CustomerEntity)
+            .left_join(EmployeeEntity)
+            .column_as(CustomerColumn::Name, "customer_name")
+            .column_as(EmployeeColumn::Name, "employee_name")
+            .into_model::<InvoiceResponseDto>()
+            .one(&self.db)
+            .await
+    }
+
+    // READ (Get By Invoice Number - Left Join with Customer & Employee)
+    pub async fn get_by_invoice_number(&self, invoice_number: &str) -> Result<Option<InvoiceResponseDto>, DbErr> {
+        Invoice::find()
+            .filter(InvoiceColumn::InvoiceNumber.eq(invoice_number))
+            .left_join(CustomerEntity)
+            .left_join(EmployeeEntity)
+            .column_as(CustomerColumn::Name, "customer_name")
+            .column_as(EmployeeColumn::Name, "employee_name")
+            .into_model::<InvoiceResponseDto>()
             .one(&self.db)
             .await
     }

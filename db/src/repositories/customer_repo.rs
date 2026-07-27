@@ -1,11 +1,31 @@
-use sea_orm::{sqlx::types::chrono, *};
-use serde::Deserialize;
+use sea_orm::{prelude::*, sqlx::types::chrono, *};
+use serde::{Deserialize, Serialize};
 
 use crate::entities::customer::{
     ActiveModel, Entity as Customer, Model as CustomerModel,
 };
+use crate::entities::employee::{Column as EmployeeColumn, Entity as EmployeeEntity};
 
-// 1. Create Customer Input DTO
+// 1. Response DTO (Client/API response ke liye with employee_name)
+#[derive(Debug, Serialize, FromQueryResult)]
+pub struct CustomerResponseDto {
+    pub id: i32,
+    pub name: String,
+    pub phone: Option<String>,
+    pub whatsapp_number: Option<String>,
+    pub email: Option<String>,
+    pub address: Option<String>,
+    pub area: Option<String>,
+    pub city: Option<String>,
+    pub postal_code: Option<String>,
+    pub employee_id: Option<i32>,
+    pub is_active: bool,
+    pub created_at: DateTime,
+    pub updated_at: Option<DateTime>,
+    pub employee_name: Option<String>, // Left Join se aayega
+}
+
+// 2. Create Customer Input DTO
 #[derive(Deserialize)]
 pub struct CreateCustomerInput {
     pub name: String,
@@ -20,7 +40,7 @@ pub struct CreateCustomerInput {
     pub is_active: Option<bool>,
 }
 
-// 2. Update Customer Input DTO
+// 3. Update Customer Input DTO
 #[derive(Deserialize)]
 pub struct UpdateCustomerInput {
     pub id: i32,
@@ -66,14 +86,24 @@ impl CustomerRepository {
         new_customer.insert(&self.db).await
     }
 
-    // READ (Get All)
-    pub async fn get_all(&self) -> Result<Vec<CustomerModel>, DbErr> {
-        Customer::find().all(&self.db).await
+    // READ (Get All - Left Join with Employee)
+    pub async fn get_all(&self) -> Result<Vec<CustomerResponseDto>, DbErr> {
+        Customer::find()
+            .left_join(EmployeeEntity)
+            .column_as(EmployeeColumn::Name, "employee_name")
+            .into_model::<CustomerResponseDto>()
+            .all(&self.db)
+            .await
     }
 
-    // READ (Get By ID)
-    pub async fn get_by_id(&self, id: i32) -> Result<Option<CustomerModel>, DbErr> {
-        Customer::find_by_id(id).one(&self.db).await
+    // READ (Get By ID - Left Join with Employee)
+    pub async fn get_by_id(&self, id: i32) -> Result<Option<CustomerResponseDto>, DbErr> {
+        Customer::find_by_id(id)
+            .left_join(EmployeeEntity)
+            .column_as(EmployeeColumn::Name, "employee_name")
+            .into_model::<CustomerResponseDto>()
+            .one(&self.db)
+            .await
     }
 
     // UPDATE

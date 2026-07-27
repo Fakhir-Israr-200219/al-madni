@@ -5,11 +5,11 @@ use migration::{Migrator, MigratorTrait};
 use db::entities::company::Model as CompanyModel;
 use db::entities::brand::Model as BrandModel;
 
-use db::repositories::company_repo::{CreateCompanyInput, UpdateCompanyInput};
-use db::repositories::brand_repo::{CreateBrandInput, UpdateBrandInput};
+use db::dtos::company::{CreateCompanyInput, UpdateCompanyInput};
+use db::dtos::brand::{CreateBrandInput, UpdateBrandInput,BrandFilterInput};
 
 use db::{establish_connection, RepoContainer};
-use service::{AppResult, CompanyService, BrandService, brand_service::BrandFilterInput};
+use service::{AppResult, CompanyService, BrandService};
 
 pub struct AppState {
     pub company_service: CompanyService,

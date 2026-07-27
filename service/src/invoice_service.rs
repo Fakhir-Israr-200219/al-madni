@@ -7,7 +7,6 @@ use db::dtos::invoice::{
 };
 use db::entities::invoice::Model as InvoiceModel;
 use db::repositories::invoice_item_repo::CreateInvoiceItemInput;
-use sea_orm::TransactionTrait;
 
 use crate::error::{AppError, AppResult};
 

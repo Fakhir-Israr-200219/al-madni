@@ -1,25 +1,6 @@
 use sea_orm::{sqlx::types::chrono, *};
 use crate::entities::brand::{Entity as Brand, Model as BrandModel, ActiveModel};
-use serde::Deserialize;
-
-// 1. Create Input DTO
-#[derive(Deserialize)]
-pub struct CreateBrandInput {
-    pub name: String,
-    pub description: Option<String>,
-    pub is_active: Option<bool>,
-    pub company_id: i32,
-}
-
-// 2. Update Input DTO
-#[derive(Deserialize)]
-pub struct UpdateBrandInput {
-    pub id: i32,
-    pub name: String,
-    pub description: Option<String>,
-    pub is_active: Option<bool>,
-    pub company_id: i32,
-}
+use crate::dtos::brand::{CreateBrandInput, UpdateBrandInput};
 
 pub struct BrandRepository {
     db: DatabaseConnection,

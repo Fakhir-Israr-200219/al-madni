@@ -1,19 +1,6 @@
 use sea_orm::*;
 use crate::entities::company::{Entity as Company, Model as CompanyModel, ActiveModel};
-use serde::Deserialize;
-
-#[derive(Deserialize)]
-pub struct CreateCompanyInput {
-    pub name: String,
-    pub phone: Option<String>,
-}
-
-#[derive(Deserialize)]
-pub struct UpdateCompanyInput {
-    pub id: i32,
-    pub name: String,
-    pub phone: Option<String>,
-}
+use crate::dtos::company::{CreateCompanyInput, UpdateCompanyInput};
 
 pub struct CompanyRepository {
     db: DatabaseConnection,
@@ -24,8 +11,8 @@ impl CompanyRepository {
         Self { db }
     }
 
+    // 1. Create Company
     pub async fn create(&self, input: CreateCompanyInput) -> Result<CompanyModel, DbErr> {
-        
         let new_company = ActiveModel {
             id: NotSet, 
             name: Set(input.name),
@@ -58,10 +45,12 @@ impl CompanyRepository {
         }
     }
 
+    // 4. Get By ID
     pub async fn get_by_id(&self, id: i32) -> Result<Option<CompanyModel>, DbErr> {
         Company::find_by_id(id).one(&self.db).await
     }
 
+    // 5. Delete
     pub async fn delete(&self, id: i32) -> Result<DeleteResult, DbErr> {
         Company::delete_by_id(id).exec(&self.db).await
     }

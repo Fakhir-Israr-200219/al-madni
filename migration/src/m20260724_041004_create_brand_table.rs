@@ -39,7 +39,7 @@ impl MigrationTrait for Migration {
 
 #[derive(DeriveIden)]
 enum Brand {
-    #[sea_orm(iden = "brands")]
+    #[sea_orm(iden = "brand")]
     Table,
     Id,
     Name,

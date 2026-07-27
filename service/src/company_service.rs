@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use db::RepoContainer;
 use db::entities::company::Model as CompanyModel;
-use db::repositories::company_repo::{CreateCompanyInput, UpdateCompanyInput}; // UpdateCompanyInput ko uncomment kar diya
+use db::dtos::company::{CreateCompanyInput, UpdateCompanyInput};
 use crate::error::{AppResult, AppError}; 
 
 pub struct CompanyService {
@@ -45,7 +45,6 @@ impl CompanyService {
     pub async fn fetch_company_by_id(&self, id: i32) -> AppResult<CompanyModel> {
         let company = self.repos.company.get_by_id(id).await?;
         
-        // Agar Option mein None aaye to custom NotFound error return karein ge
         match company {
             Some(c) => Ok(c),
             None => Err(AppError::NotFound("Company not found".to_owned())),
@@ -56,7 +55,6 @@ impl CompanyService {
     pub async fn delete_company(&self, id: i32) -> AppResult<()> {
         let result = self.repos.company.delete(id).await?;
         
-        // Check karte hain ke waqai koi row delete hui ya nahi
         if result.rows_affected == 0 {
             return Err(AppError::NotFound("Company not found to delete".to_owned()));
         }
@@ -64,4 +62,3 @@ impl CompanyService {
         Ok(())
     }
 }
-

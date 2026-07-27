@@ -1,17 +1,8 @@
 use std::sync::Arc;
 use db::RepoContainer;
 use db::entities::brand::Model as BrandModel;
-use db::repositories::brand_repo::{CreateBrandInput, UpdateBrandInput};
+use db::dtos::brand::{CreateBrandInput, UpdateBrandInput, BrandFilterInput};
 use crate::error::{AppResult, AppError};
-use serde::Deserialize;
-
-// Get All Brands ke filters ke liye DTO
-#[derive(Deserialize, Default)]
-pub struct BrandFilterInput {
-    pub search: Option<String>,       // Name ya description match karne ke liye
-    pub is_active: Option<bool>,      // Active / Inactive brands filter
-    pub company_id: Option<i32>,     // Specific company ke brands filter
-}
 
 pub struct BrandService {
     repos: Arc<RepoContainer>,

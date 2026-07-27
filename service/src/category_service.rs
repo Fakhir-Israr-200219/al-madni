@@ -2,7 +2,7 @@ use std::sync::Arc;
 use db::RepoContainer;
 use db::entities::category::Model as CategoryModel;
 use db::repositories::category_repo::{CreateCategoryInput, UpdateCategoryInput};
-use crate::dtos::category::{CategoryFilterDto, CreateCategoryDto, UpdateCategoryDto};
+use db::dtos::category::{CategoryFilterDto, CreateCategoryDto, UpdateCategoryDto};
 use crate::error::{AppError, AppResult};
 
 pub struct CategoryService {

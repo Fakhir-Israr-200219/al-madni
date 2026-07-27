@@ -8,8 +8,7 @@ pub mod product_service;
 pub mod employee_service;
 pub mod customer_service;
 pub mod invoice_service;
-//dtos
-pub mod dtos;
+
 //helper
 pub mod error;
 // Re-export taake Tauri app ko asani se mil jaye

@@ -1,7 +1,7 @@
 use sea_orm::prelude::Decimal;
 use serde::{Deserialize, Serialize};
-use db::entities::invoice_item::Model as InvoiceItemModel;
-use db::repositories::invoice_repo::InvoiceResponseDto;
+use crate::entities::invoice_item::Model as InvoiceItemModel;
+use crate::repositories::invoice_repo::InvoiceResponseDto;
 
 // 1. Line Item Input DTO (Invoice create karte waqt items lene ke liye)
 #[derive(Debug, Deserialize, Serialize, Clone)]

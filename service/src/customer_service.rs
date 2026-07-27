@@ -1,4 +1,4 @@
-use crate::dtos::customer::{CreateCustomerDto, CustomerFilterDto, UpdateCustomerDto};
+use db::dtos::customer::{CreateCustomerDto, CustomerFilterDto, UpdateCustomerDto};
 use crate::error::{AppError, AppResult};
 use db::RepoContainer;
 use db::entities::customer::Model as CustomerModel;

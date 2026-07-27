@@ -1,4 +1,4 @@
-use crate::dtos::employee::{CreateEmployeeDto, EmployeeFilterDto, UpdateEmployeeDto};
+use db::dtos::employee::{CreateEmployeeDto, EmployeeFilterDto, UpdateEmployeeDto};
 use crate::error::{AppError, AppResult};
 use db::RepoContainer;
 use db::entities::employee::Model as EmployeeModel;

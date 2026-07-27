@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
+use crate::entities::role::Model as RoleModel;
 
-// 1. Create Role DTO (Frontend -> Service -> Repo)
+// 1. Create Role DTO
 #[derive(Debug, Deserialize)]
 pub struct CreateRoleDto {
     pub name: String,
@@ -8,7 +9,7 @@ pub struct CreateRoleDto {
     pub is_active: Option<bool>,
 }
 
-// 2. Update Role DTO (Frontend -> Service -> Repo)
+// 2. Update Role DTO
 #[derive(Debug, Deserialize)]
 pub struct UpdateRoleDto {
     pub id: i32,
@@ -24,8 +25,8 @@ pub struct RoleFilterDto {
     pub is_active: Option<bool>,   // Active/Inactive filter
 }
 
-// 4. Role Response DTO (Service -> Frontend / Tauri Cmd)
-#[derive(Debug, Serialize)]
+// 4. Role Response DTO
+#[derive(Debug, Serialize, Clone)]
 pub struct RoleResponseDto {
     pub id: i32,
     pub name: String,
@@ -33,4 +34,18 @@ pub struct RoleResponseDto {
     pub is_active: bool,
     pub created_at: String,
     pub updated_at: Option<String>,
+}
+
+// RoleModel se Response DTO me automatic conversion logic
+impl From<RoleModel> for RoleResponseDto {
+    fn from(model: RoleModel) -> Self {
+        Self {
+            id: model.id,
+            name: model.name,
+            description: model.description,
+            is_active: model.is_active,
+            created_at: model.created_at.to_string(),
+            updated_at: model.updated_at.map(|dt| dt.to_string()),
+        }
+    }
 }

@@ -1,4 +1,4 @@
-use crate::dtos::product::{
+use db::dtos::product::{
     CreateProductDto, ProductFilterDto, ProductResponseDto, UpdateProductDto,
 };
 use crate::error::{AppError, AppResult};

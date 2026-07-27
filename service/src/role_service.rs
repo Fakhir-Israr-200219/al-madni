@@ -1,8 +1,7 @@
 use std::sync::Arc;
 use db::RepoContainer;
 use db::entities::role::Model as RoleModel;
-use db::repositories::role_repo::{CreateRoleInput, UpdateRoleInput};
-use crate::dtos::role::{CreateRoleDto, RoleFilterDto, UpdateRoleDto};
+use db::dtos::role::{CreateRoleDto, UpdateRoleDto,RoleFilterDto};
 use crate::error::{AppError, AppResult};
 
 pub struct RoleService {
@@ -20,7 +19,7 @@ impl RoleService {
             return Err(AppError::Validation("Role name cannot be empty!".to_owned()));
         }
 
-        let input = CreateRoleInput {
+        let input = CreateRoleDto {
             name: dto.name,
             description: dto.description,
             is_active: dto.is_active,
@@ -72,7 +71,7 @@ impl RoleService {
             return Err(AppError::Validation("Role name cannot be empty!".to_owned()));
         }
 
-        let input = UpdateRoleInput {
+        let input = UpdateRoleDto {
             id: dto.id,
             name: dto.name,
             description: dto.description,

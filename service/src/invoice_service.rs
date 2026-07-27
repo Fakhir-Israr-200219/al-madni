@@ -1,4 +1,4 @@
-use crate::dtos::invoice::{
+use db::dtos::invoice::{
     CreateInvoiceDto, InvoiceFilterDto, InvoiceWithItemsResponseDto, UpdateInvoiceDto,
 };
 use crate::error::{AppError, AppResult};

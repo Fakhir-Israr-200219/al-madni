@@ -30,6 +30,13 @@ interface ColumnVisibility {
   actions: boolean;
 }
 
+const DEFAULT_COLUMNS: ColumnVisibility = {
+  id: true,
+  name: true,
+  phone: true,
+  actions: true,
+};
+
 const Company_List = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
@@ -46,13 +53,23 @@ const Company_List = () => {
   const [searchId, setSearchId] = useState<string>("");
   const [showColumns, setShowColumns] = useState<boolean>(false);
 
-  // Column Visibility State
-  const [visibleColumns, setVisibleColumns] = useState<ColumnVisibility>({
-    id: true,
-    name: true,
-    phone: true,
-    actions: true,
+  // Column Visibility State with localStorage Persistence
+  const [visibleColumns, setVisibleColumns] = useState<ColumnVisibility>(() => {
+    const saved = localStorage.getItem("company_list_columns");
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error("Failed to parse saved columns", e);
+      }
+    }
+    return DEFAULT_COLUMNS;
   });
+
+  // Save Column Visibility to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem("company_list_columns", JSON.stringify(visibleColumns));
+  }, [visibleColumns]);
 
   useEffect(() => {
     dispatch(fetchCompanies());

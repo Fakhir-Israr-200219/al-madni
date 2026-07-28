@@ -1,10 +1,14 @@
 import { IoTrendingUp, IoTrendingDown } from "react-icons/io5";
 import SalesOrdersChart from "../components/SalesOrdersChart";
 import TopSellingCategoriesChart from "../components/TopSellingCategoriesChart";
+import { SuccessToast } from "../components/SuccessToast";
+import { ErrorToast } from "../components/ErrorToast";
 
 const Dashboard = () => {
     return (
         <div className="bg-white/70 rounded-xl p-5 space-y-6">
+            <SuccessToast message={"lolorooooooo"} onClose={()=>{}} />
+            <ErrorToast message={"error"} onClose={()=>{}} />
             {/* OVERVIEW SECTION */}
             <div>
                 <h2 className="text-2xl font-semibold">Overview</h2>

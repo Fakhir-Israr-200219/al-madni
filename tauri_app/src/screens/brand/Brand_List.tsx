@@ -24,6 +24,22 @@ import {
   FaDownload,
 } from "react-icons/fa";
 
+interface ColumnVisibility {
+  id: boolean;
+  name: boolean;
+  company: boolean;
+  status: boolean;
+  actions: boolean;
+}
+
+const DEFAULT_COLUMNS: ColumnVisibility = {
+  id: true,
+  name: true,
+  company: true,
+  status: true,
+  actions: true,
+};
+
 const Brand_List = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
@@ -35,21 +51,30 @@ const Brand_List = () => {
   const { companies } = useSelector((state: RootState) => state.company);
 
   // Local States
-  const [perPage, setPerPage] = useState(20);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [searchId, setSearchId] = useState("");
-  const [showColumns, setShowColumns] = useState(false);
+  const [perPage, setPerPage] = useState<number>(20);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [search, setSearch] = useState<string>("");
+  const [searchId, setSearchId] = useState<string>("");
+  const [showColumns, setShowColumns] = useState<boolean>(false);
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
 
-  // Column Visibility State
-  const [visibleColumns, setVisibleColumns] = useState({
-    id: true,
-    name: true,
-    company: true,
-    status: true,
-    actions: true,
+  // Column Visibility State with localStorage Persistence
+  const [visibleColumns, setVisibleColumns] = useState<ColumnVisibility>(() => {
+    const saved = localStorage.getItem("brand_list_columns");
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error("Failed to parse saved columns", e);
+      }
+    }
+    return DEFAULT_COLUMNS;
   });
+
+  // Save Column Visibility to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem("brand_list_columns", JSON.stringify(visibleColumns));
+  }, [visibleColumns]);
 
   useEffect(() => {
     dispatch(fetchBrands());
@@ -128,7 +153,7 @@ const Brand_List = () => {
     return filteredBrands.slice(start, start + perPage);
   }, [filteredBrands, currentPage, perPage]);
 
-  const toggleColumn = (key: keyof typeof visibleColumns) => {
+  const toggleColumn = (key: keyof ColumnVisibility) => {
     setVisibleColumns((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
@@ -353,10 +378,10 @@ const Brand_List = () => {
                         <input
                           type="checkbox"
                           checked={
-                            visibleColumns[col as keyof typeof visibleColumns]
+                            visibleColumns[col as keyof ColumnVisibility]
                           }
                           onChange={() =>
-                            toggleColumn(col as keyof typeof visibleColumns)
+                            toggleColumn(col as keyof ColumnVisibility)
                           }
                           className="w-3.5 h-3.5 rounded accent-orange-600 cursor-pointer"
                         />
@@ -423,14 +448,16 @@ const Brand_List = () => {
                   {visibleColumns.status && (
                     <td className="px-4 py-2.5">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${brand.is_active
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${
+                          brand.is_active
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                             : "bg-red-50 text-red-600 border border-red-200"
-                          }`}
+                        }`}
                       >
                         <span
-                          className={`w-1 h-1 rounded-full mr-1 ${brand.is_active ? "bg-emerald-500" : "bg-red-500"
-                            }`}
+                          className={`w-1 h-1 rounded-full mr-1 ${
+                            brand.is_active ? "bg-emerald-500" : "bg-red-500"
+                          }`}
                         />
                         {brand.is_active ? "Active" : "Inactive"}
                       </span>

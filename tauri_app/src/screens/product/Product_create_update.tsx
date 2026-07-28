@@ -1,0 +1,525 @@
+import React, { useState, useEffect, FormEvent } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { AppDispatch, RootState } from "../../app/store";
+import {
+  createProduct,
+  updateProduct,
+  fetchAllProducts,
+  clearProductStatus,
+} from "../../app/Slices/productSlice";
+import { fetchCompanies } from "../../app/Slices/companySlice"; // Optional: Dropdown list load karne ke liye
+import {
+  FaArrowLeft,
+  FaCheck,
+  FaRedo,
+  FaBoxOpen,
+  FaBarcode,
+  FaDollarSign,
+  FaLayerGroup,
+  FaTag,
+  FaBuilding,
+  FaImage,
+} from "react-icons/fa";
+
+const Product_create_update: React.FC = () => {
+  const navigate = useNavigate();
+  const dispatch = useDispatch<AppDispatch>();
+  const { id } = useParams();
+  const isEdit = Boolean(id);
+
+  const { products, statusMsg, error, loading } = useSelector(
+    (state: RootState) => state.product
+  );
+  const { companies } = useSelector((state: RootState) => state.company);
+
+  // Form Inputs State
+  const [name, setName] = useState<string>("");
+  const [sku, setSku] = useState<string>("");
+  const [barcode, setBarcode] = useState<string>("");
+  const [description, setDescription] = useState<string>("");
+  const [costPrice, setCostPrice] = useState<number | "">("");
+  const [sellingPrice, setSellingPrice] = useState<number | "">("");
+  const [quantity, setQuantity] = useState<number | "">(0);
+  const [minStockAlert, setMinStockAlert] = useState<number | "">("");
+  const [unit, setUnit] = useState<string>("");
+  const [imageUrl, setImageUrl] = useState<string>("");
+  const [isActive, setIsActive] = useState<boolean>(true);
+
+  // Foreign Keys
+  const [brandId, setBrandId] = useState<number | null>(null);
+  const [companyId, setCompanyId] = useState<number | null>(null);
+  const [categoryId, setCategoryId] = useState<number | null>(null);
+
+  const [touched, setTouched] = useState<boolean>(false);
+
+  // Pre-fill form on Edit Mode
+  useEffect(() => {
+    dispatch(fetchCompanies());
+
+    if (isEdit && id) {
+      const existingProduct = products.find((p) => p.id === Number(id));
+      if (existingProduct) {
+        setName(existingProduct.name);
+        setSku(existingProduct.sku || "");
+        setBarcode(existingProduct.barcode || "");
+        setDescription(existingProduct.description || "");
+        setCostPrice(existingProduct.cost_price);
+        setSellingPrice(existingProduct.selling_price);
+        setQuantity(existingProduct.quantity);
+        setMinStockAlert(existingProduct.min_stock_alert ?? "");
+        setUnit(existingProduct.unit || "");
+        setImageUrl(existingProduct.image_url || "");
+        setIsActive(existingProduct.is_active);
+        setBrandId(existingProduct.brand_id);
+        setCompanyId(existingProduct.company_id);
+        setCategoryId(existingProduct.category_id);
+      } else {
+        dispatch(fetchAllProducts());
+      }
+    }
+  }, [id, isEdit, products, dispatch]);
+
+  const nameErr = touched && !name.trim();
+  const priceErr = touched && (costPrice === "" || sellingPrice === "");
+
+  const inputClass = (err?: boolean) =>
+    `w-full px-3.5 py-2 text-xs text-gray-800 bg-gray-50/50 rounded-lg border transition-all duration-200 focus:bg-white outline-none ${
+      err
+        ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
+        : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+    }`;
+
+  const handleSave = (e?: FormEvent) => {
+    if (e) e.preventDefault();
+    setTouched(true);
+
+    if (!name.trim() || costPrice === "" || sellingPrice === "") return;
+
+    const payload = {
+      name: name.trim(),
+      sku: sku.trim() || null,
+      barcode: barcode.trim() || null,
+      description: description.trim() || null,
+      cost_price: Number(costPrice),
+      selling_price: Number(sellingPrice),
+      quantity: Number(quantity) || 0,
+      min_stock_alert: minStockAlert !== "" ? Number(minStockAlert) : null,
+      unit: unit.trim() || null,
+      image_url: imageUrl.trim() || null,
+      is_active: isActive,
+      brand_id: brandId,
+      company_id: companyId,
+      category_id: categoryId,
+    };
+
+    if (isEdit && id) {
+      dispatch(updateProduct({ id: Number(id), ...payload }));
+    } else {
+      dispatch(createProduct(payload));
+    }
+
+    setTimeout(() => {
+      navigate("/product_list");
+    }, 1200);
+  };
+
+  const handleReset = () => {
+    setName("");
+    setSku("");
+    setBarcode("");
+    setDescription("");
+    setCostPrice("");
+    setSellingPrice("");
+    setQuantity(0);
+    setMinStockAlert("");
+    setUnit("");
+    setImageUrl("");
+    setIsActive(true);
+    setBrandId(null);
+    setCompanyId(null);
+    setCategoryId(null);
+    setTouched(false);
+    dispatch(clearProductStatus());
+  };
+
+  return (
+    <div className="w-full space-y-5 pb-12">
+      {/* TOP HEADER BAR */}
+      <div className="bg-white rounded-xl px-4 py-2.5 shadow-xs border border-gray-100 flex items-center justify-between gap-3 w-full">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigate("/product_list")}
+            className="p-1.5 rounded-lg border border-gray-200 text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all cursor-pointer"
+            title="Back to Products"
+          >
+            <FaArrowLeft className="text-xs" />
+          </button>
+          <div>
+            <h1 className="text-lg font-bold text-gray-900 tracking-tight leading-tight">
+              {isEdit ? "Edit Product" : "Create New Product"}
+            </h1>
+            <p className="text-xs text-gray-400">
+              {isEdit
+                ? `Updating product record for ID: #${id}`
+                : "Add a new item to inventory with pricing and relation mapping."}
+            </p>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handleReset}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
+          >
+            <FaRedo className="text-[10px]" /> Reset
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer disabled:opacity-50"
+          >
+            <FaCheck className="text-[10px]" />
+            {isEdit ? "Update Product" : "Save Product"}
+          </button>
+        </div>
+      </div>
+
+      {/* STATUS NOTIFICATIONS */}
+      {(statusMsg || error) && (
+        <div
+          className={`px-4 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-between ${
+            error
+              ? "bg-red-50 border-red-200 text-red-800"
+              : "bg-emerald-50 border-emerald-200 text-emerald-800"
+          }`}
+        >
+          <span>{error || statusMsg}</span>
+        </div>
+      )}
+
+      {/* MAIN FORM CARD */}
+      <form
+        onSubmit={handleSave}
+        className="w-full bg-white rounded-xl border border-gray-100 shadow-xs overflow-hidden"
+      >
+        <div className="p-5 sm:p-6 space-y-6">
+          {/* SECTION 1: BASIC INFORMATION */}
+          <div className="space-y-4">
+            <div className="border-b border-gray-100 pb-2">
+              <h2 className="text-sm font-semibold text-gray-900">
+                General Product Information
+              </h2>
+              <p className="text-xs text-gray-400">
+                Specify product name, identification codes, and units.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Product Name */}
+              <div className="md:col-span-2">
+                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                  <span className="flex items-center gap-1.5">
+                    <FaBoxOpen className="text-gray-400" /> Product Name{" "}
+                    <span className="text-red-500">*</span>
+                  </span>
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  onBlur={() => setTouched(true)}
+                  className={inputClass(nameErr)}
+                  placeholder="e.g. Wireless Ergonomic Mouse"
+                />
+                {nameErr && (
+                  <p className="mt-1 text-xs text-red-500 font-medium">
+                    Product name is required.
+                  </p>
+                )}
+              </div>
+
+              {/* Unit */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                  Unit
+                </label>
+                <input
+                  type="text"
+                  value={unit}
+                  onChange={(e) => setUnit(e.target.value)}
+                  className={inputClass()}
+                  placeholder="e.g. pcs, kg, box"
+                />
+              </div>
+
+              {/* SKU */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                  <span className="flex items-center gap-1.5">
+                    <FaBarcode className="text-gray-400" /> SKU Code
+                  </span>
+                </label>
+                <input
+                  type="text"
+                  value={sku}
+                  onChange={(e) => setSku(e.target.value)}
+                  className={inputClass()}
+                  placeholder="e.g. PRD-9001"
+                />
+              </div>
+
+              {/* Barcode */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                  Barcode Number
+                </label>
+                <input
+                  type="text"
+                  value={barcode}
+                  onChange={(e) => setBarcode(e.target.value)}
+                  className={inputClass()}
+                  placeholder="e.g. 890123456789"
+                />
+              </div>
+
+              {/* Image URL */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                  <span className="flex items-center gap-1.5">
+                    <FaImage className="text-gray-400" /> Image URL
+                  </span>
+                </label>
+                <input
+                  type="text"
+                  value={imageUrl}
+                  onChange={(e) => setImageUrl(e.target.value)}
+                  className={inputClass()}
+                  placeholder="https://..."
+                />
+              </div>
+            </div>
+
+            {/* Description */}
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                Description
+              </label>
+              <textarea
+                rows={3}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className={`${inputClass()} resize-none`}
+                placeholder="Product summary and specs..."
+              />
+            </div>
+          </div>
+
+          {/* SECTION 2: PRICING & STOCK */}
+          <div className="space-y-4">
+            <div className="border-b border-gray-100 pb-2">
+              <h2 className="text-sm font-semibold text-gray-900">
+                Pricing & Stock Management
+              </h2>
+              <p className="text-xs text-gray-400">
+                Configure purchasing cost, retail price, current stock, and alert thresholds.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* Cost Price */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                  <span className="flex items-center gap-1.5">
+                    <FaDollarSign className="text-gray-400" /> Cost Price{" "}
+                    <span className="text-red-500">*</span>
+                  </span>
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={costPrice}
+                  onChange={(e) =>
+                    setCostPrice(e.target.value === "" ? "" : Number(e.target.value))
+                  }
+                  className={inputClass(priceErr && costPrice === "")}
+                  placeholder="0.00"
+                />
+              </div>
+
+              {/* Selling Price */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                  <span className="flex items-center gap-1.5">
+                    <FaDollarSign className="text-gray-400" /> Selling Price{" "}
+                    <span className="text-red-500">*</span>
+                  </span>
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={sellingPrice}
+                  onChange={(e) =>
+                    setSellingPrice(e.target.value === "" ? "" : Number(e.target.value))
+                  }
+                  className={inputClass(priceErr && sellingPrice === "")}
+                  placeholder="0.00"
+                />
+              </div>
+
+              {/* Quantity */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                  Current Stock
+                </label>
+                <input
+                  type="number"
+                  value={quantity}
+                  onChange={(e) =>
+                    setQuantity(e.target.value === "" ? "" : Number(e.target.value))
+                  }
+                  className={inputClass()}
+                  placeholder="0"
+                />
+              </div>
+
+              {/* Min Stock Alert */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                  Min Stock Alert
+                </label>
+                <input
+                  type="number"
+                  value={minStockAlert}
+                  onChange={(e) =>
+                    setMinStockAlert(
+                      e.target.value === "" ? "" : Number(e.target.value)
+                    )
+                  }
+                  className={inputClass()}
+                  placeholder="e.g. 5"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* SECTION 3: MAPPINGS & RELATIONS */}
+          <div className="space-y-4">
+            <div className="border-b border-gray-100 pb-2">
+              <h2 className="text-sm font-semibold text-gray-900">
+                Entity Associations & Status
+              </h2>
+              <p className="text-xs text-gray-400">
+                Map product to Category, Brand, and Company models.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Category Dropdown */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                  <span className="flex items-center gap-1.5">
+                    <FaLayerGroup className="text-gray-400" /> Category
+                  </span>
+                </label>
+                <select
+                  value={categoryId ?? ""}
+                  onChange={(e) =>
+                    setCategoryId(e.target.value ? Number(e.target.value) : null)
+                  }
+                  className={inputClass()}
+                >
+                  <option value="">Select Category...</option>
+                  <option value={1}>Electronics</option>
+                  <option value={2}>Accessories</option>
+                </select>
+              </div>
+
+              {/* Brand Dropdown */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                  <span className="flex items-center gap-1.5">
+                    <FaTag className="text-gray-400" /> Brand
+                  </span>
+                </label>
+                <select
+                  value={brandId ?? ""}
+                  onChange={(e) =>
+                    setBrandId(e.target.value ? Number(e.target.value) : null)
+                  }
+                  className={inputClass()}
+                >
+                  <option value="">Select Brand...</option>
+                  <option value={1}>Logitech</option>
+                  <option value={2}>Dell</option>
+                </select>
+              </div>
+
+              {/* Company Dropdown */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                  <span className="flex items-center gap-1.5">
+                    <FaBuilding className="text-gray-400" /> Company
+                  </span>
+                </label>
+                <select
+                  value={companyId ?? ""}
+                  onChange={(e) =>
+                    setCompanyId(e.target.value ? Number(e.target.value) : null)
+                  }
+                  className={inputClass()}
+                >
+                  <option value="">Select Company...</option>
+                  {companies.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Active Toggle */}
+            <div className="pt-2 flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="is_active"
+                checked={isActive}
+                onChange={(e) => setIsActive(e.target.checked)}
+                className="w-4 h-4 accent-orange-600 rounded cursor-pointer"
+              />
+              <label htmlFor="is_active" className="text-xs font-medium text-gray-700 cursor-pointer">
+                Product is active and available for sales
+              </label>
+            </div>
+          </div>
+        </div>
+
+        {/* BOTTOM FOOTER BAR */}
+        <div className="px-5 py-3 bg-gray-50/80 border-t border-gray-100 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => navigate("/product_list")}
+            className="px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-900 transition-colors cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer disabled:opacity-50"
+          >
+            <FaCheck className="text-[10px]" />
+            {isEdit ? "Update Product" : "Save Product"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};
+
+export default Product_create_update;

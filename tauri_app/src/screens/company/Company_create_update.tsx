@@ -10,92 +10,90 @@ import {
 } from "../../app/Slices/companySlice";
 import {
   FaArrowLeft,
-  FaChevronDown,
   FaCheck,
   FaRedo,
   FaBuilding,
   FaPhone,
-  FaPercentage,
 } from "react-icons/fa";
 
-// AutoComplete MultiSelect Dropdown
-const AutoCompleteMultiSelect = ({
-  label,
-  options,
-  selectedValues,
-  onChange,
-}: {
-  label?: string;
-  options: { label: string; value: string }[];
-  selectedValues: string[];
-  onChange: (values: string[]) => void;
-}) => {
-  const [search, setSearch] = useState("");
-  const [isOpen, setIsOpen] = useState(false);
+// // AutoComplete MultiSelect Dropdown
+// const AutoCompleteMultiSelect = ({
+//   label,
+//   options,
+//   selectedValues,
+//   onChange,
+// }: {
+//   label?: string;
+//   options: { label: string; value: string }[];
+//   selectedValues: string[];
+//   onChange: (values: string[]) => void;
+// }) => {
+//   const [search, setSearch] = useState("");
+//   const [isOpen, setIsOpen] = useState(false);
 
-  const filteredOptions = options.filter((opt) =>
-    opt.label.toLowerCase().includes(search.toLowerCase())
-  );
+//   const filteredOptions = options.filter((opt) =>
+//     opt.label.toLowerCase().includes(search.toLowerCase())
+//   );
 
-  const toggleValue = (value: string) => {
-    const newValues = selectedValues.includes(value)
-      ? selectedValues.filter((v) => v !== value)
-      : [...selectedValues, value];
-    onChange(newValues);
-  };
+//   const toggleValue = (value: string) => {
+//     const newValues = selectedValues.includes(value)
+//       ? selectedValues.filter((v) => v !== value)
+//       : [...selectedValues, value];
+//     onChange(newValues);
+//   };
 
-  return (
-    <div className="relative">
-      {label && (
-        <label className="text-xs font-semibold text-gray-700 block mb-1">
-          {label} <span className="text-red-500">*</span>
-        </label>
-      )}
-      <div
-        className="w-full px-3.5 py-2 rounded-lg border border-gray-200 bg-gray-50/50 text-xs text-gray-700 flex items-center justify-between cursor-pointer focus-within:border-orange-500 transition-colors"
-        onClick={() => setIsOpen(!isOpen)}
-      >
-        <span>{selectedValues.length} selected</span>
-        <FaChevronDown className="text-gray-400 text-xs" />
-      </div>
+//   return (
+//     <div className="relative">
+//       {label && (
+//         <label className="text-xs font-semibold text-gray-700 block mb-1">
+//           {label} <span className="text-red-500">*</span>
+//         </label>
+//       )}
+//       <div
+//         className="w-full px-3.5 py-2 rounded-lg border border-gray-200 bg-gray-50/50 text-xs text-gray-700 flex items-center justify-between cursor-pointer focus-within:border-orange-500 transition-colors"
+//         onClick={() => setIsOpen(!isOpen)}
+//       >
+//         <span>{selectedValues.length} selected</span>
+//         <FaChevronDown className="text-gray-400 text-xs" />
+//       </div>
 
-      {isOpen && (
-        <div className="absolute w-full mt-1 bg-white border border-gray-100 rounded-xl shadow-lg max-h-60 overflow-y-auto z-10">
-          <div className="p-2 border-b border-gray-100">
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search tax rates..."
-              className="w-full px-3 py-1.5 rounded-lg border border-gray-200 text-xs outline-none focus:border-orange-500"
-              onClick={(e) => e.stopPropagation()}
-            />
-          </div>
-          {filteredOptions.map((opt) => (
-            <div
-              key={opt.value}
-              onClick={() => toggleValue(opt.value)}
-              className="px-3.5 py-2 hover:bg-gray-50 cursor-pointer flex items-center gap-2 text-xs text-gray-700"
-            >
-              <input
-                type="checkbox"
-                checked={selectedValues.includes(opt.value)}
-                readOnly
-                className="w-3.5 h-3.5 accent-orange-600 rounded cursor-pointer"
-              />
-              {opt.label}
-            </div>
-          ))}
-          {filteredOptions.length === 0 && (
-            <div className="px-3.5 py-2 text-xs text-gray-400">
-              No tax rates found
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-};
+//       {isOpen && (
+//         <div className="absolute w-full mt-1 bg-white border border-gray-100 rounded-xl shadow-lg max-h-60 overflow-y-auto z-10">
+//           <div className="p-2 border-b border-gray-100">
+//             <input
+//               type="text"
+//               value={search}
+//               onChange={(e) => setSearch(e.target.value)}
+//               placeholder="Search tax rates..."
+//               className="w-full px-3 py-1.5 rounded-lg border border-gray-200 text-xs outline-none focus:border-orange-500"
+//               onClick={(e) => e.stopPropagation()}
+//             />
+//           </div>
+//           {filteredOptions.map((opt) => (
+//             <div
+//               key={opt.value}
+//               onClick={() => toggleValue(opt.value)}
+//               className="px-3.5 py-2 hover:bg-gray-50 cursor-pointer flex items-center gap-2 text-xs text-gray-700"
+//             >
+//               <input
+//                 type="checkbox"
+//                 checked={selectedValues.includes(opt.value)}
+//                 readOnly
+//                 className="w-3.5 h-3.5 accent-orange-600 rounded cursor-pointer"
+//               />
+//               {opt.label}
+//             </div>
+//           ))}
+//           {filteredOptions.length === 0 && (
+//             <div className="px-3.5 py-2 text-xs text-gray-400">
+//               No tax rates found
+//             </div>
+//           )}
+//         </div>
+//       )}
+//     </div>
+//   );
+// };
 
 const Company_create_update = () => {
   const navigate = useNavigate();

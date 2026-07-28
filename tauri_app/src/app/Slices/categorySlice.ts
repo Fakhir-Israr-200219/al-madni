@@ -4,7 +4,7 @@ import { invoke } from '@tauri-apps/api/core';
 export interface Category {
   id: number;
   name: string;
-  description?: string;
+  description?: string | null;
   is_active: boolean;
 }
 
@@ -22,38 +22,47 @@ const initialState: CategoryState = {
   error: null,
 };
 
-// Async Thunks
-export const fetchAllCategories = createAsyncThunk(
+// ==========================================
+// FIX HERE: Type generics for createAsyncThunk
+// Syntax: createAsyncThunk<ReturnType, ArgumentType>
+// ==========================================
+
+// No argument required when dispatching
+export const fetchAllCategories = createAsyncThunk<Category[], void | undefined>(
   'category/fetchAll',
-  async (filter?: any) => {
+  async (filter) => {
     return await invoke<Category[]>('get_all_categories_command', { filter });
   }
 );
 
-export const fetchCategoryById = createAsyncThunk(
+// Expects id: number
+export const fetchCategoryById = createAsyncThunk<Category, number>(
   'category/fetchById',
-  async (id: number) => {
+  async (id) => {
     return await invoke<Category>('get_category_by_id_command', { id });
   }
 );
 
-export const createCategory = createAsyncThunk(
+// Expects payload object
+export const createCategory = createAsyncThunk<Category, any>(
   'category/create',
-  async (payload: any) => {
+  async (payload) => {
     return await invoke<Category>('create_category_command', { payload });
   }
 );
 
-export const updateCategory = createAsyncThunk(
+// Expects payload object
+export const updateCategory = createAsyncThunk<Category, any>(
   'category/update',
-  async (payload: any) => {
+  async (payload) => {
     return await invoke<Category>('update_category_command', { payload });
   }
 );
 
-export const deleteCategory = createAsyncThunk(
+// Expects id: number
+export const deleteCategory = createAsyncThunk<number, number>(
   'category/delete',
-  async (id: number) => {
+  async (id) => {
     await invoke<void>('delete_category_command', { id });
     return id;
   }

@@ -21,10 +21,10 @@ const initialState: RoleState = {
 };
 
 // Async Thunks
-export const fetchAllRoles = createAsyncThunk(
+export const fetchAllRoles = createAsyncThunk<Role[], void | undefined>(
   'role/fetchAll',
-  async (filter?: any) => {
-    return await invoke<Role[]>('get_all_roles_command', { filter });
+  async () => {
+    return await invoke<Role[]>('get_all_roles_command');
   }
 );
 

@@ -7,6 +7,17 @@ import Company_create_update from "./screens/company/Company_create_update";
 import NotFound from "./screens/NotFound";
 import Brand_List from "./screens/brand/Brand_List";
 import Brand_create_update from "./screens/brand/Brand_create_update";
+import Category_Create_Update from "./screens/category/Category_create_update";
+import Category_List from "./screens/category/Categry_list";
+import Product_List from "./screens/product/Product_list";
+import Product_Create_Update from "./screens/product/Product_create_update";
+import Customer_List from "./screens/customer/Customer_list";
+import Customer_Create_Update from "./screens/customer/Customer_create_update";
+import Employee_List from "./screens/product/Product_list";
+import Employee_Create_Update from "./screens/product/Product_create_update";
+import Role_List from "./screens/role/Role_list";
+import Role_Create_Update from "./screens/role/Role_create_update";
+
 export const router = createBrowserRouter([
     {
         path: "/",
@@ -28,33 +39,33 @@ export const router = createBrowserRouter([
                ========================================================= */
 
             // 1. Product Module
-            // { path: "/products", element: <Product_List /> },
-            // { path: "/products/create", element: <Product_Create_Update /> },
-            // { path: "/products/edit/:id", element: <Product_Create_Update /> },
+            { path: "/products", element: <Product_List /> },
+            { path: "/products/create", element: <Product_Create_Update /> },
+            { path: "/products/edit/:id", element: <Product_Create_Update /> },
 
             // 2. Category Module
-            // { path: "/categories", element: <Category_List /> },
-            // { path: "/categories/create", element: <Category_Create_Update /> },
-            // { path: "/categories/edit/:id", element: <Category_Create_Update /> },
+            { path: "/categories", element: <Category_List /> },
+            { path: "/categories/create", element: <Category_Create_Update /> },
+            { path: "/categories/edit/:id", element: <Category_Create_Update /> },
 
             // 3. Customer Module
-            // { path: "/customers", element: <Customer_List /> },
-            // { path: "/customers/create", element: <Customer_Create_Update /> },
-            // { path: "/customers/edit/:id", element: <Customer_Create_Update /> },
+            { path: "/customers", element: <Customer_List /> },
+            { path: "/customers/create", element: <Customer_Create_Update /> },
+            { path: "/customers/edit/:id", element: <Customer_Create_Update /> },
 
             // 4. Employee Module
-            // { path: "/employees", element: <Employee_List /> },
-            // { path: "/employees/create", element: <Employee_Create_Update /> },
-            // { path: "/employees/edit/:id", element: <Employee_Create_Update /> },
+            { path: "/employees", element: <Employee_List /> },
+            { path: "/employees/create", element: <Employee_Create_Update /> },
+            { path: "/employees/edit/:id", element: <Employee_Create_Update /> },
 
             // 5. Role & Permissions Module
-            // { path: "/roles", element: <Role_List /> },
-            // { path: "/roles/create", element: <Role_Create_Update /> },
-            // { path: "/roles/edit/:id", element: <Role_Create_Update /> },
+            { path: "/roles", element: <Role_List /> },
+            { path: "/roles/create", element: <Role_Create_Update /> },
+            { path: "/roles/edit/:id", element: <Role_Create_Update /> },
 
             // 6. Invoice / Billing Module
             // { path: "/invoices", element: <Invoice_List /> },
-            // { path: "/pos", element: <POS_Billing_Screen /> },
+            // { path: "/pos", element: <I /> },
             // { path: "/invoices/:id", element: <Invoice_Detail /> },
 
             // 404 Catch-All (Hamesha end me rehna chahiye)

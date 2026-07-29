@@ -5,14 +5,17 @@ import { AppDispatch, RootState } from "../../app/store";
 import {
   createCategory,
   updateCategory,
+  deleteCategory,
   fetchAllCategories,
 } from "../../app/Slices/categorySlice";
-import { SuccessToast } from "../../components/SuccessToast"; // Adjust path
-import { ErrorToast } from "../../components/ErrorToast";     // Adjust path
+import { showToast } from "../../app/Slices/toastSlice"; // Adjust path as needed
+import ConfirmDeleteModal from "../../components/ConfirmDeleteModal"; // Adjust path
 import {
   FaArrowLeft,
   FaCheck,
   FaRedo,
+  FaTrash,
+  FaToggleOn,
 } from "react-icons/fa";
 
 const CategoryCreateUpdate = () => {
@@ -29,9 +32,9 @@ const CategoryCreateUpdate = () => {
   const [isActive, setIsActive] = useState(true);
   const [touched, setTouched] = useState(false);
 
-  // Toasts State
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // Delete Modal & Deleting State
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Pre-fill Data for Edit Mode
   useEffect(() => {
@@ -55,7 +58,12 @@ const CategoryCreateUpdate = () => {
     setTouched(true);
 
     if (!name.trim()) {
-      setErrorMsg("Please enter a category name!");
+      dispatch(
+        showToast({
+          type: "error",
+          message: "Please enter a category name!",
+        })
+      );
       return;
     }
 
@@ -67,20 +75,62 @@ const CategoryCreateUpdate = () => {
 
     try {
       if (isEdit && id) {
-        // .unwrap() errors ko catch block me shift karta hai
         await dispatch(updateCategory({ id: Number(id), ...payload })).unwrap();
-        setSuccessMsg("Category updated successfully!");
+        dispatch(
+          showToast({
+            type: "success",
+            message: "Category updated successfully!",
+          })
+        );
       } else {
         await dispatch(createCategory(payload)).unwrap();
-        setSuccessMsg("Category created successfully!");
+        dispatch(
+          showToast({
+            type: "success",
+            message: "Category created successfully!",
+          })
+        );
       }
 
-      // 1.2s baad list view par wapas redirect
-      setTimeout(() => {
-        navigate("/categories");
-      }, 1200);
+      // Instant Navigation (Toast global layout me render hoga)
+      navigate("/categories");
     } catch (err: any) {
-      setErrorMsg(err?.message || "Failed to save category. Please try again.");
+      dispatch(
+        showToast({
+          type: "error",
+          message: err?.message || "Failed to save category. Please try again.",
+        })
+      );
+    }
+  };
+
+  // Delete Handler
+  const handleDelete = async () => {
+    if (!id) return;
+    setIsDeleting(true);
+    try {
+      await dispatch(deleteCategory(Number(id))).unwrap();
+      setShowDeleteModal(false);
+
+      dispatch(
+        showToast({
+          type: "success",
+          message: "Category deleted successfully!",
+        })
+      );
+
+      // Instant Navigation
+      navigate("/categories");
+    } catch (err: any) {
+      dispatch(
+        showToast({
+          type: "error",
+          message: err?.message || "Failed to delete category. Please try again.",
+        })
+      );
+      setShowDeleteModal(false);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -89,27 +139,10 @@ const CategoryCreateUpdate = () => {
     setDescription("");
     setIsActive(true);
     setTouched(false);
-    setSuccessMsg(null);
-    setErrorMsg(null);
   };
 
   return (
     <div className="w-full space-y-5 pb-12 relative">
-      {/* Toast Render Area */}
-      {successMsg && (
-        <SuccessToast
-          message={successMsg}
-          onClose={() => setSuccessMsg(null)}
-        />
-      )}
-
-      {errorMsg && (
-        <ErrorToast
-          message={errorMsg}
-          onClose={() => setErrorMsg(null)}
-        />
-      )}
-
       {/* TOP HEADER BAR */}
       <div className="bg-white rounded-xl px-4 py-2.5 shadow-xs border border-gray-100 flex items-center justify-between gap-3 w-full">
         <div className="flex items-center gap-3">
@@ -133,6 +166,17 @@ const CategoryCreateUpdate = () => {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {/* Delete Button (Only in Edit Mode) */}
+          {isEdit && (
+            <button
+              type="button"
+              onClick={() => setShowDeleteModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 text-xs font-semibold cursor-pointer transition-all"
+            >
+              <FaTrash className="text-[10px]" /> Delete
+            </button>
+          )}
+
           <button
             type="button"
             onClick={handleReset}
@@ -140,10 +184,11 @@ const CategoryCreateUpdate = () => {
           >
             <FaRedo className="text-[10px]" /> Reset
           </button>
+
           <button
             type="button"
             onClick={handleSave}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold cursor-pointer shadow-xs transition-all"
           >
             <FaCheck className="text-[10px]" />
             {isEdit ? "Update Category" : "Save Category"}
@@ -159,14 +204,14 @@ const CategoryCreateUpdate = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {/* Category Name */}
           <div>
-            <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">
+            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
               Category Name <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className={`w-full px-3 py-2 text-xs rounded-lg border outline-none ${
+              className={`w-full px-3 py-2 text-xs rounded-lg border outline-none transition-all ${
                 nameErr ? "border-red-400" : "border-gray-200 focus:border-orange-500"
               }`}
               placeholder="e.g. Beverages"
@@ -178,37 +223,53 @@ const CategoryCreateUpdate = () => {
 
           {/* Active Status */}
           <div>
-            <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">
-              Status
-            </label>
-            <label className="inline-flex items-center gap-2 cursor-pointer pt-2">
-              <input
-                type="checkbox"
-                checked={isActive}
-                onChange={(e) => setIsActive(e.target.checked)}
-                className="w-4 h-4 accent-orange-600 cursor-pointer"
-              />
-              <span className="text-xs text-gray-700 font-medium">
-                {isActive ? "Active" : "Inactive"}
+            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              <span className="flex items-center gap-1.5">
+                <FaToggleOn className="text-gray-400" /> Status
               </span>
             </label>
+            <div className="flex items-center gap-3 pt-1">
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isActive}
+                  onChange={(e) => setIsActive(e.target.checked)}
+                  className="sr-only peer"
+                />
+                <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-600"></div>
+              </label>
+              <span className="text-xs font-semibold text-gray-700">
+                {isActive ? "Active" : "Inactive"}
+              </span>
+            </div>
           </div>
 
           {/* Description */}
           <div className="md:col-span-2">
-            <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">
+            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
               Description
             </label>
             <textarea
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 focus:border-orange-500 outline-none"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 focus:border-orange-500 outline-none transition-all"
               placeholder="Category details..."
             />
           </div>
         </div>
       </form>
+
+      {/* REUSABLE DELETE CONFIRMATION MODAL */}
+      <ConfirmDeleteModal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={handleDelete}
+        title="Delete Category"
+        itemName={name}
+        message={`Are you sure you want to delete the category "${name}"? This action cannot be undone.`}
+        isDeleting={isDeleting}
+      />
     </div>
   );
 };

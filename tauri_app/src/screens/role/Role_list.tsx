@@ -4,7 +4,6 @@ import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "../../app/store";
 import {
   fetchAllRoles,
-  deleteRole,
   fetchRoleById,
 } from "../../app/Slices/roleSlice";
 import {
@@ -13,7 +12,6 @@ import {
   FaChevronLeft,
   FaChevronRight,
   FaChevronDown,
-  FaTrash,
   FaEdit,
   FaPlus,
   FaTimes,
@@ -82,16 +80,6 @@ const Role_List = () => {
     setSearch(val);
     setCurrentPage(1);
   };
-
-  // Handle Delete
-  const handleDelete = useCallback(
-    (id: number) => {
-      if (window.confirm("Are you sure you want to delete this role?")) {
-        dispatch(deleteRole(id));
-      }
-    },
-    [dispatch]
-  );
 
   // Handle Search by ID
   const handleSearchById = async (e: React.FormEvent) => {
@@ -174,7 +162,7 @@ const Role_List = () => {
         </div>
 
         <button
-          onClick={() => navigate("/role_create")}
+          onClick={() => navigate("/roles/create")}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 shrink-0 cursor-pointer"
         >
           <FaPlus className="text-[10px]" /> Add Role
@@ -375,22 +363,27 @@ const Role_List = () => {
                   {visibleColumns.name && (
                     <td className="px-4 py-2.5">
                       <div className="font-semibold text-gray-900 text-xs flex items-center gap-1.5">
-                        <FaUserShield className="text-orange-500 text-xs" />
-                        {role.name}
+                        <FaUserShield className="text-orange-500 text-xs shrink-0" />
+                        <span className="truncate max-w-[150px]">{role.name}</span>
                       </div>
                     </td>
                   )}
 
-                  {/* DESCRIPTION */}
+                  {/* DESCRIPTION (Single line truncated) */}
                   {visibleColumns.description && (
                     <td className="px-4 py-2.5 text-gray-600">
-                      {role.description || "No description provided"}
+                      <div 
+                        className="max-w-[220px] truncate" 
+                        title={role.description || "No description provided"}
+                      >
+                        {role.description || "No description provided"}
+                      </div>
                     </td>
                   )}
 
                   {/* STATUS */}
                   {visibleColumns.status && (
-                    <td className="px-4 py-2.5">
+                    <td className="px-4 py-2.5 whitespace-nowrap">
                       {role.is_active ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium text-[11px] border border-emerald-200">
                           <FaCheckCircle className="text-[10px]" /> Active
@@ -405,21 +398,14 @@ const Role_List = () => {
 
                   {/* ACTIONS */}
                   {visibleColumns.actions && (
-                    <td className="px-4 py-2.5 text-right">
+                    <td className="px-4 py-2.5 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1">
                         <button
-                          onClick={() => navigate(`/role_create/${role.id}`)}
-                          className="p-1.5 rounded text-gray-500 hover:text-orange-600 hover:bg-orange-50 transition-all cursor-pointer"
-                          title="Edit Role"
+                          onClick={() => navigate(`/roles/edit/${role.id}`)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-orange-600 bg-orange-50 hover:bg-orange-100 text-[11px] font-semibold transition-all cursor-pointer"
+                          title="Edit Role / Manage Delete"
                         >
-                          <FaEdit className="text-xs" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(role.id)}
-                          className="p-1.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50 transition-all cursor-pointer"
-                          title="Delete Role"
-                        >
-                          <FaTrash className="text-xs" />
+                          <FaEdit className="text-xs" /> Update
                         </button>
                       </div>
                     </td>

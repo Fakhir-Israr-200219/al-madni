@@ -4,17 +4,16 @@ import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "../../app/store";
 import {
   fetchAllCategories,
-  deleteCategory,
   fetchCategoryById,
   clearSelectedCategory,
 } from "../../app/Slices/categorySlice";
+import { showToast } from "../../app/Slices/toastSlice";
 import {
   FaSearch,
   FaColumns,
   FaChevronLeft,
   FaChevronRight,
   FaChevronDown,
-  FaTrash,
   FaEdit,
   FaPlus,
   FaTimes,
@@ -83,15 +82,6 @@ const CategoryList = () => {
     setCurrentPage(1);
   };
 
-  const handleDelete = useCallback(
-    (id: number) => {
-      if (window.confirm("Are you sure you want to delete this category?")) {
-        dispatch(deleteCategory(id));
-      }
-    },
-    [dispatch]
-  );
-
   const handleSearchById = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!searchId.trim()) return;
@@ -124,10 +114,38 @@ const CategoryList = () => {
     setVisibleColumns((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  // Active columns count for grid layout percentage calculation
+  const activeColumnsCount = useMemo(() => {
+    return Object.values(visibleColumns).filter(Boolean).length || 1;
+  }, [visibleColumns]);
+
+  // Dynamic CSS class for equal width
+  const getColWidthClass = () => {
+    switch (activeColumnsCount) {
+      case 5:
+        return "w-1/5";
+      case 4:
+        return "w-1/4";
+      case 3:
+        return "w-1/3";
+      case 2:
+        return "w-1/2";
+      default:
+        return "w-full";
+    }
+  };
+
+  const colWidthClass = getColWidthClass();
+
   // CSV Exporter
   const handleExportCSV = useCallback(() => {
     if (filteredCategories.length === 0) {
-      alert("No data available to export");
+      dispatch(
+        showToast({
+          type: "error",
+          message: "No data available to export",
+        })
+      );
       return;
     }
 
@@ -150,11 +168,11 @@ const CategoryList = () => {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-  }, [filteredCategories]);
+  }, [filteredCategories, dispatch]);
 
   return (
     <div className="space-y-3 p-1 w-full mx-auto">
-      {/* 1. COMPACT HEADER BAR */}
+      {/* 1. HEADER BAR */}
       <div className="bg-white rounded-xl px-4 py-2.5 shadow-xs border border-gray-100 flex items-center justify-between gap-3 w-full">
         <div>
           <h1 className="text-lg font-bold text-gray-900 tracking-tight leading-tight">
@@ -176,7 +194,7 @@ const CategoryList = () => {
       {/* 2. FILTER CARD */}
       <div className="bg-white rounded-xl p-3 shadow-xs border border-gray-100 space-y-3 w-full">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 w-full">
-          {/* Field 1: Name / Description Search */}
+          {/* Search Field */}
           <div className="flex items-center gap-2 w-full">
             <label className="text-[11px] font-semibold text-gray-600 whitespace-nowrap shrink-0">
               Search:
@@ -202,7 +220,7 @@ const CategoryList = () => {
             </div>
           </div>
 
-          {/* Field 2: Direct ID Search */}
+          {/* ID Search Field */}
           <form onSubmit={handleSearchById} className="flex items-center gap-2 w-full">
             <label className="text-[11px] font-semibold text-gray-600 whitespace-nowrap shrink-0">
               Category ID:
@@ -333,16 +351,16 @@ const CategoryList = () => {
           </div>
         </div>
 
-        {/* GRID TABLE */}
+        {/* EQUAL COLUMNS TABLE */}
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left">
+          <table className="w-full table-fixed border-collapse text-left">
             <thead>
               <tr className="bg-gray-50/40 border-b border-gray-100 text-gray-500 text-[10px] font-bold uppercase tracking-wider">
-                {visibleColumns.id && <th className="px-4 py-2.5">ID</th>}
-                {visibleColumns.name && <th className="px-4 py-2.5">Category Name</th>}
-                {visibleColumns.description && <th className="px-4 py-2.5">Description</th>}
-                {visibleColumns.status && <th className="px-4 py-2.5">Status</th>}
-                {visibleColumns.actions && <th className="px-4 py-2.5 text-right">Actions</th>}
+                {visibleColumns.id && <th className={`px-4 py-2.5 ${colWidthClass}`}>ID</th>}
+                {visibleColumns.name && <th className={`px-4 py-2.5 ${colWidthClass}`}>Category Name</th>}
+                {visibleColumns.description && <th className={`px-4 py-2.5 ${colWidthClass}`}>Description</th>}
+                {visibleColumns.status && <th className={`px-4 py-2.5 ${colWidthClass}`}>Status</th>}
+                {visibleColumns.actions && <th className={`px-4 py-2.5 ${colWidthClass} text-right`}>Actions</th>}
               </tr>
             </thead>
 
@@ -354,31 +372,31 @@ const CategoryList = () => {
                 >
                   {/* ID */}
                   {visibleColumns.id && (
-                    <td className="px-4 py-2.5 font-mono font-semibold text-gray-500">
+                    <td className={`px-4 py-2.5 font-mono font-semibold text-gray-500 ${colWidthClass}`}>
                       #{category.id}
                     </td>
                   )}
 
                   {/* NAME */}
                   {visibleColumns.name && (
-                    <td className="px-4 py-2.5">
-                      <div className="font-semibold text-gray-900 text-xs flex items-center gap-1.5">
-                        <FaFolder className="text-orange-500 text-xs" />
-                        {category.name}
+                    <td className={`px-4 py-2.5 ${colWidthClass}`}>
+                      <div className="font-semibold text-gray-900 text-xs flex items-center gap-1.5 truncate">
+                        <FaFolder className="text-orange-500 text-xs shrink-0" />
+                        <span className="truncate">{category.name}</span>
                       </div>
                     </td>
                   )}
 
                   {/* DESCRIPTION */}
                   {visibleColumns.description && (
-                    <td className="px-4 py-2.5 text-gray-500 max-w-xs truncate">
+                    <td className={`px-4 py-2.5 text-gray-500 truncate ${colWidthClass}`} title={category.description || ""}>
                       {category.description || "No description provided"}
                     </td>
                   )}
 
                   {/* STATUS */}
                   {visibleColumns.status && (
-                    <td className="px-4 py-2.5">
+                    <td className={`px-4 py-2.5 ${colWidthClass}`}>
                       <span
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-medium text-[11px] ${
                           category.is_active
@@ -387,9 +405,9 @@ const CategoryList = () => {
                         }`}
                       >
                         {category.is_active ? (
-                          <FaToggleOn className="text-emerald-500 text-xs" />
+                          <FaToggleOn className="text-emerald-500 text-xs shrink-0" />
                         ) : (
-                          <FaToggleOff className="text-gray-400 text-xs" />
+                          <FaToggleOff className="text-gray-400 text-xs shrink-0" />
                         )}
                         {category.is_active ? "Active" : "Inactive"}
                       </span>
@@ -398,21 +416,15 @@ const CategoryList = () => {
 
                   {/* ACTIONS */}
                   {visibleColumns.actions && (
-                    <td className="px-4 py-2.5 text-right">
-                      <div className="flex items-center justify-end gap-1">
+                    <td className={`px-4 py-2.5 text-right ${colWidthClass}`}>
+                      <div className="flex items-center justify-end">
                         <button
+                          type="button"
                           onClick={() => navigate(`/categories/edit/${category.id}`)}
-                          className="p-1.5 rounded text-gray-500 hover:text-orange-600 hover:bg-orange-50 transition-all cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-orange-600 bg-orange-50 hover:bg-orange-100 text-[11px] font-semibold transition-all cursor-pointer"
                           title="Edit Category"
                         >
-                          <FaEdit className="text-xs" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(category.id)}
-                          className="p-1.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50 transition-all cursor-pointer"
-                          title="Delete Category"
-                        >
-                          <FaTrash className="text-xs" />
+                          <FaEdit className="text-xs" /> Update
                         </button>
                       </div>
                     </td>
@@ -424,7 +436,7 @@ const CategoryList = () => {
               {paginatedCategories.length === 0 && !loading && (
                 <tr>
                   <td
-                    colSpan={Object.values(visibleColumns).filter(Boolean).length}
+                    colSpan={activeColumnsCount}
                     className="text-center py-10 text-gray-400"
                   >
                     <div className="max-w-xs mx-auto space-y-1">

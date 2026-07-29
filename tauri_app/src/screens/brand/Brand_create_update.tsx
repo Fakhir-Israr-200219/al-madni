@@ -10,7 +10,8 @@ import {
   setBrandStatus,
 } from "../../app/Slices/brandSlice";
 import { fetchCompanies } from "../../app/Slices/companySlice";
-import { showToast } from "../../app/Slices/toastSlice"; // <-- Global Toast Dispatch
+import { showToast } from "../../app/Slices/toastSlice";
+import ConfirmDeleteModal from "../../components/ConfirmDeleteModal"; // Adjust path if needed
 import {
   FaArrowLeft,
   FaCheck,
@@ -29,9 +30,7 @@ const Brand_create_update = () => {
   const isEdit = Boolean(id);
 
   // Redux States
-  const { brands, statusMsg, statusColor } = useSelector(
-    (state: RootState) => state.brand
-  );
+  const { brands } = useSelector((state: RootState) => state.brand);
   const { companies } = useSelector((state: RootState) => state.company);
 
   // Form Inputs State
@@ -42,17 +41,9 @@ const Brand_create_update = () => {
   const [touched, setTouched] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Sync Redux statusMsg with Global Toast
-  // useEffect(() => {
-  //   if (statusMsg) {
-  //     dispatch(
-  //       showToast({
-  //         type: statusColor === "green" ? "success" : "error",
-  //         message: statusMsg,
-  //       })
-  //     );
-  //   }
-  // }, [statusMsg, statusColor, dispatch]);
+  // Delete Confirmation Modal State
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Fetch Companies on Mount
   useEffect(() => {
@@ -144,29 +135,28 @@ const Brand_create_update = () => {
 
   // DELETE
   const handleDelete = async () => {
-    if (!id || isSubmitting) return;
-    if (window.confirm("Are you sure you want to delete this brand?")) {
-      setIsSubmitting(true);
-      try {
-        await dispatch(deleteBrand(Number(id))).unwrap();
-        dispatch(
-          showToast({
-            type: "success",
-            message: "Brand deleted successfully!",
-          })
-        );
-        navigate("/brand");
-      } catch (err: any) {
-        console.error("Delete failed:", err);
-        dispatch(
-          showToast({
-            type: "error",
-            message: err?.message || "Failed to delete brand.",
-          })
-        );
-      } finally {
-        setIsSubmitting(false);
-      }
+    if (!id) return;
+    setIsDeleting(true);
+    try {
+      await dispatch(deleteBrand(Number(id))).unwrap();
+      dispatch(
+        showToast({
+          type: "success",
+          message: "Brand deleted successfully!",
+        })
+      );
+      navigate("/brand");
+    } catch (err: any) {
+      console.error("Delete failed:", err);
+      dispatch(
+        showToast({
+          type: "error",
+          message: err?.message || "Failed to delete brand.",
+        })
+      );
+    } finally {
+      setIsDeleting(false);
+      setShowDeleteModal(false);
     }
   };
 
@@ -204,17 +194,17 @@ const Brand_create_update = () => {
           </div>
         </div>
 
-        {/* Action Buttons (Top Bar Only) */}
+        {/* Action Buttons */}
         <div className="flex items-center gap-2 shrink-0">
           {/* Delete Button (Only in Edit Mode) */}
           {isEdit && (
             <button
               type="button"
               disabled={isSubmitting}
-              onClick={handleDelete}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold shadow-xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+              onClick={() => setShowDeleteModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold shadow-xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
             >
-              <FaTrash className="text-[10px]" /> Delete
+              <FaTrash className="text-[10px]" /> Delete Brand
             </button>
           )}
 
@@ -229,7 +219,7 @@ const Brand_create_update = () => {
 
           <button
             type="button"
-            onClick={handleSave}
+            onClick={() => handleSave()}
             disabled={isSubmitting}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
           >
@@ -311,6 +301,27 @@ const Brand_create_update = () => {
                 </p>
               )}
             </div>
+            <div className="md:col-span-2">
+              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                <span className="flex items-center gap-1.5">
+                  <FaToggleOn className="text-gray-400" /> Status
+                </span>
+              </label>
+              <div className="flex items-center gap-3 pt-1">
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isActive}
+                    onChange={(e) => setIsActive(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-600"></div>
+                </label>
+                <span className="text-xs font-semibold text-gray-700">
+                  {isActive ? "Active" : "Inactive"}
+                </span>
+              </div>
+            </div>
 
             {/* Description Area */}
             <div className="md:col-span-2">
@@ -328,29 +339,22 @@ const Brand_create_update = () => {
               />
             </div>
 
-            {/* Status Switch / Checkbox */}
-            <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                <span className="flex items-center gap-1.5">
-                  <FaToggleOn className="text-gray-400" /> Brand Status
-                </span>
-              </label>
-              <label className="inline-flex items-center gap-2.5 px-3 py-2 rounded-lg border border-gray-200 bg-gray-50/50 cursor-pointer hover:bg-gray-100/60 transition-colors">
-                <input
-                  type="checkbox"
-                  id="isActive"
-                  checked={isActive}
-                  onChange={(e) => setIsActive(e.target.checked)}
-                  className="w-4 h-4 text-orange-600 rounded border-gray-300 focus:ring-orange-500 accent-orange-600 cursor-pointer"
-                />
-                <span className="text-xs font-medium text-gray-800">
-                  Active Brand
-                </span>
-              </label>
-            </div>
+            {/* Status Toggle Switch */}
+            
           </div>
         </div>
       </form>
+
+      {/* REUSABLE DELETE CONFIRMATION MODAL */}
+      <ConfirmDeleteModal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={handleDelete}
+        title="Delete Brand"
+        itemName={name}
+        message={`Are you sure you want to delete the brand "${name}"? This action cannot be undone.`}
+        isDeleting={isDeleting}
+      />
     </div>
   );
 };

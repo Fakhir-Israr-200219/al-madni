@@ -5,9 +5,12 @@ import { AppDispatch, RootState } from "../../app/store";
 import {
   createRole,
   updateRole,
+  deleteRole,
   fetchAllRoles,
   fetchRoleById,
 } from "../../app/Slices/roleSlice";
+import { showToast } from "../../app/Slices/toastSlice";
+import ConfirmDeleteModal from "../../components/ConfirmDeleteModal"; // Correct path as per your folder structure
 import {
   FaArrowLeft,
   FaCheck,
@@ -15,6 +18,7 @@ import {
   FaUserShield,
   FaAlignLeft,
   FaToggleOn,
+  FaTrash,
 } from "react-icons/fa";
 
 const Role_create_update = () => {
@@ -30,7 +34,10 @@ const Role_create_update = () => {
   const [description, setDescription] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [touched, setTouched] = useState(false);
-  const [statusMsg, setStatusMsg] = useState("");
+
+  // Delete Confirmation Modal State
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Pre-fill form if Edit Mode
   useEffect(() => {
@@ -70,25 +77,64 @@ const Role_create_update = () => {
     if (!name.trim()) return;
 
     const payload = {
-      name,
-      description: description.trim() === "" ? null : description,
+      name: name.trim(),
+      description: description.trim() === "" ? null : description.trim(),
       is_active: isActive,
     };
 
     try {
       if (isEdit && id) {
         await dispatch(updateRole({ id: Number(id), ...payload })).unwrap();
-        setStatusMsg("Role updated successfully!");
+        dispatch(
+          showToast({
+            type: "success",
+            message: "Role updated successfully!",
+          })
+        );
       } else {
         await dispatch(createRole(payload)).unwrap();
-        setStatusMsg("Role created successfully!");
+        dispatch(
+          showToast({
+            type: "success",
+            message: "Role created successfully!",
+          })
+        );
       }
-
-      setTimeout(() => {
-        navigate("/roles");
-      }, 1000);
-    } catch (error) {
+      navigate("/roles");
+    } catch (error: any) {
       console.error("Failed to save role:", error);
+      dispatch(
+        showToast({
+          type: "error",
+          message: error?.message || "Failed to save role. Please try again.",
+        })
+      );
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!id) return;
+    setIsDeleting(true);
+    try {
+      await dispatch(deleteRole(Number(id))).unwrap();
+      dispatch(
+        showToast({
+          type: "success",
+          message: "Role deleted successfully!",
+        })
+      );
+      navigate("/roles");
+    } catch (error: any) {
+      console.error("Failed to delete role:", error);
+      dispatch(
+        showToast({
+          type: "error",
+          message: error?.message || "Failed to delete role.",
+        })
+      );
+    } finally {
+      setIsDeleting(false);
+      setShowDeleteModal(false);
     }
   };
 
@@ -97,12 +143,11 @@ const Role_create_update = () => {
     setDescription("");
     setIsActive(true);
     setTouched(false);
-    setStatusMsg("");
   };
 
   return (
     <div className="w-full space-y-5 pb-12">
-      {/* TOP HEADER BAR */}
+      {/* 1. TOP HEADER BAR */}
       <div className="bg-white rounded-xl px-4 py-2.5 shadow-xs border border-gray-100 flex items-center justify-between gap-3 w-full">
         <div className="flex items-center gap-3">
           <button
@@ -127,6 +172,17 @@ const Role_create_update = () => {
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2 shrink-0">
+          {/* Delete Button (Only in Edit Mode) */}
+          {isEdit && (
+            <button
+              type="button"
+              onClick={() => setShowDeleteModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
+            >
+              <FaTrash className="text-[10px]" /> Delete Role
+            </button>
+          )}
+
           <button
             type="button"
             onClick={handleReset}
@@ -134,9 +190,10 @@ const Role_create_update = () => {
           >
             <FaRedo className="text-[10px]" /> Reset
           </button>
+
           <button
             type="button"
-            onClick={handleSave}
+            onClick={() => handleSave()}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
           >
             <FaCheck className="text-[10px]" />
@@ -145,14 +202,7 @@ const Role_create_update = () => {
         </div>
       </div>
 
-      {/* STATUS NOTIFICATION */}
-      {statusMsg && (
-        <div className="px-4 py-2.5 rounded-xl border text-xs font-medium bg-emerald-50 border-emerald-200 text-emerald-800">
-          <span>{statusMsg}</span>
-        </div>
-      )}
-
-      {/* MAIN FORM CARD */}
+      {/* 2. MAIN FORM CARD */}
       <form
         onSubmit={handleSave}
         className="w-full bg-white rounded-xl border border-gray-100 shadow-xs overflow-hidden"
@@ -231,27 +281,22 @@ const Role_create_update = () => {
             </div>
           </div>
         </div>
-
-        {/* BOTTOM FOOTER BAR */}
-        <div className="px-5 py-3 bg-gray-50/80 border-t border-gray-100 flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => navigate("/roles")}
-            className="px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-900 transition-colors cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
-          >
-            <FaCheck className="text-[10px]" />
-            {isEdit ? "Update Role" : "Save Role"}
-          </button>
-        </div>
       </form>
+
+      {/* 3. REUSABLE DELETE CONFIRMATION MODAL */}
+      <ConfirmDeleteModal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={handleDelete}
+        title="Delete Role"
+        itemName={name}
+        message={`Are you sure you want to delete the role "${name}"? This action cannot be undone and may affect assigned users.`}
+        isDeleting={isDeleting}
+      />
     </div>
   );
 };
 
 export default Role_create_update;
+
+

@@ -43,16 +43,16 @@ const Brand_create_update = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Sync Redux statusMsg with Global Toast
-  useEffect(() => {
-    if (statusMsg) {
-      dispatch(
-        showToast({
-          type: statusColor === "green" ? "success" : "error",
-          message: statusMsg,
-        })
-      );
-    }
-  }, [statusMsg, statusColor, dispatch]);
+  // useEffect(() => {
+  //   if (statusMsg) {
+  //     dispatch(
+  //       showToast({
+  //         type: statusColor === "green" ? "success" : "error",
+  //         message: statusMsg,
+  //       })
+  //     );
+  //   }
+  // }, [statusMsg, statusColor, dispatch]);
 
   // Fetch Companies on Mount
   useEffect(() => {

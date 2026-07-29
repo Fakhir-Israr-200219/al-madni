@@ -13,8 +13,12 @@ export interface BrandWithCompanyDto {
   updated_at: string | null;
 }
 
+// Updated according to backend multi-field filter DTO
 export interface BrandFilterInput {
   search?: string;
+  name?: string;
+  description?: string;
+  company_name?: string;
   is_active?: boolean;
   company_id?: number;
 }
@@ -37,7 +41,7 @@ const initialState: BrandState = {
 
 // --- Thunks (Async Tauri Invokes) ---
 
-// 1. Fetch All Brands (with optional filters)
+// 1. Fetch All Brands (with optional multi-field filters)
 export const fetchBrands = createAsyncThunk(
   "brand/fetchBrands",
   async (filter: BrandFilterInput | undefined, { rejectWithValue }) => {
@@ -59,7 +63,7 @@ export const createBrand = createAsyncThunk(
   ) => {
     try {
       const response = await invoke<BrandWithCompanyDto>("create_brand_command", { payload });
-      dispatch(fetchBrands(undefined)); // Fresh list fetch karega
+      dispatch(fetchBrands(undefined));
       return response;
     } catch (error: any) {
       return rejectWithValue(error.message || "Failed to create brand");

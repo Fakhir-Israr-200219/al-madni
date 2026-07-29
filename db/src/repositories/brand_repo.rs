@@ -27,7 +27,7 @@ impl BrandRepository {
         new_brand.insert(&self.db).await
     }
 
-    // Get All Brands (With Company Join)
+    // Get All Brands (With Company Join) - Unfiltered raw data from DB
     pub async fn get_all(&self) -> Result<Vec<(BrandModel, Option<CompanyModel>)>, DbErr> {
         Brand::find()
             .find_also_related(Company)

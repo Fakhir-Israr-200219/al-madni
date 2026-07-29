@@ -19,15 +19,18 @@ pub struct UpdateBrandInput {
     pub company_id: i32,
 }
 
-// 3. Get All Brands Filter DTO
+// 3. Multi-Field Filter DTO for Service Layer Filtering
 #[derive(Debug, Deserialize, Serialize, Default, Clone)]
 pub struct BrandFilterInput {
-    pub search: Option<String>,      // Name ya description match karne ke liye
-    pub is_active: Option<bool>,     // Active / Inactive brands filter
-    pub company_id: Option<i32>,    // Specific company ke brands filter
+    pub search: Option<String>,        // General search term across name, description & company_name
+    pub name: Option<String>,          // Specific Brand Name search
+    pub description: Option<String>,   // Specific Description search
+    pub company_name: Option<String>,  // Specific Company Name search
+    pub is_active: Option<bool>,       // Active / Inactive filter
+    pub company_id: Option<i32>,       // Specific Company ID filter
 }
 
-
+// 4. Response DTO
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct BrandWithCompanyDto {
     pub id: i32,

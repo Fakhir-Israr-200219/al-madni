@@ -5,14 +5,17 @@ import { AppDispatch, RootState } from "../../app/store";
 import {
   createBrand,
   updateBrand,
+  deleteBrand,
   fetchBrands,
   setBrandStatus,
 } from "../../app/Slices/brandSlice";
 import { fetchCompanies } from "../../app/Slices/companySlice";
+import { showToast } from "../../app/Slices/toastSlice"; // <-- Global Toast Dispatch
 import {
   FaArrowLeft,
   FaCheck,
   FaRedo,
+  FaTrash,
   FaBuilding,
   FaTag,
   FaAlignLeft,
@@ -37,6 +40,19 @@ const Brand_create_update = () => {
   const [companyId, setCompanyId] = useState<number | "">("");
   const [isActive, setIsActive] = useState(true);
   const [touched, setTouched] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Sync Redux statusMsg with Global Toast
+  useEffect(() => {
+    if (statusMsg) {
+      dispatch(
+        showToast({
+          type: statusColor === "green" ? "success" : "error",
+          message: statusMsg,
+        })
+      );
+    }
+  }, [statusMsg, statusColor, dispatch]);
 
   // Fetch Companies on Mount
   useEffect(() => {
@@ -68,38 +84,90 @@ const Brand_create_update = () => {
         : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
 
-  const handleSave = (e?: FormEvent) => {
+  // SAVE / UPDATE
+  const handleSave = async (e?: FormEvent) => {
     if (e) e.preventDefault();
     setTouched(true);
 
-    if (!name.trim() || !companyId) return;
+    if (!name.trim() || !companyId || isSubmitting) return;
 
     const descVal = description.trim() === "" ? null : description;
+    setIsSubmitting(true);
 
-    if (isEdit && id) {
+    try {
+      if (isEdit && id) {
+        await dispatch(
+          updateBrand({
+            id: Number(id),
+            name,
+            description: descVal,
+            company_id: Number(companyId),
+            is_active: isActive,
+          })
+        ).unwrap();
+        dispatch(
+          showToast({
+            type: "success",
+            message: "Brand updated successfully!",
+          })
+        );
+      } else {
+        await dispatch(
+          createBrand({
+            name,
+            description: descVal,
+            company_id: Number(companyId),
+            is_active: isActive,
+          })
+        ).unwrap();
+        dispatch(
+          showToast({
+            type: "success",
+            message: "Brand created successfully!",
+          })
+        );
+      }
+
+      navigate("/brand");
+    } catch (err: any) {
+      console.error("Action failed:", err);
       dispatch(
-        updateBrand({
-          id: Number(id),
-          name,
-          description: descVal,
-          company_id: Number(companyId),
-          is_active: isActive,
+        showToast({
+          type: "error",
+          message: err?.message || "Failed to save brand. Please try again.",
         })
       );
-    } else {
-      dispatch(
-        createBrand({
-          name,
-          description: descVal,
-          company_id: Number(companyId),
-          is_active: isActive,
-        })
-      );
+    } finally {
+      setIsSubmitting(false);
     }
+  };
 
-    setTimeout(() => {
-      navigate("/brand_list");
-    }, 1200);
+  // DELETE
+  const handleDelete = async () => {
+    if (!id || isSubmitting) return;
+    if (window.confirm("Are you sure you want to delete this brand?")) {
+      setIsSubmitting(true);
+      try {
+        await dispatch(deleteBrand(Number(id))).unwrap();
+        dispatch(
+          showToast({
+            type: "success",
+            message: "Brand deleted successfully!",
+          })
+        );
+        navigate("/brand");
+      } catch (err: any) {
+        console.error("Delete failed:", err);
+        dispatch(
+          showToast({
+            type: "error",
+            message: err?.message || "Failed to delete brand.",
+          })
+        );
+      } finally {
+        setIsSubmitting(false);
+      }
+    }
   };
 
   const handleReset = () => {
@@ -118,7 +186,7 @@ const Brand_create_update = () => {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => navigate("/brand_list")}
+            onClick={() => navigate("/brand")}
             className="p-1.5 rounded-lg border border-gray-200 text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all cursor-pointer"
             title="Back to Brands"
           >
@@ -136,38 +204,44 @@ const Brand_create_update = () => {
           </div>
         </div>
 
-        {/* Action Buttons */}
+        {/* Action Buttons (Top Bar Only) */}
         <div className="flex items-center gap-2 shrink-0">
+          {/* Delete Button (Only in Edit Mode) */}
+          {isEdit && (
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={handleDelete}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold shadow-xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+            >
+              <FaTrash className="text-[10px]" /> Delete
+            </button>
+          )}
+
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
+            disabled={isSubmitting}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold shadow-xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
           >
             <FaRedo className="text-[10px]" /> Reset
           </button>
+
           <button
             type="button"
             onClick={handleSave}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
+            disabled={isSubmitting}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
           >
             <FaCheck className="text-[10px]" />
-            {isEdit ? "Update Brand" : "Save Brand"}
+            {isSubmitting
+              ? "Saving..."
+              : isEdit
+              ? "Update Brand"
+              : "Save Brand"}
           </button>
         </div>
       </div>
-
-      {/* STATUS NOTIFICATION */}
-      {statusMsg && (
-        <div
-          className={`px-4 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-between ${
-            statusColor === "green"
-              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-              : "bg-amber-50 border-amber-200 text-amber-800"
-          }`}
-        >
-          <span>{statusMsg}</span>
-        </div>
-      )}
 
       {/* MAIN FORM CARD */}
       <form
@@ -227,7 +301,7 @@ const Brand_create_update = () => {
                 <option value="">-- Choose Parent Company --</option>
                 {companies.map((comp) => (
                   <option key={comp.id} value={comp.id}>
-                    {comp.name} (ID: #{comp.id})
+                    {comp.name}
                   </option>
                 ))}
               </select>
@@ -275,24 +349,6 @@ const Brand_create_update = () => {
               </label>
             </div>
           </div>
-        </div>
-
-        {/* BOTTOM FOOTER BAR */}
-        <div className="px-5 py-3 bg-gray-50/80 border-t border-gray-100 flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => navigate("/brand_list")}
-            className="px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-900 transition-colors cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
-          >
-            <FaCheck className="text-[10px]" />
-            {isEdit ? "Update Brand" : "Save Brand"}
-          </button>
         </div>
       </form>
     </div>

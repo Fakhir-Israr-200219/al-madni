@@ -12,7 +12,7 @@ impl BrandService {
         Self { repos }
     }
 
-    // 1. Create Brand
+    // 1. Create Brand with Validation
     pub async fn create_brand(&self, input: CreateBrandInput) -> AppResult<BrandWithCompanyDto> {
         println!("Service: Registering new brand: {}", input.name);
 
@@ -24,7 +24,7 @@ impl BrandService {
         self.fetch_brand_by_id(brand.id).await
     }
 
-    // 2. Fetch All Brands (With filters & company_name)
+    // 2. Fetch All Brands with Fine-Grained Field Filtering
     pub async fn fetch_all_brands(&self, filter: Option<BrandFilterInput>) -> AppResult<Vec<BrandWithCompanyDto>> {
         let raw_brands = self.repos.brand.get_all().await?;
 
@@ -42,8 +42,9 @@ impl BrandService {
             })
             .collect();
 
-        // Filtering logic
+        // Application Service Level Filters Execution
         if let Some(f) = filter {
+            // 1. General Global Search (Name, Description, or Company Name match)
             if let Some(search_term) = f.search {
                 let term = search_term.to_lowercase();
                 if !term.trim().is_empty() {
@@ -61,10 +62,46 @@ impl BrandService {
                 }
             }
 
+            // 2. Specific Brand Name Filter
+            if let Some(name_filter) = f.name {
+                let term = name_filter.to_lowercase();
+                if !term.trim().is_empty() {
+                    brands.retain(|b| b.name.to_lowercase().contains(&term));
+                }
+            }
+
+            // 3. Specific Description Filter
+            if let Some(desc_filter) = f.description {
+                let term = desc_filter.to_lowercase();
+                if !term.trim().is_empty() {
+                    brands.retain(|b| {
+                        b.description
+                            .as_ref()
+                            .map(|d| d.to_lowercase().contains(&term))
+                            .unwrap_or(false)
+                    });
+                }
+            }
+
+            // 4. Specific Company Name Filter (Alag Company Name Filter)
+            if let Some(company_name_filter) = f.company_name {
+                let term = company_name_filter.to_lowercase();
+                if !term.trim().is_empty() {
+                    brands.retain(|b| {
+                        b.company_name
+                            .as_ref()
+                            .map(|cn| cn.to_lowercase().contains(&term))
+                            .unwrap_or(false)
+                    });
+                }
+            }
+
+            // 5. Active/Inactive Status Filter
             if let Some(active) = f.is_active {
                 brands.retain(|b| b.is_active == active);
             }
 
+            // 6. Specific Company ID Filter
             if let Some(comp_id) = f.company_id {
                 brands.retain(|b| b.company_id == comp_id);
             }
@@ -92,7 +129,7 @@ impl BrandService {
         }
     }
 
-    // 4. Update Brand
+    // 4. Update Brand with Validation
     pub async fn update_brand(&self, input: UpdateBrandInput) -> AppResult<BrandWithCompanyDto> {
         if input.name.trim().is_empty() {
             return Err(AppError::Validation("Brand name cannot be empty!".to_owned()));

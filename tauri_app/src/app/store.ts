@@ -7,6 +7,7 @@ import invoiceReducer from "./Slices/invoiceSlice";
 import roleReducer from "./Slices/roleSlice";
 import customerReducer from "./Slices/customerSlice";
 import categoryReducer from "./Slices/categorySlice";
+import toastReducer from "./Slices/toastSlice"
 
 export const store = configureStore({
   reducer: {
@@ -19,6 +20,7 @@ export const store = configureStore({
     role: roleReducer,
     customer: customerReducer,
     category: categoryReducer,
+    toast: toastReducer,
   },
   // Agar aapko koi custom middleware (jaise logging ya RTK Query) add nahi karna, 
   // to is line ko simple default par chora ja sakta hy:

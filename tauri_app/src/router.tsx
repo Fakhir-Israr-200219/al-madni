@@ -13,8 +13,8 @@ import Product_List from "./screens/product/Product_list";
 import Product_Create_Update from "./screens/product/Product_create_update";
 import Customer_List from "./screens/customer/Customer_list";
 import Customer_Create_Update from "./screens/customer/Customer_create_update";
-import Employee_List from "./screens/product/Product_list";
-import Employee_Create_Update from "./screens/product/Product_create_update";
+import Employee_List from "./screens/employee/Employee_list";
+import Employee_Create_Update from "./screens/employee/Employee_create_update";
 import Role_List from "./screens/role/Role_list";
 import Role_Create_Update from "./screens/role/Role_create_update";
 

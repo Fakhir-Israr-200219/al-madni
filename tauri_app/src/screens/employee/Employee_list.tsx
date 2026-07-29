@@ -4,7 +4,6 @@ import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "../../app/store";
 import {
   fetchAllEmployees,
-  deleteEmployee,
   fetchEmployeeById,
 } from "../../app/Slices/employeeSlice";
 import { fetchAllRoles } from "../../app/Slices/roleSlice";
@@ -14,7 +13,6 @@ import {
   FaChevronLeft,
   FaChevronRight,
   FaChevronDown,
-  FaTrash,
   FaEdit,
   FaPlus,
   FaTimes,
@@ -98,16 +96,6 @@ const Employee_List = () => {
     setSearch(val);
     setCurrentPage(1);
   };
-
-  // Delete Handler
-  const handleDelete = useCallback(
-    (id: number) => {
-      if (window.confirm("Are you sure you want to delete this employee?")) {
-        dispatch(deleteEmployee(id));
-      }
-    },
-    [dispatch]
-  );
 
   // Search By ID Handler
   const handleSearchById = async (e: React.FormEvent) => {
@@ -204,20 +192,21 @@ const Employee_List = () => {
         </div>
 
         <button
-          onClick={() => navigate("/employee_create")}
+          onClick={() => navigate("/employees/create")}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 shrink-0 cursor-pointer"
         >
           <FaPlus className="text-[10px]" /> Add Employee
         </button>
       </div>
 
-      {/* 2. FILTER CARD */}
+      {/* 2. FILTER CARD (Structured 3-Column Grid) */}
       <div className="bg-white rounded-xl p-3 shadow-xs border border-gray-100 space-y-3 w-full">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 w-full">
+        {/* ROW 1: General Filters */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
           {/* Field 1: Search Text */}
-          <div className="flex items-center gap-2 w-full">
-            <label className="text-[11px] font-semibold text-gray-600 whitespace-nowrap shrink-0">
-              Search:
+          <div className="flex flex-col gap-1 w-full">
+            <label className="text-[11px] font-semibold text-gray-600">
+              Search Text:
             </label>
             <div className="relative w-full">
               <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
@@ -241,9 +230,9 @@ const Employee_List = () => {
           </div>
 
           {/* Field 2: Role Filter */}
-          <div className="flex items-center gap-2 w-full">
-            <label className="text-[11px] font-semibold text-gray-600 whitespace-nowrap shrink-0">
-              Role:
+          <div className="flex flex-col gap-1 w-full">
+            <label className="text-[11px] font-semibold text-gray-600">
+              Role Filter:
             </label>
             <select
               value={selectedRoleId}
@@ -251,7 +240,7 @@ const Employee_List = () => {
                 setSelectedRoleId(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full py-1.5 px-2 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 outline-none focus:bg-white focus:border-orange-500 transition-all cursor-pointer"
+              className="w-full px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 font-medium outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all cursor-pointer"
             >
               <option value="">All Roles</option>
               {roles.map((r) => (
@@ -263,9 +252,9 @@ const Employee_List = () => {
           </div>
 
           {/* Field 3: Status Filter */}
-          <div className="flex items-center gap-2 w-full">
-            <label className="text-[11px] font-semibold text-gray-600 whitespace-nowrap shrink-0">
-              Status:
+          <div className="flex flex-col gap-1 w-full">
+            <label className="text-[11px] font-semibold text-gray-600">
+              Status Filter:
             </label>
             <select
               value={selectedStatus}
@@ -273,75 +262,74 @@ const Employee_List = () => {
                 setSelectedStatus(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full py-1.5 px-2 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 outline-none focus:bg-white focus:border-orange-500 transition-all cursor-pointer"
+              className="w-full px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 font-medium outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all cursor-pointer"
             >
               <option value="">All Statuses</option>
               <option value="active">Active Only</option>
               <option value="inactive">Inactive Only</option>
             </select>
           </div>
+        </div>
 
-          {/* Field 4: Direct ID Search */}
-          <form onSubmit={handleSearchById} className="flex items-center gap-2 w-full">
-            <label className="text-[11px] font-semibold text-gray-600 whitespace-nowrap shrink-0">
-              ID:
+        {/* ROW 2: Employee ID Filter */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full pt-1 border-t border-gray-100">
+          <form onSubmit={handleSearchById} className="flex flex-col gap-1 w-full">
+            <label className="text-[11px] font-semibold text-gray-600">
+              Employee ID:
             </label>
             <div className="relative w-full">
               <FaHashtag className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
               <input
                 type="number"
-                placeholder="ID..."
+                placeholder="e.g. 101"
                 value={searchId}
                 onChange={(e) => setSearchId(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 placeholder-gray-400 outline-none focus:bg-white focus:border-orange-500 transition-all"
+                className="w-full pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 placeholder-gray-400 outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all"
               />
             </div>
           </form>
+
+          <div className="hidden md:block"></div>
+          <div className="hidden md:block"></div>
         </div>
 
-        {/* BOTTOM ACTIONS TOOLBAR */}
-        <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
-          <span className="text-[11px] text-gray-400 font-medium hidden sm:inline">
-            Quick filter actions
-          </span>
+        {/* ROW 3: Action Buttons */}
+        <div className="pt-2 border-t border-gray-100 flex items-center justify-end gap-2 w-full">
+          <button
+            type="button"
+            onClick={() => {
+              setSearch("");
+              setSelectedRoleId("");
+              setSelectedStatus("");
+              setSearchId("");
+              setSearchedEmployee(null);
+              setCurrentPage(1);
+            }}
+            className="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 bg-gray-50 hover:bg-gray-100 active:bg-gray-200 transition-all text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            <FaTimes className="text-[10px]" /> Reset All
+          </button>
 
-          <div className="flex items-center gap-2 ml-auto">
+          {searchedEmployee && (
             <button
               type="button"
               onClick={() => {
-                setSearch("");
-                setSelectedRoleId("");
-                setSelectedStatus("");
-                setSearchId("");
                 setSearchedEmployee(null);
-                setCurrentPage(1);
+                setSearchId("");
               }}
-              className="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 bg-gray-50 hover:bg-gray-100 active:bg-gray-200 transition-all text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 transition-all text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
             >
-              <FaTimes className="text-[10px]" /> Reset All
+              <FaTimes className="text-[10px]" /> Clear ID Result
             </button>
+          )}
 
-            {searchedEmployee && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchedEmployee(null);
-                  setSearchId("");
-                }}
-                className="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 transition-all text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
-              >
-                <FaTimes className="text-[10px]" /> Clear ID Result
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={handleSearchById}
-              className="px-4 py-1.5 bg-gray-900 text-white rounded-lg text-xs font-semibold hover:bg-gray-800 active:scale-95 transition-all shrink-0 shadow-xs cursor-pointer"
-            >
-              Find by ID
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleSearchById}
+            className="px-4 py-1.5 bg-gray-900 text-white rounded-lg text-xs font-semibold hover:bg-gray-800 active:scale-95 transition-all shrink-0 shadow-xs cursor-pointer"
+          >
+            Find by ID
+          </button>
         </div>
       </div>
 
@@ -520,20 +508,12 @@ const Employee_List = () => {
                   {/* ACTIONS */}
                   {visibleColumns.actions && (
                     <td className="px-4 py-2.5 text-right">
-                      <div className="flex items-center justify-end gap-1">
+                      <div className="flex items-center justify-end">
                         <button
-                          onClick={() => navigate(`/employee_create/${emp.id}`)}
-                          className="p-1.5 rounded text-gray-500 hover:text-orange-600 hover:bg-orange-50 transition-all cursor-pointer"
-                          title="Edit Employee"
+                          onClick={() => navigate(`/employees/edit/${emp.id}`)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-orange-600 bg-orange-50 hover:bg-orange-100 text-[11px] font-semibold transition-all cursor-pointer"
                         >
-                          <FaEdit className="text-xs" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(emp.id)}
-                          className="p-1.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50 transition-all cursor-pointer"
-                          title="Delete Employee"
-                        >
-                          <FaTrash className="text-xs" />
+                          <FaEdit className="text-xs" /> Update
                         </button>
                       </div>
                     </td>

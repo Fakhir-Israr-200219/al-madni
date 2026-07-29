@@ -5,10 +5,12 @@ import { AppDispatch, RootState } from "../../app/store";
 import {
   createEmployee,
   updateEmployee,
+  deleteEmployee,
   fetchAllEmployees,
   fetchEmployeeById,
 } from "../../app/Slices/employeeSlice";
 import { fetchAllRoles } from "../../app/Slices/roleSlice";
+import { showToast } from "../../app/Slices/toastSlice";
 import {
   FaArrowLeft,
   FaCheck,
@@ -19,7 +21,9 @@ import {
   FaUserShield,
   FaKey,
   FaToggleOn,
+  FaTrashAlt,
 } from "react-icons/fa";
+import ConfirmDeleteModal from "../../components/ConfirmDeleteModal";
 
 const Employee_create_update = () => {
   const navigate = useNavigate();
@@ -39,7 +43,11 @@ const Employee_create_update = () => {
   const [isActive, setIsActive] = useState(true);
 
   const [touched, setTouched] = useState(false);
-  const [statusMsg, setStatusMsg] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Delete Confirmation Modal State
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Load roles dropdown if empty
   useEffect(() => {
@@ -87,11 +95,22 @@ const Employee_create_update = () => {
         : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
 
+  // SAVE / UPDATE
   const handleSave = async (e?: FormEvent) => {
     if (e) e.preventDefault();
     setTouched(true);
 
-    if (!name.trim() || emailErr) return;
+    if (!name.trim() || emailErr || isSubmitting) {
+      if (!name.trim() || emailErr) {
+        dispatch(
+          showToast({
+            type: "error",
+            message: "Please fill in all required fields correctly.",
+          })
+        );
+      }
+      return;
+    }
 
     const payload = {
       name: name.trim(),
@@ -102,22 +121,67 @@ const Employee_create_update = () => {
       is_active: isActive,
     };
 
+    setIsSubmitting(true);
+
     try {
       if (isEdit && id) {
         await dispatch(
           updateEmployee({ id: Number(id), ...payload })
         ).unwrap();
-        setStatusMsg("Employee updated successfully!");
+        dispatch(
+          showToast({
+            type: "success",
+            message: "Employee updated successfully!",
+          })
+        );
       } else {
         await dispatch(createEmployee(payload)).unwrap();
-        setStatusMsg("Employee created successfully!");
+        dispatch(
+          showToast({
+            type: "success",
+            message: "Employee created successfully!",
+          })
+        );
       }
 
-      setTimeout(() => {
-        navigate("/employees");
-      }, 1000);
-    } catch (error) {
+      navigate("/employees");
+    } catch (error: any) {
       console.error("Failed to save employee:", error);
+      dispatch(
+        showToast({
+          type: "error",
+          message: error?.message || "Failed to save employee. Please try again.",
+        })
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // DELETE
+  const handleDelete = async () => {
+    if (!id) return;
+    setIsDeleting(true);
+    try {
+      await dispatch(deleteEmployee(Number(id))).unwrap();
+      dispatch(
+        showToast({
+          type: "success",
+          message: "Employee deleted successfully!",
+        })
+      );
+      navigate("/employees");
+    } catch (error: any) {
+      console.error("Failed to delete employee:", error);
+      dispatch(
+        showToast({
+          type: "error",
+          message: error?.message || "Failed to delete employee.",
+        })
+      );
+    } finally {
+      setIsDeleting(false);
+      setShowDeleteModal(false);
     }
   };
 
@@ -129,7 +193,6 @@ const Employee_create_update = () => {
     setPinCode("");
     setIsActive(true);
     setTouched(false);
-    setStatusMsg("");
   };
 
   return (
@@ -157,31 +220,44 @@ const Employee_create_update = () => {
           </div>
         </div>
 
+        {/* Action Buttons */}
         <div className="flex items-center gap-2 shrink-0">
+          {/* Delete Button (Only in Edit Mode) */}
+          {isEdit && (
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => setShowDeleteModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold shadow-xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+            >
+              <FaTrashAlt className="text-[10px]" /> Delete Employee
+            </button>
+          )}
+
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
+            disabled={isSubmitting}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold shadow-xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
           >
             <FaRedo className="text-[10px]" /> Reset
           </button>
+
           <button
             type="button"
-            onClick={handleSave}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
+            onClick={() => handleSave()}
+            disabled={isSubmitting}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
           >
             <FaCheck className="text-[10px]" />
-            {isEdit ? "Update Employee" : "Save Employee"}
+            {isSubmitting
+              ? "Saving..."
+              : isEdit
+              ? "Update Employee"
+              : "Save Employee"}
           </button>
         </div>
       </div>
-
-      {/* STATUS NOTIFICATION */}
-      {statusMsg && (
-        <div className="px-4 py-2.5 rounded-xl border text-xs font-medium bg-emerald-50 border-emerald-200 text-emerald-800">
-          <span>{statusMsg}</span>
-        </div>
-      )}
 
       {/* MAIN FORM CARD */}
       <form
@@ -198,9 +274,10 @@ const Employee_create_update = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {/* Employee Name Input */}
-            <div className="lg:col-span-2">
+          {/* 3 COLUMNS GRID LAYOUT */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {/* Field 1: Employee Name Input */}
+            <div>
               <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
                   <FaUserTie className="text-gray-400" /> Full Name{" "}
@@ -222,30 +299,7 @@ const Employee_create_update = () => {
               )}
             </div>
 
-            {/* Active Status Switch */}
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                <span className="flex items-center gap-1.5">
-                  <FaToggleOn className="text-gray-400" /> Account Status
-                </span>
-              </label>
-              <div className="flex items-center gap-3 pt-1">
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isActive}
-                    onChange={(e) => setIsActive(e.target.checked)}
-                    className="sr-only peer"
-                  />
-                  <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-600"></div>
-                </label>
-                <span className="text-xs font-semibold text-gray-700">
-                  {isActive ? "Active" : "Inactive"}
-                </span>
-              </div>
-            </div>
-
-            {/* Email Input */}
+            {/* Field 2: Email Input */}
             <div>
               <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
@@ -267,7 +321,7 @@ const Employee_create_update = () => {
               )}
             </div>
 
-            {/* Phone Input */}
+            {/* Field 3: Phone Input */}
             <div>
               <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
@@ -283,7 +337,7 @@ const Employee_create_update = () => {
               />
             </div>
 
-            {/* Assigned Role Select */}
+            {/* Field 4: Assigned Role Select */}
             <div>
               <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
@@ -306,7 +360,7 @@ const Employee_create_update = () => {
               </select>
             </div>
 
-            {/* POS PIN Code Input */}
+            {/* Field 5: POS Security PIN Code Input */}
             <div>
               <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
@@ -315,7 +369,7 @@ const Employee_create_update = () => {
               </label>
               <input
                 type="text"
-                maxLength={6}
+                maxLength={4}
                 value={pinCode}
                 onChange={(e) => setPinCode(e.target.value.replace(/\D/g, ""))}
                 className={inputClass()}
@@ -325,27 +379,45 @@ const Employee_create_update = () => {
                 Used for quick employee login on POS checkout terminal.
               </p>
             </div>
+
+            {/* Field 6: Active Status Switch */}
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                <span className="flex items-center gap-1.5">
+                  <FaToggleOn className="text-gray-400" /> Account Status
+                </span>
+              </label>
+              <div className="flex items-center gap-3 pt-2">
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isActive}
+                    onChange={(e) => setIsActive(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-600"></div>
+                </label>
+                <span className="text-xs font-semibold text-gray-700">
+                  {isActive ? "Active" : "Inactive"}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* BOTTOM FOOTER BAR */}
-        <div className="px-5 py-3 bg-gray-50/80 border-t border-gray-100 flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => navigate("/employees")}
-            className="px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-900 transition-colors cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
-          >
-            <FaCheck className="text-[10px]" />
-            {isEdit ? "Update Employee" : "Save Employee"}
-          </button>
-        </div>
+     
       </form>
+
+      {/* CONFIRM DELETE MODAL */}
+      <ConfirmDeleteModal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={handleDelete}
+        title="Delete Employee"
+        itemName={name}
+        message={`Are you sure you want to delete the employee "${name}"? This action cannot be undone.`}
+        isDeleting={isDeleting}
+      />
     </div>
   );
 };

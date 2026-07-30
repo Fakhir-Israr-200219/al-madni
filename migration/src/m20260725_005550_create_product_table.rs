@@ -91,7 +91,7 @@ enum Product {
 // Foreign Key Reference: Brand (Plural: brands)
 #[derive(DeriveIden)]
 enum Brand {
-    #[sea_orm(iden = "brands")]
+    #[sea_orm(iden = "brand")]
     Table,
     Id,
 }
@@ -99,7 +99,7 @@ enum Brand {
 // Foreign Key Reference: Company (Plural: companies)
 #[derive(DeriveIden)]
 enum Company {
-    #[sea_orm(iden = "companies")]
+    #[sea_orm(iden = "company")]
     Table,
     Id,
 }

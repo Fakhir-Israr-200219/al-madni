@@ -203,7 +203,7 @@ const Product_List: React.FC = () => {
         </div>
 
         <button
-          onClick={() => navigate("/product_create")}
+          onClick={() => navigate("/products/create")}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 shrink-0 cursor-pointer"
         >
           <FaPlus className="text-[10px]" /> Add Product

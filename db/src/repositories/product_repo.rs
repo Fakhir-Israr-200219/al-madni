@@ -46,11 +46,11 @@ impl ProductRepository {
     pub async fn get_all(&self) -> Result<Vec<ProductResponseDto>, DbErr> {
         Product::find()
             .column_as(
-                Expr::col((Alias::new("brands"), Alias::new("name"))),
+                Expr::col((Alias::new("brand"), Alias::new("name"))),
                 "brand_name",
             )
             .column_as(
-                Expr::col((Alias::new("companies"), Alias::new("name"))),
+                Expr::col((Alias::new("company"), Alias::new("name"))),
                 "company_name",
             )
             .column_as(
@@ -60,12 +60,12 @@ impl ProductRepository {
             .join_as(
                 JoinType::LeftJoin,
                 crate::entities::product::Relation::Brand.def(),
-                Alias::new("brands"),
+                Alias::new("brand"),
             )
             .join_as(
                 JoinType::LeftJoin,
                 crate::entities::product::Relation::Company.def(),
-                Alias::new("companies"),
+                Alias::new("company"),
             )
             .join_as(
                 JoinType::LeftJoin,

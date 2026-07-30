@@ -3,7 +3,6 @@ import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "../../app/store"; // Store path as per your setup
 import {
   fetchAllCustomers,
-  deleteCustomer,
   fetchCustomerById,
   clearCustomerStatus,
   CustomerResponseDto,
@@ -14,7 +13,6 @@ import {
   FaChevronLeft,
   FaChevronRight,
   FaChevronDown,
-  FaTrash,
   FaEdit,
   FaPlus,
   FaTimes,
@@ -24,7 +22,10 @@ import {
   FaEnvelope,
   FaMapMarkerAlt,
   FaUser,
+  FaToggleOn,
+  FaFilter,
 } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
 
 interface ColumnVisibility {
   id: boolean;
@@ -46,18 +47,33 @@ const DEFAULT_COLUMNS: ColumnVisibility = {
   actions: true,
 };
 
+interface FilterState {
+  name: string;
+  city: string;
+  employee_id: string;
+  is_active: string;
+}
+
 const CustomerList: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
+  const navigate = useNavigate();
 
   // Redux States
-  const { customers, loading, error, statusMsg } = useSelector(
+  const { customers, loading, error } = useSelector(
     (state: RootState) => state.customer
   );
 
-  // Local States
+  // Local States for Filters
+  const [filters, setFilters] = useState<FilterState>({
+    name: "",
+    city: "",
+    employee_id: "",
+    is_active: "",
+  });
+
+  // Local States for Table Controls
   const [perPage, setPerPage] = useState<number>(20);
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const [search, setSearch] = useState<string>("");
   const [searchId, setSearchId] = useState<string>("");
   const [showColumns, setShowColumns] = useState<boolean>(false);
 
@@ -84,28 +100,22 @@ const CustomerList: React.FC = () => {
     dispatch(fetchAllCustomers(undefined));
   }, [dispatch]);
 
-  // Handlers
-  const handleSearchChange = (val: string) => {
-    setSearch(val);
-    setCurrentPage(1);
-    dispatch(fetchAllCustomers({ search: val || null }));
-  };
-
-  const handleEdit = useCallback(
-    (id: number) => {
-      dispatch(fetchCustomerById(id));
-    },
-    [dispatch]
-  );
-
-  const handleDelete = useCallback(
-    (id: number) => {
-      if (window.confirm("Are you sure you want to delete this customer?")) {
-        dispatch(deleteCustomer(id));
+  // Extract unique employees for the Assigned Employee dropdown filter
+  const uniqueEmployees = useMemo(() => {
+    const map = new Map<string, string>();
+    customers.forEach((c: any) => {
+      if (c.employee_id && c.employee_name) {
+        map.set(String(c.employee_id), c.employee_name);
       }
-    },
-    [dispatch]
-  );
+    });
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+  }, [customers]);
+
+  // Handle individual filter changes
+  const handleFilterChange = (field: keyof FilterState, value: string) => {
+    setFilters((prev) => ({ ...prev, [field]: value }));
+    setCurrentPage(1);
+  };
 
   const handleSearchById = (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,26 +128,55 @@ const CustomerList: React.FC = () => {
   };
 
   const handleResetFilters = () => {
-    setSearch("");
+    setFilters({
+      name: "",
+      city: "",
+      employee_id: "",
+      is_active: "",
+    });
     setSearchId("");
     setCurrentPage(1);
     dispatch(fetchAllCustomers(undefined));
   };
 
-  // Filter Logic (Client-side secondary filter for instantaneous UI feedback)
+  // Client-side Filter Logic across the 4 specified fields
   const filteredCustomers = useMemo(() => {
-    const query = search.toLowerCase().trim();
-    if (!query) return customers;
+    return customers.filter((c: any) => {
+      // 1. Name Filter
+      if (
+        filters.name.trim() &&
+        !c.name?.toLowerCase().includes(filters.name.toLowerCase().trim())
+      ) {
+        return false;
+      }
 
-    return customers.filter(
-      (c: any) =>
-        c.name?.toLowerCase().includes(query) ||
-        (c.phone && c.phone.toLowerCase().includes(query)) ||
-        (c.email && c.email.toLowerCase().includes(query)) ||
-        (c.city && c.city.toLowerCase().includes(query)) ||
-        (c.area && c.area.toLowerCase().includes(query))
-    );
-  }, [customers, search]);
+      // 2. City Filter
+      if (
+        filters.city.trim() &&
+        !c.city?.toLowerCase().includes(filters.city.toLowerCase().trim())
+      ) {
+        return false;
+      }
+
+      // 3. Employee ID Filter
+      if (
+        filters.employee_id &&
+        String(c.employee_id) !== String(filters.employee_id)
+      ) {
+        return false;
+      }
+
+      // 4. Status (is_active) Filter
+      if (filters.is_active !== "") {
+        const isActiveBool = filters.is_active === "true";
+        if (Boolean(c.is_active) !== isActiveBool) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [customers, filters]);
 
   // Pagination Logic
   const totalPages = Math.ceil(filteredCustomers.length / perPage) || 1;
@@ -206,7 +245,7 @@ const CustomerList: React.FC = () => {
 
         <button
           onClick={() => {
-            dispatch(clearCustomerStatus());
+            navigate("/customers/create");
           }}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 shrink-0 cursor-pointer"
         >
@@ -214,18 +253,7 @@ const CustomerList: React.FC = () => {
         </button>
       </div>
 
-      {/* NOTIFICATIONS */}
-      {statusMsg && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs font-medium flex items-center justify-between">
-          <span>{statusMsg}</span>
-          <button
-            onClick={() => dispatch(clearCustomerStatus())}
-            className="text-emerald-500 hover:text-emerald-700 cursor-pointer"
-          >
-            <FaTimes className="text-[10px]" />
-          </button>
-        </div>
-      )}
+      {/* ERROR BANNER ONLY (Success modals/messages removed) */}
       {error && (
         <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-medium flex items-center justify-between">
           <span>{error}</span>
@@ -240,25 +268,26 @@ const CustomerList: React.FC = () => {
 
       {/* 2. FILTER CARD */}
       <div className="bg-white rounded-xl p-3 shadow-xs border border-gray-100 space-y-3 w-full">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 w-full">
-          {/* Field 1: Search Input */}
-          <div className="flex items-center gap-2 w-full">
-            <label className="text-[11px] font-semibold text-gray-600 whitespace-nowrap shrink-0">
-              Search:
+        {/* ROW 1: Main Customer Filters */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
+          {/* Field 1: Customer Name */}
+          <div className="flex flex-col gap-1 w-full">
+            <label className="text-[11px] font-semibold text-gray-600">
+              Customer Name:
             </label>
             <div className="relative w-full">
               <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
               <input
                 type="text"
-                placeholder="Name, phone, city..."
-                value={search}
-                onChange={(e) => handleSearchChange(e.target.value)}
+                placeholder="Search by name..."
+                value={filters.name}
+                onChange={(e) => handleFilterChange("name", e.target.value)}
                 className="w-full pl-8 pr-7 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 placeholder-gray-400 outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all"
               />
-              {search && (
+              {filters.name && (
                 <button
                   type="button"
-                  onClick={() => handleSearchChange("")}
+                  onClick={() => handleFilterChange("name", "")}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
                 >
                   <FaTimes className="text-[10px]" />
@@ -267,9 +296,79 @@ const CustomerList: React.FC = () => {
             </div>
           </div>
 
-          {/* Field 2: Direct ID Search */}
-          <form onSubmit={handleSearchById} className="flex items-center gap-2 w-full">
-            <label className="text-[11px] font-semibold text-gray-600 whitespace-nowrap shrink-0">
+          {/* Field 2: City */}
+          <div className="flex flex-col gap-1 w-full">
+            <label className="text-[11px] font-semibold text-gray-600">
+              City:
+            </label>
+            <div className="relative w-full">
+              <FaMapMarkerAlt className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+              <input
+                type="text"
+                placeholder="Filter by city..."
+                value={filters.city}
+                onChange={(e) => handleFilterChange("city", e.target.value)}
+                className="w-full pl-8 pr-7 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 placeholder-gray-400 outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all"
+              />
+              {filters.city && (
+                <button
+                  type="button"
+                  onClick={() => handleFilterChange("city", "")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                >
+                  <FaTimes className="text-[10px]" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Field 3: Assigned Employee */}
+          <div className="flex flex-col gap-1 w-full">
+            <label className="text-[11px] font-semibold text-gray-600">
+              Assigned Employee:
+            </label>
+            <div className="relative w-full">
+              <FaUser className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs pointer-events-none" />
+              <select
+                value={filters.employee_id}
+                onChange={(e) => handleFilterChange("employee_id", e.target.value)}
+                className="w-full pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all cursor-pointer"
+              >
+                <option value="">All Employees</option>
+                {uniqueEmployees.map((emp) => (
+                  <option key={emp.id} value={emp.id}>
+                    {emp.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* ROW 2: Status & Direct ID Search */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full pt-1 border-t border-gray-100">
+          {/* Field 4: Status */}
+          <div className="flex flex-col gap-1 w-full">
+            <label className="text-[11px] font-semibold text-gray-600">
+              Status Filter:
+            </label>
+            <div className="relative w-full">
+              <FaToggleOn className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs pointer-events-none" />
+              <select
+                value={filters.is_active}
+                onChange={(e) => handleFilterChange("is_active", e.target.value)}
+                className="w-full pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all cursor-pointer"
+              >
+                <option value="">All Statuses</option>
+                <option value="true">Active Only</option>
+                <option value="false">Inactive Only</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Field 5: Customer ID */}
+          <form onSubmit={handleSearchById} className="flex flex-col gap-1 w-full">
+            <label className="text-[11px] font-semibold text-gray-600">
               Customer ID:
             </label>
             <div className="relative w-full">
@@ -283,31 +382,27 @@ const CustomerList: React.FC = () => {
               />
             </div>
           </form>
+
+          <div className="hidden md:block"></div>
         </div>
 
-        {/* BOTTOM ACTIONS TOOLBAR */}
-        <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
-          <span className="text-[11px] text-gray-400 font-medium hidden sm:inline">
-            Quick filter actions
-          </span>
+        {/* ROW 3: Action Buttons */}
+        <div className="pt-2 border-t border-gray-100 flex items-center justify-end gap-2 w-full">
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            className="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 bg-gray-50 hover:bg-gray-100 active:bg-gray-200 transition-all text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            <FaTimes className="text-[10px]" /> Reset Filters
+          </button>
 
-          <div className="flex items-center gap-2 ml-auto">
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 bg-gray-50 hover:bg-gray-100 active:bg-gray-200 transition-all text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
-            >
-              <FaTimes className="text-[10px]" /> Reset All
-            </button>
-
-            <button
-              type="button"
-              onClick={handleSearchById}
-              className="px-4 py-1.5 bg-gray-900 text-white rounded-lg text-xs font-semibold hover:bg-gray-800 active:scale-95 transition-all shrink-0 shadow-xs cursor-pointer"
-            >
-              Find by ID
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleSearchById}
+            className="px-4 py-1.5 bg-gray-900 text-white rounded-lg text-xs font-semibold hover:bg-gray-800 active:scale-95 transition-all shrink-0 shadow-xs cursor-pointer"
+          >
+            Find by ID
+          </button>
         </div>
       </div>
 
@@ -458,34 +553,25 @@ const CustomerList: React.FC = () => {
                   {visibleColumns.status && (
                     <td className="px-4 py-2.5">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                          customer.is_active
-                            ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
-                            : "bg-gray-100 text-gray-500 border border-gray-200"
-                        }`}
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${customer.is_active
+                          ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
+                          : "bg-gray-100 text-gray-500 border border-gray-200"
+                          }`}
                       >
                         {customer.is_active ? "Active" : "Inactive"}
                       </span>
                     </td>
                   )}
 
-                  {/* ACTIONS */}
+                  {/* ACTIONS: Updated with custom button design, Delete removed */}
                   {visibleColumns.actions && (
                     <td className="px-4 py-2.5 text-right">
-                      <div className="flex items-center justify-end gap-1">
+                      <div className="flex items-center justify-end">
                         <button
-                          onClick={() => handleEdit(customer.id)}
-                          className="p-1.5 rounded text-gray-500 hover:text-orange-600 hover:bg-orange-50 transition-all cursor-pointer"
-                          title="Edit Customer"
+                          onClick={() => navigate(`/customers/edit/${customer.id}`)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-orange-600 bg-orange-50 hover:bg-orange-100 text-[11px] font-semibold transition-all cursor-pointer"
                         >
-                          <FaEdit className="text-xs" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(customer.id)}
-                          className="p-1.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50 transition-all cursor-pointer"
-                          title="Delete Customer"
-                        >
-                          <FaTrash className="text-xs" />
+                          <FaEdit className="text-xs" /> Update
                         </button>
                       </div>
                     </td>

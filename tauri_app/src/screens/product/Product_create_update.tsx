@@ -7,8 +7,13 @@ import {
   updateProduct,
   fetchAllProducts,
   clearProductStatus,
+  deleteProduct,
 } from "../../app/Slices/productSlice";
-import { fetchCompanies } from "../../app/Slices/companySlice"; // Optional: Dropdown list load karne ke liye
+import { fetchCompanies } from "../../app/Slices/companySlice";
+import { fetchBrands } from "../../app/Slices/brandSlice";
+import { fetchAllCategories } from "../../app/Slices/categorySlice";
+import { showToast } from "../../app/Slices/toastSlice";
+import ConfirmDeleteModal from "../../components/ConfirmDeleteModal";
 import {
   FaArrowLeft,
   FaCheck,
@@ -20,6 +25,7 @@ import {
   FaTag,
   FaBuilding,
   FaImage,
+  FaTrash,
 } from "react-icons/fa";
 
 const Product_create_update: React.FC = () => {
@@ -32,6 +38,8 @@ const Product_create_update: React.FC = () => {
     (state: RootState) => state.product
   );
   const { companies } = useSelector((state: RootState) => state.company);
+  const { brands } = useSelector((state: RootState) => state.brand);
+  const { categories } = useSelector((state: RootState) => state.category);
 
   // Form Inputs State
   const [name, setName] = useState<string>("");
@@ -53,9 +61,15 @@ const Product_create_update: React.FC = () => {
 
   const [touched, setTouched] = useState<boolean>(false);
 
+  // Delete Confirmation Modal State
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
   // Pre-fill form on Edit Mode
   useEffect(() => {
     dispatch(fetchCompanies());
+    dispatch(fetchBrands(undefined));
+    dispatch(fetchAllCategories());
 
     if (isEdit && id) {
       const existingProduct = products.find((p) => p.id === Number(id));
@@ -84,13 +98,12 @@ const Product_create_update: React.FC = () => {
   const priceErr = touched && (costPrice === "" || sellingPrice === "");
 
   const inputClass = (err?: boolean) =>
-    `w-full px-3.5 py-2 text-xs text-gray-800 bg-gray-50/50 rounded-lg border transition-all duration-200 focus:bg-white outline-none ${
-      err
-        ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
-        : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+    `w-full px-3.5 py-2 text-xs text-gray-800 bg-gray-50/50 rounded-lg border transition-all duration-200 focus:bg-white outline-none ${err
+      ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
+      : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
 
-  const handleSave = (e?: FormEvent) => {
+  const handleSave = async (e?: FormEvent) => {
     if (e) e.preventDefault();
     setTouched(true);
 
@@ -113,15 +126,60 @@ const Product_create_update: React.FC = () => {
       category_id: categoryId,
     };
 
-    if (isEdit && id) {
-      dispatch(updateProduct({ id: Number(id), ...payload }));
-    } else {
-      dispatch(createProduct(payload));
+    try {
+      if (isEdit && id) {
+        await dispatch(updateProduct({ id: Number(id), ...payload })).unwrap();
+        dispatch(
+          showToast({
+            type: "success",
+            message: "Product updated successfully!",
+          })
+        );
+      } else {
+        await dispatch(createProduct(payload)).unwrap();
+        dispatch(
+          showToast({
+            type: "success",
+            message: "Product created successfully!",
+          })
+        );
+      }
+      navigate("/products");
+    } catch (error: any) {
+      console.error("Failed to save product:", error);
+      dispatch(
+        showToast({
+          type: "error",
+          message: error?.message || "Failed to save product. Please try again.",
+        })
+      );
     }
+  };
 
-    setTimeout(() => {
-      navigate("/product_list");
-    }, 1200);
+  const handleDelete = async () => {
+    if (!id) return;
+    setIsDeleting(true);
+    try {
+      await dispatch(deleteProduct(Number(id))).unwrap();
+      dispatch(
+        showToast({
+          type: "success",
+          message: "Product deleted successfully!",
+        })
+      );
+      navigate("/products");
+    } catch (error: any) {
+      console.error("Failed to delete product:", error);
+      dispatch(
+        showToast({
+          type: "error",
+          message: error?.message || "Failed to delete product.",
+        })
+      );
+    } finally {
+      setIsDeleting(false);
+      setShowDeleteModal(false);
+    }
   };
 
   const handleReset = () => {
@@ -150,7 +208,7 @@ const Product_create_update: React.FC = () => {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => navigate("/product_list")}
+            onClick={() => navigate("/products")}
             className="p-1.5 rounded-lg border border-gray-200 text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all cursor-pointer"
             title="Back to Products"
           >
@@ -170,6 +228,17 @@ const Product_create_update: React.FC = () => {
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2 shrink-0">
+          {/* Delete Button (Only in Edit Mode) */}
+          {isEdit && (
+            <button
+              type="button"
+              onClick={() => setShowDeleteModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
+            >
+              <FaTrash className="text-[10px]" /> Delete Product
+            </button>
+          )}
+
           <button
             type="button"
             onClick={handleReset}
@@ -179,7 +248,7 @@ const Product_create_update: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={handleSave}
+            onClick={() => handleSave()}
             disabled={loading}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer disabled:opacity-50"
           >
@@ -188,19 +257,6 @@ const Product_create_update: React.FC = () => {
           </button>
         </div>
       </div>
-
-      {/* STATUS NOTIFICATIONS */}
-      {(statusMsg || error) && (
-        <div
-          className={`px-4 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-between ${
-            error
-              ? "bg-red-50 border-red-200 text-red-800"
-              : "bg-emerald-50 border-emerald-200 text-emerald-800"
-          }`}
-        >
-          <span>{error || statusMsg}</span>
-        </div>
-      )}
 
       {/* MAIN FORM CARD */}
       <form
@@ -419,26 +475,6 @@ const Product_create_update: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Category Dropdown */}
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                  <span className="flex items-center gap-1.5">
-                    <FaLayerGroup className="text-gray-400" /> Category
-                  </span>
-                </label>
-                <select
-                  value={categoryId ?? ""}
-                  onChange={(e) =>
-                    setCategoryId(e.target.value ? Number(e.target.value) : null)
-                  }
-                  className={inputClass()}
-                >
-                  <option value="">Select Category...</option>
-                  <option value={1}>Electronics</option>
-                  <option value={2}>Accessories</option>
-                </select>
-              </div>
-
               {/* Brand Dropdown */}
               <div>
                 <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
@@ -454,8 +490,34 @@ const Product_create_update: React.FC = () => {
                   className={inputClass()}
                 >
                   <option value="">Select Brand...</option>
-                  <option value={1}>Logitech</option>
-                  <option value={2}>Dell</option>
+                  {brands.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Category Dropdown */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                  <span className="flex items-center gap-1.5">
+                    <FaLayerGroup className="text-gray-400" /> Category
+                  </span>
+                </label>
+                <select
+                  value={categoryId ?? ""}
+                  onChange={(e) =>
+                    setCategoryId(e.target.value ? Number(e.target.value) : null)
+                  }
+                  className={inputClass()}
+                >
+                  <option value="">Select Category...</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -484,40 +546,34 @@ const Product_create_update: React.FC = () => {
             </div>
 
             {/* Active Toggle */}
-            <div className="pt-2 flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="is_active"
-                checked={isActive}
-                onChange={(e) => setIsActive(e.target.checked)}
-                className="w-4 h-4 accent-orange-600 rounded cursor-pointer"
-              />
-              <label htmlFor="is_active" className="text-xs font-medium text-gray-700 cursor-pointer">
-                Product is active and available for sales
+            <div className="flex items-center gap-3 pt-1">
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isActive}
+                  onChange={(e) => setIsActive(e.target.checked)}
+                  className="sr-only peer"
+                />
+                <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-600"></div>
               </label>
+              <span className="text-xs font-semibold text-gray-700">
+                Product is active and available for sales
+              </span>
             </div>
           </div>
         </div>
-
-        {/* BOTTOM FOOTER BAR */}
-        <div className="px-5 py-3 bg-gray-50/80 border-t border-gray-100 flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => navigate("/product_list")}
-            className="px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-900 transition-colors cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer disabled:opacity-50"
-          >
-            <FaCheck className="text-[10px]" />
-            {isEdit ? "Update Product" : "Save Product"}
-          </button>
-        </div>
       </form>
+
+      {/* DELETE CONFIRMATION MODAL */}
+      <ConfirmDeleteModal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={handleDelete}
+        title="Delete Product"
+        itemName={name}
+        message={`Are you sure you want to delete the product "${name}"? This action cannot be undone and may affect inventory records.`}
+        isDeleting={isDeleting}
+      />
     </div>
   );
 };

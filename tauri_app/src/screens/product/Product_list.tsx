@@ -4,17 +4,20 @@ import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "../../app/store";
 import {
   fetchAllProducts,
-  deleteProduct,
   fetchProductById,
   clearSelectedProduct,
+  ProductFilterDto,
 } from "../../app/Slices/productSlice";
+import { fetchCompanies } from "../../app/Slices/companySlice";
+import { fetchBrands } from "../../app/Slices/brandSlice";
+import { fetchAllCategories } from "../../app/Slices/categorySlice";
+import MultiSelect from "../../components/MultiSelect";
 import {
   FaSearch,
   FaColumns,
   FaChevronLeft,
   FaChevronRight,
   FaChevronDown,
-  FaTrash,
   FaEdit,
   FaPlus,
   FaTimes,
@@ -24,6 +27,7 @@ import {
   FaTag,
   FaBuilding,
   FaLayerGroup,
+  FaToggleOn,
 } from "react-icons/fa";
 
 interface ColumnVisibility {
@@ -58,6 +62,9 @@ const Product_List: React.FC = () => {
   const { products, selectedProduct, loading } = useSelector(
     (state: RootState) => state.product
   );
+  const { companies } = useSelector((state: RootState) => state.company);
+  const { brands } = useSelector((state: RootState) => state.brand);
+  const { categories } = useSelector((state: RootState) => state.category);
 
   // Local States
   const [perPage, setPerPage] = useState<number>(20);
@@ -65,8 +72,15 @@ const Product_List: React.FC = () => {
   const [search, setSearch] = useState<string>("");
   const [searchId, setSearchId] = useState<string>("");
   const [showColumns, setShowColumns] = useState<boolean>(false);
+  const [showMoreFilters, setShowMoreFilters] = useState<boolean>(false);
 
-  // Column Visibility State with localStorage Persistence
+  // Filter States
+  const [filterCompanyIds, setFilterCompanyIds] = useState<number[]>([]);
+  const [filterBrandIds, setFilterBrandIds] = useState<number[]>([]);
+  const [filterCategoryIds, setFilterCategoryIds] = useState<number[]>([]);
+  const [filterIsActive, setFilterIsActive] = useState<boolean | null>(null);
+
+  // Column Visibility
   const [visibleColumns, setVisibleColumns] = useState<ColumnVisibility>(() => {
     const saved = localStorage.getItem("product_list_columns");
     if (saved) {
@@ -83,8 +97,34 @@ const Product_List: React.FC = () => {
     localStorage.setItem("product_list_columns", JSON.stringify(visibleColumns));
   }, [visibleColumns]);
 
+  // Fetch reference data (companies, brands, categories) once on mount
   useEffect(() => {
-    dispatch(fetchAllProducts());
+    dispatch(fetchCompanies());
+    dispatch(fetchBrands(undefined));
+    dispatch(fetchAllCategories());
+  }, [dispatch]);
+
+  /* ---------- Auto-Apply Backend Filters (no Apply button, no delay) ---------- */
+  useEffect(() => {
+    const filter: ProductFilterDto = {};
+    if (filterIsActive !== null) filter.is_active = filterIsActive;
+    if (filterCompanyIds.length > 0) filter.company_ids = filterCompanyIds;
+    if (filterBrandIds.length > 0) filter.brand_ids = filterBrandIds;
+    if (filterCategoryIds.length > 0) filter.category_ids = filterCategoryIds;
+
+    const hasFilters = Object.keys(filter).length > 0;
+    dispatch(fetchAllProducts(hasFilters ? filter : undefined));
+  }, [dispatch, filterIsActive, filterCompanyIds, filterBrandIds, filterCategoryIds]);
+
+  const resetFilters = useCallback(() => {
+    setSearch("");
+    setSearchId("");
+    setFilterCompanyIds([]);
+    setFilterBrandIds([]);
+    setFilterCategoryIds([]);
+    setFilterIsActive(null);
+    setCurrentPage(1);
+    dispatch(clearSelectedProduct());
   }, [dispatch]);
 
   const handleSearchChange = (val: string) => {
@@ -92,15 +132,7 @@ const Product_List: React.FC = () => {
     setCurrentPage(1);
   };
 
-  const handleDelete = useCallback(
-    (id: number) => {
-      if (window.confirm("Are you sure you want to delete this product?")) {
-        dispatch(deleteProduct(id));
-      }
-    },
-    [dispatch]
-  );
-
+  // Find a single product by its ID
   const handleSearchById = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchId.trim()) return;
@@ -108,7 +140,7 @@ const Product_List: React.FC = () => {
     setCurrentPage(1);
   };
 
-  // Filtered Data Logic
+  /* ---------- Filtered Data (Client-side text search) ---------- */
   const filteredProducts = useMemo(() => {
     if (selectedProduct) return [selectedProduct];
 
@@ -126,7 +158,7 @@ const Product_List: React.FC = () => {
     );
   }, [products, selectedProduct, search]);
 
-  // Pagination Logic
+  // Pagination
   const totalPages = Math.ceil(filteredProducts.length / perPage) || 1;
   const paginatedProducts = useMemo(() => {
     const start = (currentPage - 1) * perPage;
@@ -136,6 +168,13 @@ const Product_List: React.FC = () => {
   const toggleColumn = (key: keyof ColumnVisibility) => {
     setVisibleColumns((prev) => ({ ...prev, [key]: !prev[key] }));
   };
+
+  // Active filter chips
+  const activeFilterCount =
+    filterCompanyIds.length +
+    filterBrandIds.length +
+    filterCategoryIds.length +
+    (filterIsActive !== null ? 1 : 0);
 
   // CSV Exporter
   const handleExportCSV = useCallback(() => {
@@ -210,12 +249,13 @@ const Product_List: React.FC = () => {
         </button>
       </div>
 
-      {/* 2. FILTER CARD */}
+      {/* 2. FILTER CARD — Customer List Design Pattern */}
       <div className="bg-white rounded-xl p-3 shadow-xs border border-gray-100 space-y-3 w-full">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 w-full">
-          {/* Search Input */}
-          <div className="flex items-center gap-2 w-full">
-            <label className="text-[11px] font-semibold text-gray-600 whitespace-nowrap shrink-0">
+        {/* ROW 1: Search, Status, Product ID — always visible, exactly 3 fields */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
+          {/* Field 1: Search */}
+          <div className="flex flex-col gap-1 w-full">
+            <label className="text-[11px] font-semibold text-gray-600">
               Search:
             </label>
             <div className="relative w-full">
@@ -239,9 +279,31 @@ const Product_List: React.FC = () => {
             </div>
           </div>
 
-          {/* Search by ID */}
-          <form onSubmit={handleSearchById} className="flex items-center gap-2 w-full">
-            <label className="text-[11px] font-semibold text-gray-600 whitespace-nowrap shrink-0">
+          {/* Field 2: Status Dropdown */}
+          <div className="flex flex-col gap-1 w-full">
+            <label className="text-[11px] font-semibold text-gray-600">
+              Status:
+            </label>
+            <div className="relative w-full">
+              <FaToggleOn className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs pointer-events-none" />
+              <select
+                value={filterIsActive === null ? "" : String(filterIsActive)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFilterIsActive(val === "" ? null : val === "true");
+                }}
+                className="w-full pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all cursor-pointer"
+              >
+                <option value="">All Statuses</option>
+                <option value="true">Active Only</option>
+                <option value="false">Inactive Only</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Field 3: Product ID (paired with the Find by ID button in the action row) */}
+          <form onSubmit={handleSearchById} className="flex flex-col gap-1 w-full">
+            <label className="text-[11px] font-semibold text-gray-600">
               Product ID:
             </label>
             <div className="relative w-full">
@@ -257,47 +319,231 @@ const Product_List: React.FC = () => {
           </form>
         </div>
 
-        {/* BOTTOM ACTIONS TOOLBAR */}
-        <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
-          <span className="text-[11px] text-gray-400 font-medium hidden sm:inline">
-            Quick filter actions
-          </span>
+        {/* More Filters Toggle Button */}
+        <div className="pt-1 flex justify-center border-t border-gray-100">
+          <button
+            type="button"
+            onClick={() => setShowMoreFilters(!showMoreFilters)}
+            className="flex items-center gap-1.5 text-[11px] font-semibold text-gray-500 hover:text-orange-600 transition-all cursor-pointer py-1"
+          >
+            {showMoreFilters ? "Less Filters" : "More Filters"}
+            <FaChevronDown
+              className={`text-[10px] transition-transform ${
+                showMoreFilters ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+        </div>
 
-          <div className="flex items-center gap-2 ml-auto">
+        {/* ROW 2 & 3 — revealed together by "More Filters" (auto-applies, no Apply button) */}
+        {showMoreFilters && (
+          <div className="space-y-3 w-full pt-1 border-t border-gray-100">
+            {/* ROW 2: Single-select — quick pick one Company / Brand / Category */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
+              <div className="flex flex-col gap-1 w-full">
+                <label className="text-[11px] font-semibold text-gray-600 flex items-center gap-1.5">
+                  <FaBuilding className="text-gray-400 text-[10px]" /> Company:
+                </label>
+                <select
+                  value={filterCompanyIds.length === 1 ? filterCompanyIds[0] : ""}
+                  onChange={(e) =>
+                    setFilterCompanyIds(e.target.value ? [Number(e.target.value)] : [])
+                  }
+                  className="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all cursor-pointer"
+                >
+                  <option value="">
+                    {filterCompanyIds.length > 1 ? "Multiple selected" : "All Companies"}
+                  </option>
+                  {companies.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1 w-full">
+                <label className="text-[11px] font-semibold text-gray-600 flex items-center gap-1.5">
+                  <FaTag className="text-gray-400 text-[10px]" /> Brand:
+                </label>
+                <select
+                  value={filterBrandIds.length === 1 ? filterBrandIds[0] : ""}
+                  onChange={(e) =>
+                    setFilterBrandIds(e.target.value ? [Number(e.target.value)] : [])
+                  }
+                  className="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all cursor-pointer"
+                >
+                  <option value="">
+                    {filterBrandIds.length > 1 ? "Multiple selected" : "All Brands"}
+                  </option>
+                  {brands.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1 w-full">
+                <label className="text-[11px] font-semibold text-gray-600 flex items-center gap-1.5">
+                  <FaLayerGroup className="text-gray-400 text-[10px]" /> Category:
+                </label>
+                <select
+                  value={filterCategoryIds.length === 1 ? filterCategoryIds[0] : ""}
+                  onChange={(e) =>
+                    setFilterCategoryIds(e.target.value ? [Number(e.target.value)] : [])
+                  }
+                  className="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all cursor-pointer"
+                >
+                  <option value="">
+                    {filterCategoryIds.length > 1 ? "Multiple selected" : "All Categories"}
+                  </option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* ROW 3: Multi-select — pick several Companies / Brands / Categories at once */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
+              <MultiSelect
+                label="Company"
+                icon={<FaBuilding className="text-xs" />}
+                options={companies.map((c) => ({ id: c.id, name: c.name }))}
+                selected={filterCompanyIds}
+                onChange={setFilterCompanyIds}
+                placeholder="All Companies"
+              />
+              <MultiSelect
+                label="Brand"
+                icon={<FaTag className="text-xs" />}
+                options={brands.map((b) => ({ id: b.id, name: b.name }))}
+                selected={filterBrandIds}
+                onChange={setFilterBrandIds}
+                placeholder="All Brands"
+              />
+              <MultiSelect
+                label="Category"
+                icon={<FaLayerGroup className="text-xs" />}
+                options={categories.map((c) => ({ id: c.id, name: c.name }))}
+                selected={filterCategoryIds}
+                onChange={setFilterCategoryIds}
+                placeholder="All Categories"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Active Filter Chips */}
+        {activeFilterCount > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-gray-100">
+            <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
+              Active:
+            </span>
+            {filterIsActive !== null && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-orange-50 text-orange-700 border border-orange-200 text-[10px] font-medium">
+                Status: {filterIsActive ? "Active" : "Inactive"}
+                <button
+                  onClick={() => setFilterIsActive(null)}
+                  className="hover:text-orange-900 cursor-pointer"
+                >
+                  <FaTimes className="text-[8px]" />
+                </button>
+              </span>
+            )}
+            {filterCompanyIds.map((id) => {
+              const comp = companies.find((c) => c.id === id);
+              return (
+                <span
+                  key={`comp-${id}`}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-medium"
+                >
+                  Co: {comp?.name || id}
+                  <button
+                    onClick={() =>
+                      setFilterCompanyIds((prev) => prev.filter((x) => x !== id))
+                    }
+                    className="hover:text-blue-900 cursor-pointer"
+                  >
+                    <FaTimes className="text-[8px]" />
+                  </button>
+                </span>
+              );
+            })}
+            {filterBrandIds.map((id) => {
+              const brand = brands.find((b) => b.id === id);
+              return (
+                <span
+                  key={`brand-${id}`}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-medium"
+                >
+                  Brand: {brand?.name || id}
+                  <button
+                    onClick={() =>
+                      setFilterBrandIds((prev) => prev.filter((x) => x !== id))
+                    }
+                    className="hover:text-purple-900 cursor-pointer"
+                  >
+                    <FaTimes className="text-[8px]" />
+                  </button>
+                </span>
+              );
+            })}
+            {filterCategoryIds.map((id) => {
+              const cat = categories.find((c) => c.id === id);
+              return (
+                <span
+                  key={`cat-${id}`}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-medium"
+                >
+                  Cat: {cat?.name || id}
+                  <button
+                    onClick={() =>
+                      setFilterCategoryIds((prev) => prev.filter((x) => x !== id))
+                    }
+                    className="hover:text-emerald-900 cursor-pointer"
+                  >
+                    <FaTimes className="text-[8px]" />
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Action Buttons Row — no Apply Filters button, filters auto-apply on change */}
+        <div className="pt-2 border-t border-gray-100 flex items-center justify-end gap-2 w-full">
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 bg-gray-50 hover:bg-gray-100 active:bg-gray-200 transition-all text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            <FaTimes className="text-[10px]" /> Reset All
+          </button>
+
+          {selectedProduct && (
             <button
               type="button"
               onClick={() => {
-                setSearch("");
+                dispatch(clearSelectedProduct());
                 setSearchId("");
-                setCurrentPage(1);
-                if (selectedProduct) dispatch(clearSelectedProduct());
               }}
-              className="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 bg-gray-50 hover:bg-gray-100 active:bg-gray-200 transition-all text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 transition-all text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
             >
-              <FaTimes className="text-[10px]" /> Reset All
+              <FaTimes className="text-[10px]" /> Clear Selection
             </button>
+          )}
 
-            {selectedProduct && (
-              <button
-                type="button"
-                onClick={() => {
-                  dispatch(clearSelectedProduct());
-                  setSearchId("");
-                }}
-                className="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 transition-all text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
-              >
-                <FaTimes className="text-[10px]" /> Clear Single Result
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={handleSearchById}
-              className="px-4 py-1.5 bg-gray-900 text-white rounded-lg text-xs font-semibold hover:bg-gray-800 active:scale-95 transition-all shrink-0 shadow-xs cursor-pointer"
-            >
-              Find by ID
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleSearchById}
+            className="px-4 py-1.5 bg-gray-900 text-white rounded-lg text-xs font-semibold hover:bg-gray-800 active:scale-95 transition-all shrink-0 shadow-xs cursor-pointer"
+          >
+            Find by ID
+          </button>
         </div>
       </div>
 
@@ -340,10 +586,10 @@ const Product_List: React.FC = () => {
               {showColumns && (
                 <>
                   <div
-                    className="fixed inset-0 z-10"
+                    className="fixed inset-0 z-10 "
                     onClick={() => setShowColumns(false)}
                   />
-                  <div className="absolute right-0 top-8 z-20 bg-white rounded-xl shadow-lg border border-gray-100 p-2 w-48 space-y-1">
+                  <div className=" max-h-64 overflow-y-auto absolute right-0 top-8 z-20 bg-white rounded-xl shadow-lg border border-gray-100 p-2 w-48 space-y-1">
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-2 py-0.5">
                       Toggle Columns
                     </p>
@@ -467,22 +713,13 @@ const Product_List: React.FC = () => {
                       )}
                       {visibleColumns.actions && (
                         <td className="py-3 px-4 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              onClick={() => navigate(`/product_update/${p.id}`)}
-                              className="p-1.5 rounded-lg border border-gray-200 text-gray-600 hover:text-orange-600 hover:bg-orange-50 hover:border-orange-200 transition-all cursor-pointer"
-                              title="Edit Product"
-                            >
-                              <FaEdit className="text-xs" />
-                            </button>
-                            <button
-                              onClick={() => handleDelete(p.id)}
-                              className="p-1.5 rounded-lg border border-gray-200 text-gray-600 hover:text-red-600 hover:bg-red-50 hover:border-red-200 transition-all cursor-pointer"
-                              title="Delete Product"
-                            >
-                              <FaTrash className="text-xs" />
-                            </button>
-                          </div>
+                          <button
+                            onClick={() => navigate(`/products/edit/${p.id}`)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:text-orange-600 hover:bg-orange-50 hover:border-orange-200 transition-all cursor-pointer text-[11px] font-medium"
+                            title="Update Product"
+                          >
+                            <FaEdit className="text-[10px]" /> Update
+                          </button>
                         </td>
                       )}
                     </tr>

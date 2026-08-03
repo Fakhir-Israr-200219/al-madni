@@ -12,8 +12,10 @@
   "dependencies": {
     "@reduxjs/toolkit": "^2.11.2",
     "@tauri-apps/api": "^2.0.0",
+    "@tauri-apps/plugin-dialog": "^2.7.2",
+    "@tauri-apps/plugin-fs": "^2.5.1",
     "@tauri-apps/plugin-opener": "^2.0.0",
-    "html2canvas": "^1.4.1",
+    "html2canvas-pro": "^2.3.3",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.563.0",
     "rc-tree": "^5.13.1",

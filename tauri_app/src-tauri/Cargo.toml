@@ -26,3 +26,5 @@ db = { path = "../../db" }
 service = { path = "../../service" }
 migration = { path = "../../migration" }
 sea-orm = { version = "1.1.20" }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"

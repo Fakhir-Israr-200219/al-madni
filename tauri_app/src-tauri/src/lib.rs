@@ -1,13 +1,13 @@
 use migration::{Migrator, MigratorTrait};
 use std::sync::Arc;
 use tauri::Manager;
-
 use db::{establish_connection, RepoContainer};
 use service::{
     BrandService, CategoryService, CompanyService, CustomerService, EmployeeService,
     InvoiceService, ProductService, RoleService,
 };
-
+use tauri_plugin_dialog;
+use tauri_plugin_fs;
 pub mod commands;
 use commands::*;
 
@@ -26,6 +26,8 @@ pub struct AppState {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
         .setup(|app| {
             let handle = app.handle().clone();
 

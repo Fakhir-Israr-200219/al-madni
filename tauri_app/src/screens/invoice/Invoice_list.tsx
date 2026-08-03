@@ -1,16 +1,25 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "../../app/store";
 import {
     fetchAllInvoices,
     fetchInvoiceById,
+    fetchInvoiceWithItems,
     clearSelectedInvoice,
     InvoiceFilterDto,
+    InvoiceWithItemsResponseDto,
 } from "../../app/Slices/invoiceSlice";
 import { fetchAllCustomers } from "../../app/Slices/customerSlice";
 import { fetchAllEmployees } from "../../app/Slices/employeeSlice";
+import { fetchAllProducts } from "../../app/Slices/productSlice";
+import { showToast } from "../../app/Slices/toastSlice";
 import MultiSelect from "../../components/MultiSelect";
+import InvoicePrintable, { PaperSize } from "./InvoicePrintable";
+import html2canvas from "html2canvas-pro";
+import jsPDF from "jspdf";
+import { save } from "@tauri-apps/plugin-dialog";
+import { writeFile } from "@tauri-apps/plugin-fs";
 import {
     FaSearch,
     FaColumns,
@@ -28,6 +37,7 @@ import {
     FaMoneyBillWave,
     FaToggleOn,
     FaPrint,
+    FaSpinner,
 } from "react-icons/fa";
 
 interface ColumnVisibility {
@@ -67,6 +77,20 @@ const toNum = (val: unknown): number => {
     return Number.isFinite(n) ? n : 0;
 };
 
+// There is no way for a browser (or Tauri) to inspect what paper is physically
+// loaded in a printer's tray. All we can do is pick the size the invoice NEEDS
+// and tell the user to load that before they print the saved PDF.
+const A5_ITEM_LIMIT = 8;
+
+const sanitizeForFilename = (val: string) =>
+    val.trim().replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "Invoice";
+
+const buildInvoiceFileName = (invoice: InvoiceWithItemsResponseDto) => {
+    const namePart = sanitizeForFilename(invoice.customer_name || "Walkin");
+    const datePart = new Date(invoice.created_at).toISOString().slice(0, 10); // YYYY-MM-DD
+    return `${namePart}-${datePart}.pdf`;
+};
+
 const Invoice_List: React.FC = () => {
     const navigate = useNavigate();
     const dispatch = useDispatch<AppDispatch>();
@@ -77,6 +101,7 @@ const Invoice_List: React.FC = () => {
     );
     const { customers } = useSelector((state: RootState) => state.customer);
     const { employees } = useSelector((state: RootState) => state.employee);
+    const { products } = useSelector((state: RootState) => state.product);
 
     // Local States
     const [perPage, setPerPage] = useState<number>(20);
@@ -117,6 +142,109 @@ const Invoice_List: React.FC = () => {
         dispatch(fetchAllCustomers());
         dispatch(fetchAllEmployees());
     }, [dispatch]);
+
+    /* ---------- Direct "Print" (save PDF to a location the user picks) ---------- */
+    const [printingId, setPrintingId] = useState<number | null>(null);
+    const [printJob, setPrintJob] = useState<{ invoice: InvoiceWithItemsResponseDto; paperSize: PaperSize } | null>(
+        null
+    );
+    const printCaptureRef = useRef<HTMLDivElement>(null);
+
+    const handlePrintClick = useCallback(
+        async (invoiceId: number) => {
+            if (printingId) return; // ignore double-clicks while a job is in progress
+            setPrintingId(invoiceId);
+            try {
+                const full = await dispatch(fetchInvoiceWithItems(invoiceId)).unwrap();
+                if (products.length === 0) {
+                    await dispatch(fetchAllProducts()).unwrap();
+                }
+                const paperSize: PaperSize = full.items.length > A5_ITEM_LIMIT ? "a4" : "a5";
+                setPrintJob({ invoice: full, paperSize });
+            } catch (err: any) {
+                dispatch(
+                    showToast({ type: "error", message: err?.message || "Could not load invoice for printing." })
+                );
+                setPrintingId(null);
+            }
+        },
+        [dispatch, printingId, products.length]
+    );
+
+    // Once printJob is set, InvoicePrintable renders off-screen — wait a couple of
+    // frames for layout/paint, then capture it into a PDF and open the save dialog.
+    useEffect(() => {
+        if (!printJob) return;
+        let cancelled = false;
+
+        (async () => {
+            await new Promise<void>((resolve) =>
+                requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+            );
+            if (cancelled || !printCaptureRef.current) return;
+
+            try {
+                const canvas = await html2canvas(printCaptureRef.current, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: "#ffffff",
+                    width: printCaptureRef.current.scrollWidth,
+                    height: printCaptureRef.current.scrollHeight,
+                });
+
+                const imgData = canvas.toDataURL("image/png");
+                const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: printJob.paperSize });
+
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const ratio = pdfWidth / canvas.width;
+                const scaledHeight = canvas.height * ratio;
+
+                let heightLeft = scaledHeight;
+                let position = 0;
+                pdf.addImage(imgData, "PNG", 0, position, pdfWidth, scaledHeight);
+                heightLeft -= pdf.internal.pageSize.getHeight();
+
+                while (heightLeft > 0) {
+                    position = heightLeft - scaledHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, "PNG", 0, position, pdfWidth, scaledHeight);
+                    heightLeft -= pdf.internal.pageSize.getHeight();
+                }
+
+                const defaultName = buildInvoiceFileName(printJob.invoice);
+
+                // Native "Save As" dialog — this is what actually asks the user for a location.
+                const path = await save({
+                    defaultPath: defaultName,
+                    filters: [{ name: "PDF", extensions: ["pdf"] }],
+                });
+
+                if (path) {
+                    const bytes = new Uint8Array(pdf.output("arraybuffer"));
+                    await writeFile(path, bytes);
+                    dispatch(
+                        showToast({
+                            type: "success",
+                            message: `Saved ${defaultName}. This invoice needs ${printJob.paperSize.toUpperCase()} paper — load that before printing it.`,
+                        })
+                    );
+                }
+                // If path is null, the user cancelled the dialog — nothing to do.
+            } catch (err) {
+                console.error("Failed to generate/save invoice PDF:", err);
+                dispatch(showToast({ type: "error", message: "Failed to generate/save invoice PDF." }));
+            } finally {
+                if (!cancelled) {
+                    setPrintJob(null);
+                    setPrintingId(null);
+                }
+            }
+        })();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [printJob, dispatch]);
 
     /* ---------- Auto-Apply Backend Filters (no Apply button, no delay) ---------- */
     useEffect(() => {
@@ -747,18 +875,25 @@ const Invoice_List: React.FC = () => {
                                                             <FaFileInvoiceDollar className="text-[10px]" /> View
                                                         </button>
 
-                                                        {/* 2. PRINT INVOICE — PDF download ho jaye */}
+                                                        {/* 2. PRINT — generates the PDF right here and asks where to save it,
+                                                               no navigation to Invoice_View at all */}
                                                         <button
-                                                            onClick={() => navigate(`/invoices/view/${inv.id}?download=true`)}
-                                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 text-gray-600 bg-white hover:text-orange-600 hover:bg-orange-50 hover:border-orange-200 transition-all cursor-pointer text-[11px] font-medium"
-                                                            title="Print / Download PDF"
+                                                            onClick={() => handlePrintClick(inv.id)}
+                                                            disabled={printingId === inv.id}
+                                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 text-gray-600 bg-white hover:text-orange-600 hover:bg-orange-50 hover:border-orange-200 transition-all cursor-pointer text-[11px] font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                                                            title="Save Invoice as PDF"
                                                         >
-                                                            <FaPrint className="text-[10px]" /> Print
+                                                            {printingId === inv.id ? (
+                                                                <FaSpinner className="text-[10px] animate-spin" />
+                                                            ) : (
+                                                                <FaPrint className="text-[10px]" />
+                                                            )}
+                                                            {printingId === inv.id ? "Saving..." : "Print"}
                                                         </button>
 
                                                         {/* 3. EDIT — Purana wala (update page) */}
                                                         <button
-                                                            onClick={() => navigate(`/invoices/${inv.id}`)}
+                                                            onClick={() => navigate(`/invoices/edit/${inv.id}`)}
                                                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 text-gray-600 bg-white hover:text-orange-600 hover:bg-orange-50 hover:border-orange-200 transition-all cursor-pointer text-[11px] font-medium"
                                                             title="Edit Invoice"
                                                         >
@@ -822,6 +957,20 @@ const Invoice_List: React.FC = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Off-screen render target used only to capture the PDF for the Print button.
+                Never visible — pushed far outside the viewport instead of display:none so
+                html2canvas can still measure/paint it. */}
+            {printJob && (
+                <div style={{ position: "fixed", top: 0, left: "-10000px", zIndex: -1 }}>
+                    <InvoicePrintable
+                        ref={printCaptureRef}
+                        invoice={printJob.invoice}
+                        products={products}
+                        paperSize={printJob.paperSize}
+                    />
+                </div>
+            )}
         </div>
     );
 };

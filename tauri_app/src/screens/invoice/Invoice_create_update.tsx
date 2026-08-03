@@ -55,8 +55,9 @@ interface LineItemRow {
   manual_discount: number | "";
 }
 
+let rowKeyCounter = 0;
 const makeEmptyRow = (): LineItemRow => ({
-  key: `row-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  key: `row-${++rowKeyCounter}`,
   product_id: null,
   quantity: 1,
   unit_price: "",
@@ -70,6 +71,7 @@ interface ProductPickerProps {
   value: number | null;
   onSelect: (product: any) => void;
   inputClassName: string;
+  excludeIds?: number[];
 }
 
 const ProductPicker: React.FC<ProductPickerProps> = ({
@@ -77,12 +79,15 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
   value,
   onSelect,
   inputClassName,
+  excludeIds = [],
 }) => {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState({ top: 0, left: 0, width: 220 });
+  const [highlightIndex, setHighlightIndex] = useState(0);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const selected = useMemo(() => products.find((p) => p.id === value) || null, [products, value]);
 
@@ -126,18 +131,59 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
+  const availableProducts = useMemo(
+    () => (excludeIds.length === 0 ? products : products.filter((p) => !excludeIds.includes(p.id))),
+    [products, excludeIds]
+  );
+
   const filtered = useMemo(() => {
     const q = query.toLowerCase().trim();
     const list = !q
-      ? products
-      : products.filter(
+      ? availableProducts
+      : availableProducts.filter(
           (p) =>
             p.name.toLowerCase().includes(q) ||
             (p.sku && p.sku.toLowerCase().includes(q)) ||
             (p.barcode && p.barcode.toLowerCase().includes(q))
         );
     return list.slice(0, 50);
-  }, [products, query]);
+  }, [availableProducts, query]);
+
+  // Reset highlight whenever the list changes or the dropdown (re)opens
+  useEffect(() => {
+    setHighlightIndex(0);
+  }, [query, open]);
+
+  // Keep the highlighted row scrolled into view
+  useEffect(() => {
+    itemRefs.current[highlightIndex]?.scrollIntoView({ block: "nearest" });
+  }, [highlightIndex]);
+
+  const selectAndClose = (p: any) => {
+    onSelect(p);
+    setOpen(false);
+    setQuery("");
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!open) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setHighlightIndex((prev) => Math.min(prev + 1, filtered.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setHighlightIndex((prev) => Math.max(prev - 1, 0));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const picked = filtered[highlightIndex];
+      if (picked) selectAndClose(picked);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      setOpen(false);
+      setQuery("");
+    }
+  };
 
   return (
     <div className="relative" ref={wrapperRef}>
@@ -149,6 +195,7 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
           setQuery("");
         }}
         onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={handleKeyDown}
         placeholder="Search product..."
         className={inputClassName}
         autoComplete="off"
@@ -169,17 +216,21 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
             {filtered.length === 0 ? (
               <p className="px-2 py-2 text-[11px] text-gray-400">No products found.</p>
             ) : (
-              filtered.map((p) => (
+              filtered.map((p, idx) => (
                 <button
                   type="button"
                   key={p.id}
-                  onClick={() => {
-                    onSelect(p);
-                    setOpen(false);
-                    setQuery("");
+                  ref={(el) => {
+                    itemRefs.current[idx] = el;
                   }}
-                  className={`w-full text-left px-2 py-1.5 rounded-md hover:bg-orange-50 text-xs flex items-center justify-between gap-2 cursor-pointer ${
-                    p.id === value ? "bg-orange-50/70 text-orange-700 font-medium" : "text-gray-700"
+                  onMouseEnter={() => setHighlightIndex(idx)}
+                  onClick={() => selectAndClose(p)}
+                  className={`w-full text-left px-2 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 cursor-pointer ${
+                    idx === highlightIndex
+                      ? "bg-orange-100 text-orange-700 font-medium"
+                      : p.id === value
+                      ? "bg-orange-50/70 text-orange-700 font-medium"
+                      : "text-gray-700 hover:bg-orange-50"
                   }`}
                 >
                   <span className="truncate">{p.name}</span>
@@ -272,7 +323,7 @@ const Invoice_Create_Update: React.FC = () => {
   }, []);
 
   const removeRow = useCallback((key: string) => {
-    setRows((prev) => (prev.length > 1 ? prev.filter((r) => r.key !== key) : prev));
+    setRows((prev) => prev.filter((r) => r.key !== key));
   }, []);
 
   const updateRow = useCallback(
@@ -735,9 +786,18 @@ const Invoice_Create_Update: React.FC = () => {
                           </td>
                         </tr>
                       )
+                    ) : rows.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} className="py-8 text-center text-gray-400 text-xs">
+                          No line items yet. Click "Add Row" to start adding products.
+                        </td>
+                      </tr>
                     ) : (
                       rows.map((row, idx) => {
                         const { subtotal } = computeLine(row);
+                        const usedElsewhere = rows
+                          .filter((r) => r.key !== row.key && r.product_id !== null)
+                          .map((r) => r.product_id as number);
                         return (
                           <tr key={row.key} className="text-xs text-gray-700 hover:bg-gray-50/60">
                             <td className="py-1 px-3 text-gray-400">{idx + 1}</td>
@@ -745,6 +805,7 @@ const Invoice_Create_Update: React.FC = () => {
                               <ProductPicker
                                 products={products}
                                 value={row.product_id}
+                                excludeIds={usedElsewhere}
                                 onSelect={(prod) => updateRow(row.key, "product_id", prod.id)}
                                 inputClassName={cellInputClass}
                               />
@@ -820,9 +881,8 @@ const Invoice_Create_Update: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => removeRow(row.key)}
-                                disabled={rows.length === 1}
                                 title="Remove row"
-                                className="text-gray-400 hover:text-red-600 disabled:opacity-30 disabled:hover:text-gray-400 transition-all cursor-pointer"
+                                className="text-gray-400 hover:text-red-600 transition-all cursor-pointer"
                               >
                                 <FaTimes className="text-[11px]" />
                               </button>

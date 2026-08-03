@@ -141,11 +141,11 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
     const list = !q
       ? availableProducts
       : availableProducts.filter(
-          (p) =>
-            p.name.toLowerCase().includes(q) ||
-            (p.sku && p.sku.toLowerCase().includes(q)) ||
-            (p.barcode && p.barcode.toLowerCase().includes(q))
-        );
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          (p.sku && p.sku.toLowerCase().includes(q)) ||
+          (p.barcode && p.barcode.toLowerCase().includes(q))
+      );
     return list.slice(0, 50);
   }, [availableProducts, query]);
 
@@ -225,13 +225,12 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
                   }}
                   onMouseEnter={() => setHighlightIndex(idx)}
                   onClick={() => selectAndClose(p)}
-                  className={`w-full text-left px-2 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 cursor-pointer ${
-                    idx === highlightIndex
+                  className={`w-full text-left px-2 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 cursor-pointer ${idx === highlightIndex
                       ? "bg-orange-100 text-orange-700 font-medium"
                       : p.id === value
-                      ? "bg-orange-50/70 text-orange-700 font-medium"
-                      : "text-gray-700 hover:bg-orange-50"
-                  }`}
+                        ? "bg-orange-50/70 text-orange-700 font-medium"
+                        : "text-gray-700 hover:bg-orange-50"
+                    }`}
                 >
                   <span className="truncate">{p.name}</span>
                   <span className="text-[10px] text-gray-400 shrink-0">
@@ -308,10 +307,9 @@ const Invoice_Create_Update: React.FC = () => {
   const employeeErr = touched && !employeeId;
 
   const inputClass = (err?: boolean) =>
-    `w-full px-3.5 py-2 text-xs text-gray-800 bg-gray-50/50 rounded-lg border transition-all duration-200 focus:bg-white outline-none ${
-      err
-        ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
-        : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+    `w-full px-3.5 py-2 text-xs text-gray-800 bg-gray-50/50 rounded-lg border transition-all duration-200 focus:bg-white outline-none ${err
+      ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
+      : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
 
   const cellInputClass =
@@ -352,8 +350,8 @@ const Invoice_Create_Update: React.FC = () => {
       row.manual_discount !== ""
         ? toNum(row.manual_discount)
         : row.discount_percentage !== ""
-        ? subtotalBefore * (toNum(row.discount_percentage) / 100)
-        : 0;
+          ? subtotalBefore * (toNum(row.discount_percentage) / 100)
+          : 0;
     const subtotal = Math.max(subtotalBefore - discountValue, 0);
     return { subtotalBefore, discountValue, subtotal };
   }, []);

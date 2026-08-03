@@ -27,6 +27,7 @@ import {
     FaUserTie,
     FaMoneyBillWave,
     FaToggleOn,
+    FaPrint,
 } from "react-icons/fa";
 
 interface ColumnVisibility {
@@ -736,13 +737,34 @@ const Invoice_List: React.FC = () => {
                                             )}
                                             {visibleColumns.actions && (
                                                 <td className="py-3 px-4 text-right">
-                                                    <button
-                                                        onClick={() => navigate(`/invoices/${inv.id}`)}
-                                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:text-orange-600 hover:bg-orange-50 hover:border-orange-200 transition-all cursor-pointer text-[11px] font-medium"
-                                                        title="View / Edit Invoice"
-                                                    >
-                                                        <FaEdit className="text-[10px]" /> View
-                                                    </button>
+                                                    <div className="flex items-center justify-end gap-1.5">
+                                                        {/* 1. VIEW INVOICE — Naya component pr le jaye */}
+                                                        <button
+                                                            onClick={() => navigate(`/invoices/view/${inv.id}`)}
+                                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-blue-200 text-blue-600 bg-blue-50 hover:bg-blue-100 hover:border-blue-300 transition-all cursor-pointer text-[11px] font-medium"
+                                                            title="View Invoice"
+                                                        >
+                                                            <FaFileInvoiceDollar className="text-[10px]" /> View
+                                                        </button>
+
+                                                        {/* 2. PRINT INVOICE — PDF download ho jaye */}
+                                                        <button
+                                                            onClick={() => navigate(`/invoices/view/${inv.id}?download=true`)}
+                                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 text-gray-600 bg-white hover:text-orange-600 hover:bg-orange-50 hover:border-orange-200 transition-all cursor-pointer text-[11px] font-medium"
+                                                            title="Print / Download PDF"
+                                                        >
+                                                            <FaPrint className="text-[10px]" /> Print
+                                                        </button>
+
+                                                        {/* 3. EDIT — Purana wala (update page) */}
+                                                        <button
+                                                            onClick={() => navigate(`/invoices/${inv.id}`)}
+                                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 text-gray-600 bg-white hover:text-orange-600 hover:bg-orange-50 hover:border-orange-200 transition-all cursor-pointer text-[11px] font-medium"
+                                                            title="Edit Invoice"
+                                                        >
+                                                            <FaEdit className="text-[10px]" /> Edit
+                                                        </button>
+                                                    </div>
                                                 </td>
                                             )}
                                         </tr>

@@ -152,15 +152,17 @@ export const fetchInvoiceById = createAsyncThunk(
   }
 );
 
-// 3. Fetch Invoice With Line Items (snake_case param: invoice_id)
+// 3. Fetch Invoice With Line Items - FIXED ✅
 export const fetchInvoiceWithItems = createAsyncThunk(
   'invoice/fetchWithItems',
   async (invoiceId: number, { rejectWithValue }) => {
     try {
+      // ✅ CORRECT: backend 'invoiceId' expect kar raha hai (camelCase)
       return await invoke<InvoiceWithItemsResponseDto>('get_invoice_with_line_items_command', {
-        invoice_id: invoiceId,
+        invoiceId: invoiceId,  // <-- 'invoiceId' (camelCase)
       });
     } catch (error: any) {
+      console.error('Tauri invoke error:', error);
       return rejectWithValue(error.message || 'Failed to fetch invoice items');
     }
   }
@@ -180,7 +182,7 @@ export const fetchInvoiceByNumber = createAsyncThunk(
   }
 );
 
-// 5. Create Invoice (Re-fetches list to get customer_name & employee_name)
+// 5. Create Invoice
 export const createInvoice = createAsyncThunk(
   'invoice/create',
   async (payload: CreateInvoiceDto, { dispatch, rejectWithValue }) => {
@@ -194,7 +196,7 @@ export const createInvoice = createAsyncThunk(
   }
 );
 
-// 6. Update Invoice (Re-fetches list afterwards)
+// 6. Update Invoice
 export const updateInvoice = createAsyncThunk(
   'invoice/update',
   async (payload: UpdateInvoiceDto, { dispatch, rejectWithValue }) => {
@@ -266,17 +268,20 @@ const invoiceSlice = createSlice({
         state.error = action.payload as string;
       })
 
-      // Fetch With Items
+      // Fetch With Items - FIXED ✅
       .addCase(fetchInvoiceWithItems.pending, (state) => {
         state.loading = true;
+        state.error = null;
       })
       .addCase(fetchInvoiceWithItems.fulfilled, (state, action) => {
         state.loading = false;
         state.selectedInvoiceWithItems = action.payload;
+        console.log('✅ Invoice with items loaded:', action.payload);
       })
       .addCase(fetchInvoiceWithItems.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
+        console.error('❌ Failed to fetch invoice with items:', action.payload);
       })
 
       // Fetch By Number

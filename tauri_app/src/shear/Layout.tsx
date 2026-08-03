@@ -9,7 +9,8 @@ import {
   FaBoxOpen,
   FaUsers,
   FaUserTie,
-  FaUserShield
+  FaUserShield,
+  FaFileInvoiceDollar 
 } from "react-icons/fa";
 
 import { Link, Outlet, useLocation } from "react-router-dom";
@@ -20,6 +21,7 @@ const menuItems = [
   { label: "Company", icon: FaBuilding, path: "/app" },
   { label: "Brand", icon: FaTrademark, path: "/brand" },
   { label: "Products", icon: FaBoxOpen, path: "/products" },
+  { label: "Invoice", icon: FaFileInvoiceDollar , path: "/invoices" },
   { label: "Categories", icon: FaTags, path: "/categories" },
   { label: "Customers", icon: FaUsers, path: "/customers" },
   { label: "Employees", icon: FaUserTie, path: "/employees" },

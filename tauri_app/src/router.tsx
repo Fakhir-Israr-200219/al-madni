@@ -17,6 +17,8 @@ import Employee_List from "./screens/employee/Employee_list";
 import Employee_Create_Update from "./screens/employee/Employee_create_update";
 import Role_List from "./screens/role/Role_list";
 import Role_Create_Update from "./screens/role/Role_create_update";
+import Invoice_List from "./screens/invoice/Invoice_list";
+import Invoice_Create_Update from "./screens/invoice/Invoice_create_update";
 
 export const router = createBrowserRouter([
     {
@@ -64,9 +66,9 @@ export const router = createBrowserRouter([
             { path: "/roles/edit/:id", element: <Role_Create_Update /> },
 
             // 6. Invoice / Billing Module
-            // { path: "/invoices", element: <Invoice_List /> },
-            // { path: "/pos", element: <I /> },
-            // { path: "/invoices/:id", element: <Invoice_Detail /> },
+            { path: "/invoices", element: <Invoice_List /> },
+            { path: "/invoices/create", element: <Invoice_Create_Update /> },
+            { path: "/invoices/edit/:id", element: <Invoice_Create_Update /> },
 
             // 404 Catch-All (Hamesha end me rehna chahiye)
             { path: "*", element: <NotFound /> }

@@ -29,6 +29,7 @@ import {
   FaLayerGroup,
   FaToggleOn,
 } from "react-icons/fa";
+import { convertFileSrc } from '@tauri-apps/api/core';
 
 interface ColumnVisibility {
   id: boolean;
@@ -328,9 +329,8 @@ const Product_List: React.FC = () => {
           >
             {showMoreFilters ? "Less Filters" : "More Filters"}
             <FaChevronDown
-              className={`text-[10px] transition-transform ${
-                showMoreFilters ? "rotate-180" : ""
-              }`}
+              className={`text-[10px] transition-transform ${showMoreFilters ? "rotate-180" : ""
+                }`}
             />
           </button>
         </div>
@@ -644,9 +644,10 @@ const Product_List: React.FC = () => {
                           <div className="flex items-center gap-2.5">
                             {p.image_url ? (
                               <img
-                                src={p.image_url}
+                                src={convertFileSrc(p.image_url)}
                                 alt={p.name}
                                 className="w-8 h-8 rounded-lg object-cover border border-gray-200"
+                                onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
                               />
                             ) : (
                               <div className="w-8 h-8 rounded-lg bg-orange-50 border border-orange-100 flex items-center justify-center text-orange-600 shrink-0">
@@ -675,11 +676,10 @@ const Product_List: React.FC = () => {
                       {visibleColumns.quantity && (
                         <td className="py-3 px-4">
                           <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                              isLowStock
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${isLowStock
                                 ? "bg-red-50 text-red-700 border border-red-200"
                                 : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            }`}
+                              }`}
                           >
                             {p.quantity} {p.unit || "pcs"}
                           </span>
@@ -701,11 +701,10 @@ const Product_List: React.FC = () => {
                       {visibleColumns.status && (
                         <td className="py-3 px-4">
                           <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium ${
-                              p.is_active
+                            className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium ${p.is_active
                                 ? "bg-emerald-50 text-emerald-700 border border-emerald-100"
                                 : "bg-gray-100 text-gray-500 border border-gray-200"
-                            }`}
+                              }`}
                           >
                             {p.is_active ? "Active" : "Inactive"}
                           </span>

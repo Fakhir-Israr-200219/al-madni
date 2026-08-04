@@ -78,6 +78,7 @@ pub fn run() {
             update_company_command,
             get_company_by_id_command,
             delete_company_command,
+            copy_company_logo_command,
             // Brand Handlers
             create_brand_command,
             get_all_brands_command,
@@ -116,6 +117,7 @@ pub fn run() {
             get_product_by_id_command,
             update_product_command,
             delete_product_command,
+            copy_product_image_command,
             // Role Commands
             create_role_command,
             get_all_roles_command,

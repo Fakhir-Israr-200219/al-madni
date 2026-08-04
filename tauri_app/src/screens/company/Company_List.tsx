@@ -4,7 +4,6 @@ import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "../../app/store";
 import {
   fetchCompanies,
-  deleteCompany,
   searchCompanyById,
   clearSearchedCompany,
 } from "../../app/Slices/companySlice";
@@ -23,9 +22,10 @@ import {
   FaEnvelope,
   FaMapMarkerAlt,
   FaCity,
-  FaBuilding,
   FaImage,
 } from "react-icons/fa";
+import { convertFileSrc } from '@tauri-apps/api/core';
+import { appDataDir, join } from '@tauri-apps/api/path';
 
 interface ColumnVisibility {
   id: boolean;
@@ -70,7 +70,7 @@ const Company_List = () => {
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [showColumns, setShowColumns] = useState<boolean>(false);
 
-  // ✅ FIXED: Merge saved columns with defaults so missing columns are added
+  // Merge saved columns with defaults
   const [visibleColumns, setVisibleColumns] = useState<ColumnVisibility>(() => {
     const saved = localStorage.getItem("company_list_columns");
     if (saved) {
@@ -208,6 +208,7 @@ const Company_List = () => {
       <div className="bg-white rounded-xl p-3 shadow-xs border border-gray-100 space-y-3 w-full">
         {/* Row 1 */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
+          {/* Name, Phone, Email inputs... (same as before) */}
           <div className="flex flex-col gap-1 w-full">
             <label className="text-[11px] font-semibold text-gray-600">Company Name:</label>
             <div className="relative w-full">
@@ -326,9 +327,7 @@ const Company_List = () => {
             <label className="text-[11px] font-semibold text-gray-600">Status:</label>
             <select
               value={statusFilter}
-              onChange={(e) =>
-                handleFilterChange(setStatusFilter, e.target.value as "all" | "active" | "inactive")
-              }
+              onChange={(e) => handleFilterChange(setStatusFilter, e.target.value as "all" | "active" | "inactive")}
               className="w-full px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 font-medium outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all cursor-pointer"
             >
               <option value="all">All Statuses</option>
@@ -463,27 +462,32 @@ const Company_List = () => {
             <tbody className="divide-y divide-gray-100 text-xs text-gray-700">
               {paginatedCompanies.map((company) => (
                 <tr key={company.id} className="hover:bg-orange-50/20 transition-colors group">
+                  {/* ID */}
                   {visibleColumns.id && (
                     <td className="px-4 py-2.5 font-mono font-semibold text-gray-500 whitespace-nowrap">
                       #{company.id}
                     </td>
                   )}
+
+                  {/* LOGO - properly wrapped in <td> */}
                   {visibleColumns.logo && (
-  <td className="px-4 py-2.5 whitespace-nowrap">
-    {company.logo_url ? (
-      <img
-        src={company.logo_url}
-        alt={company.name}
-        className="w-8 h-8 rounded object-cover border border-gray-200"
-        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-      />
-    ) : (
-      <div className="w-8 h-8 rounded bg-gray-100 flex items-center justify-center text-gray-400">
-        <FaImage className="text-sm" />
-      </div>
-    )}
-  </td>
-)}
+                    <td className="px-4 py-2.5 whitespace-nowrap">
+                      {company.logo_url ? (
+                        <img
+                          src={convertFileSrc(company.logo_url)}
+                          alt={company.name}
+                          className="w-8 h-8 rounded object-cover border border-gray-200"
+                          onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
+                        />
+                      ) : (
+                        <div className="w-8 h-8 rounded bg-gray-100 flex items-center justify-center text-gray-400">
+                          <FaImage className="text-sm" />
+                        </div>
+                      )}
+                    </td>
+                  )}
+
+                  {/* NAME */}
                   {visibleColumns.name && (
                     <td className="px-4 py-2.5">
                       <div className="font-semibold text-gray-900 text-xs truncate max-w-[150px]">
@@ -491,6 +495,8 @@ const Company_List = () => {
                       </div>
                     </td>
                   )}
+
+                  {/* PHONE */}
                   {visibleColumns.phone && (
                     <td className="px-4 py-2.5 whitespace-nowrap">
                       {company.phone ? (
@@ -503,27 +509,35 @@ const Company_List = () => {
                       )}
                     </td>
                   )}
+
+                  {/* EMAIL */}
                   {visibleColumns.email && (
                     <td className="px-4 py-2.5 text-gray-700 truncate max-w-[140px]">
                       {company.email || <span className="text-gray-400">—</span>}
                     </td>
                   )}
+
+                  {/* ADDRESS */}
                   {visibleColumns.address && (
                     <td className="px-4 py-2.5 text-gray-700 truncate max-w-[140px]">
                       {company.address || <span className="text-gray-400">—</span>}
                     </td>
                   )}
+
+                  {/* CITY */}
                   {visibleColumns.city && (
                     <td className="px-4 py-2.5 text-gray-700 truncate max-w-[100px]">
                       {company.city || <span className="text-gray-400">—</span>}
                     </td>
                   )}
+
+                  {/* STATUS */}
                   {visibleColumns.status && (
                     <td className="px-4 py-2.5 whitespace-nowrap">
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${company.is_active
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            : "bg-red-50 text-red-600 border border-red-200"
+                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                          : "bg-red-50 text-red-600 border border-red-200"
                           }`}
                       >
                         <span
@@ -534,6 +548,8 @@ const Company_List = () => {
                       </span>
                     </td>
                   )}
+
+                  {/* ACTIONS */}
                   {visibleColumns.actions && (
                     <td className="px-4 py-2.5 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end">

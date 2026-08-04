@@ -23,6 +23,9 @@ import {
   FaImage,
   FaToggleOn,
 } from "react-icons/fa";
+import { open } from '@tauri-apps/plugin-dialog';
+import { readFile } from '@tauri-apps/plugin-fs';
+import { invoke } from '@tauri-apps/api/core';
 
 const Company_create_update = () => {
   const navigate = useNavigate();
@@ -43,17 +46,25 @@ const Company_create_update = () => {
   const [touched, setTouched] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // ✅ Error states
+  // Error states
   const [emailErr, setEmailErr] = useState(false);
   const [emailErrMsg, setEmailErrMsg] = useState("");
   const [phoneErr, setPhoneErr] = useState(false);
   const [phoneErrMsg, setPhoneErrMsg] = useState("");
 
+  // Logo states
+  const [selectedLogoPath, setSelectedLogoPath] = useState<string | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [logoFileName, setLogoFileName] = useState<string>("");
+  const [uploadedLogoPath, setUploadedLogoPath] = useState<string>("");
+
   // Delete Modal State
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Fetch companies if needed (for prefill)
+  // ============================================================
+  // Fetch existing company data for edit mode
+  // ============================================================
   useEffect(() => {
     if (isEdit && id) {
       const existing = companies.find((c) => c.id === Number(id));
@@ -65,28 +76,33 @@ const Company_create_update = () => {
         setCity(existing.city || "");
         setLogoUrl(existing.logo_url || "");
         setIsActive(existing.is_active);
+        if (existing.logo_url) {
+          setUploadedLogoPath(existing.logo_url);
+        }
       } else {
         dispatch(fetchCompanies());
       }
     }
   }, [id, isEdit, companies, dispatch]);
 
-  // ✅ Email validation function
+  // ============================================================
+  // Validation Functions
+  // ============================================================
   const validateEmail = (email: string): boolean => {
     if (!email.trim()) return true;
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return emailRegex.test(email);
   };
 
-  // ✅ Phone validation function
   const validatePhone = (phone: string): boolean => {
     if (!phone.trim()) return true;
-    // Allow: +, digits, spaces, hyphens, parentheses, dots
     const phoneRegex = /^[+\d\s\-().]{7,20}$/;
     return phoneRegex.test(phone.trim());
   };
 
-  // ✅ Handle email blur
+  // ============================================================
+  // Blur Handlers
+  // ============================================================
   const handleEmailBlur = () => {
     if (email.trim() && !validateEmail(email)) {
       setEmailErr(true);
@@ -97,7 +113,6 @@ const Company_create_update = () => {
     }
   };
 
-  // ✅ Handle phone blur
   const handlePhoneBlur = () => {
     if (phone.trim() && !validatePhone(phone)) {
       setPhoneErr(true);
@@ -111,53 +126,102 @@ const Company_create_update = () => {
   const nameErr = touched && !name.trim();
 
   const inputClass = (err?: boolean) =>
-    `w-full px-3.5 py-2 text-sm text-gray-800 bg-gray-50/50 rounded-lg border transition-all duration-200 focus:bg-white outline-none ${
-      err
-        ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
-        : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+    `w-full px-3.5 py-2 text-sm text-gray-800 bg-gray-50/50 rounded-lg border transition-all duration-200 focus:bg-white outline-none ${err
+      ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
+      : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
 
-  // SAVE / UPDATE
+  // ============================================================
+  // Logo Upload Functions
+  // ============================================================
+  const handleLogoPick = async () => {
+    try {
+      const selected = await open({
+        multiple: false,
+        filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'svg'] }],
+      });
+      if (selected) {
+        const path = selected as string;
+        setSelectedLogoPath(path);
+        const parts = path.split(/[\\/]/);
+        const fileName = parts[parts.length - 1];
+        setLogoFileName(fileName);
+
+        // Read file for preview
+        const data = await readFile(path);
+        const blob = new Blob([data]);
+        const reader = new FileReader();
+        reader.onload = (e) => setLogoPreview(e.target?.result as string);
+        reader.readAsDataURL(blob);
+      }
+    } catch (err) {
+      console.error("Error picking logo:", err);
+      dispatch(showToast({ type: "error", message: "Failed to pick logo image." }));
+    }
+  };
+
+  // ✅ Sahi: snake_case keys use karein
+  const uploadLogo = async (sourcePath: string, fileName: string): Promise<string> => {
+    try {
+      const savedPath = await invoke<string>("copy_company_logo_command", {
+        source_path: sourcePath,   // ✅ snake_case
+        file_name: fileName,       // ✅ snake_case
+      });
+      return savedPath;
+    } catch (err) {
+      console.error("Logo upload failed:", err);
+      throw err;
+    }
+  };
+
+  // ============================================================
+  // Save / Update
+  // ============================================================
   const handleSave = async (e?: FormEvent) => {
     if (e) e.preventDefault();
     setTouched(true);
 
-    // ✅ Validate email before submit
+    // Validate email
     if (email.trim() && !validateEmail(email)) {
       setEmailErr(true);
       setEmailErrMsg("Please enter a valid email address.");
       return;
     }
 
-    // ✅ Validate phone before submit
+    // Validate phone
     if (phone.trim() && !validatePhone(phone)) {
       setPhoneErr(true);
-      setPhoneErrMsg("Please enter a valid phone number (e.g., +92-300-1234567).");
+      setPhoneErrMsg("Please enter a valid phone number.");
       return;
     }
+
 
     if (!name.trim() || isSubmitting) return;
 
     setIsSubmitting(true);
 
-    const payload = {
-      name: name.trim(),
-      email: email.trim() || null,
-      phone: phone.trim() || null,
-      address: address.trim() || null,
-      city: city.trim() || null,
-      logo_url: logoUrl.trim() || null,
-      is_active: isActive,
-    };
-
     try {
+      let logoPath = uploadedLogoPath;
+      if (selectedLogoPath) {
+        logoPath = await uploadLogo(selectedLogoPath, logoFileName);
+      }
+      // Upload new logo if selected
+      if (selectedLogoPath) {
+        logoPath = await uploadLogo(selectedLogoPath, logoFileName);
+      }
+
+      const payload = {
+        name: name.trim(),
+        email: email.trim() || null,
+        phone: phone.trim() || null,
+        address: address.trim() || null,
+        city: city.trim() || null,
+        logo_url: logoPath,
+        is_active: isActive,
+      };
+
       if (isEdit && id) {
-        await dispatch(
-          updateCompany({
-            id: Number(id),
-            ...payload,
-          })
-        ).unwrap();
+        await dispatch(updateCompany({ id: Number(id), ...payload })).unwrap();
         dispatch(showToast({ type: "success", message: "Company updated successfully!" }));
       } else {
         await dispatch(registerCompany(payload)).unwrap();
@@ -166,24 +230,15 @@ const Company_create_update = () => {
       navigate("/company");
     } catch (err: any) {
       console.error("Action failed:", err);
-      let errorMsg = err?.message || "Failed to save company. Please try again.";
-
-      // ✅ Check if error is about email or phone
-      if (errorMsg.toLowerCase().includes("email")) {
-        setEmailErr(true);
-        setEmailErrMsg(errorMsg);
-      } else if (errorMsg.toLowerCase().includes("phone")) {
-        setPhoneErr(true);
-        setPhoneErrMsg(errorMsg);
-      }
-
-      dispatch(showToast({ type: "error", message: errorMsg }));
+      dispatch(showToast({ type: "error", message: err?.message || "Failed to save company." }));
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // DELETE
+  // ============================================================
+  // Delete
+  // ============================================================
   const handleDelete = async () => {
     if (!id) return;
     setIsDeleting(true);
@@ -193,18 +248,16 @@ const Company_create_update = () => {
       navigate("/company");
     } catch (err: any) {
       console.error("Delete failed:", err);
-      dispatch(
-        showToast({
-          type: "error",
-          message: err?.message || "Failed to delete company.",
-        })
-      );
+      dispatch(showToast({ type: "error", message: err?.message || "Failed to delete company." }));
     } finally {
       setIsDeleting(false);
       setShowDeleteModal(false);
     }
   };
 
+  // ============================================================
+  // Reset
+  // ============================================================
   const handleReset = () => {
     setName("");
     setEmail("");
@@ -218,8 +271,15 @@ const Company_create_update = () => {
     setEmailErrMsg("");
     setPhoneErr(false);
     setPhoneErrMsg("");
+    setSelectedLogoPath(null);
+    setLogoPreview(null);
+    setLogoFileName("");
+    setUploadedLogoPath("");
   };
 
+  // ============================================================
+  // Render
+  // ============================================================
   return (
     <div className="w-full space-y-5 pb-12">
       {/* TOP HEADER BAR */}
@@ -277,8 +337,8 @@ const Company_create_update = () => {
             {isSubmitting
               ? "Saving..."
               : isEdit
-              ? "Update Company"
-              : "Save Company"}
+                ? "Update Company"
+                : "Save Company"}
           </button>
         </div>
       </div>
@@ -341,7 +401,7 @@ const Company_create_update = () => {
               )}
             </div>
 
-            {/* Phone - With Validation */}
+            {/* Phone */}
             <div>
               <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
@@ -383,7 +443,7 @@ const Company_create_update = () => {
               />
             </div>
 
-            {/* Address (full width) */}
+            {/* Address */}
             <div className="md:col-span-2">
               <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
@@ -399,20 +459,47 @@ const Company_create_update = () => {
               />
             </div>
 
-            {/* Logo URL (full width) */}
+            {/* Logo Upload */}
             <div className="md:col-span-2">
               <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
-                  <FaImage className="text-gray-400" /> Logo URL
+                  <FaImage className="text-gray-400" /> Company Logo
                 </span>
               </label>
-              <input
-                type="text"
-                value={logoUrl}
-                onChange={(e) => setLogoUrl(e.target.value)}
-                className={inputClass()}
-                placeholder="https://example.com/logo.png"
-              />
+              <div className="flex items-center gap-4 flex-wrap">
+                <button
+                  type="button"
+                  onClick={handleLogoPick}
+                  className="px-4 py-2 text-xs font-medium text-orange-600 bg-orange-50 rounded-lg border border-orange-200 hover:bg-orange-100 transition-all"
+                >
+                  Choose Logo Image
+                </button>
+                {logoPreview && (
+                  <img src={logoPreview} alt="Preview" className="w-12 h-12 rounded object-cover border" />
+                )}
+                {uploadedLogoPath && !logoPreview && (
+                  <span className="text-xs text-gray-500 truncate max-w-[200px]">
+                    ✅ {uploadedLogoPath.split('/').pop() || uploadedLogoPath}
+                  </span>
+                )}
+                {(selectedLogoPath || uploadedLogoPath) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedLogoPath(null);
+                      setLogoPreview(null);
+                      setLogoFileName("");
+                      setUploadedLogoPath("");
+                    }}
+                    className="text-xs text-red-500 hover:text-red-700"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              {selectedLogoPath && (
+                <p className="text-[10px] text-gray-400 mt-1">Selected: {logoFileName}</p>
+              )}
             </div>
 
             {/* Status Toggle */}

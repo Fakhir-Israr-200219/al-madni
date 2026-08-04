@@ -6,7 +6,15 @@
   "permissions": [
     "core:default",
     "opener:default",
+    "dialog:allow-open",
     "dialog:allow-save",
-    "fs:allow-write-file"
+    {
+      "identifier": "fs:allow-read-file",
+      "allow": [{ "path": "**" }]
+    },
+    {
+      "identifier": "fs:allow-write-file",
+      "allow": [{ "path": "**" }]
+    }
   ]
 }

@@ -27,6 +27,9 @@ import {
   FaImage,
   FaTrash,
 } from "react-icons/fa";
+import { open } from '@tauri-apps/plugin-dialog';
+import { readFile } from '@tauri-apps/plugin-fs';
+import { invoke } from '@tauri-apps/api/core';
 
 const Product_create_update: React.FC = () => {
   const navigate = useNavigate();
@@ -64,6 +67,10 @@ const Product_create_update: React.FC = () => {
   // Delete Confirmation Modal State
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [selectedImagePath, setSelectedImagePath] = useState<string | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imageFileName, setImageFileName] = useState<string>("");
+  const [uploadedImagePath, setUploadedImagePath] = useState<string>("");
 
   // Pre-fill form on Edit Mode
   useEffect(() => {
@@ -88,6 +95,10 @@ const Product_create_update: React.FC = () => {
         setBrandId(existingProduct.brand_id);
         setCompanyId(existingProduct.company_id);
         setCategoryId(existingProduct.category_id);
+        setImageUrl(existingProduct.image_url || "");
+        if (existingProduct.image_url) {
+          setUploadedImagePath(existingProduct.image_url);
+        }
       } else {
         dispatch(fetchAllProducts());
       }
@@ -108,7 +119,11 @@ const Product_create_update: React.FC = () => {
     setTouched(true);
 
     if (!name.trim() || costPrice === "" || sellingPrice === "") return;
+    let imagePath = uploadedImagePath || imageUrl; // existing if edit
 
+    if (selectedImagePath) {
+      imagePath = await uploadProductImage(selectedImagePath, imageFileName);
+    }
     const payload = {
       name: name.trim(),
       sku: sku.trim() || null,
@@ -119,7 +134,7 @@ const Product_create_update: React.FC = () => {
       quantity: Number(quantity) || 0,
       min_stock_alert: minStockAlert !== "" ? Number(minStockAlert) : null,
       unit: unit.trim() || null,
-      image_url: imageUrl.trim() || null,
+      image_url: imagePath,
       is_active: isActive,
       brand_id: brandId,
       company_id: companyId,
@@ -200,7 +215,43 @@ const Product_create_update: React.FC = () => {
     setTouched(false);
     dispatch(clearProductStatus());
   };
+  const handleImagePick = async () => {
+    try {
+      const selected = await open({
+        multiple: false,
+        filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'svg'] }],
+      });
+      if (selected) {
+        const path = selected as string;
+        setSelectedImagePath(path);
+        const parts = path.split(/[\\/]/);
+        const fileName = parts[parts.length - 1];
+        setImageFileName(fileName);
 
+        // Preview
+        const data = await readFile(path);
+        const blob = new Blob([data]);
+        const reader = new FileReader();
+        reader.onload = (e) => setImagePreview(e.target?.result as string);
+        reader.readAsDataURL(blob);
+      }
+    } catch (err) {
+      console.error("Error picking image:", err);
+      dispatch(showToast({ type: "error", message: "Failed to pick image." }));
+    }
+  };
+  const uploadProductImage = async (sourcePath: string, fileName: string): Promise<string> => {
+    try {
+      const savedPath = await invoke<string>("copy_product_image_command", {
+        source_path: sourcePath,
+        file_name: fileName,
+      });
+      return savedPath;
+    } catch (err) {
+      console.error("Image upload failed:", err);
+      throw err;
+    }
+  };
   return (
     <div className="w-full space-y-5 pb-12">
       {/* TOP HEADER BAR */}
@@ -344,19 +395,44 @@ const Product_create_update: React.FC = () => {
               </div>
 
               {/* Image URL */}
+              {/* Image Upload */}
               <div>
                 <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
                   <span className="flex items-center gap-1.5">
-                    <FaImage className="text-gray-400" /> Image URL
+                    <FaImage className="text-gray-400" /> Product Image
                   </span>
                 </label>
-                <input
-                  type="text"
-                  value={imageUrl}
-                  onChange={(e) => setImageUrl(e.target.value)}
-                  className={inputClass()}
-                  placeholder="https://..."
-                />
+                <div className="flex items-center gap-4 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={handleImagePick}
+                    className="px-4 py-2 text-xs font-medium text-orange-600 bg-orange-50 rounded-lg border border-orange-200 hover:bg-orange-100 transition-all"
+                  >
+                    Choose Image
+                  </button>
+                  {imagePreview && (
+                    <img src={imagePreview} alt="Preview" className="w-12 h-12 rounded object-cover border" />
+                  )}
+                  {uploadedImagePath && !imagePreview && (
+                    <span className="text-xs text-gray-500 truncate max-w-[200px]">
+                      ✅ {uploadedImagePath.split('/').pop()}
+                    </span>
+                  )}
+                  {(selectedImagePath || uploadedImagePath) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedImagePath(null);
+                        setImagePreview(null);
+                        setImageFileName("");
+                        setUploadedImagePath("");
+                      }}
+                      className="text-xs text-red-500 hover:text-red-700"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 

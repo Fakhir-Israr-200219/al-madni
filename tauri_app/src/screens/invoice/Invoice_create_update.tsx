@@ -34,6 +34,7 @@ import {
   FaBoxOpen,
   FaSyncAlt,
   FaLock,
+  FaCalendarAlt,
 } from "react-icons/fa";
 
 // rust_decimal serializes as a STRING by default unless "serde-float" is enabled.
@@ -226,10 +227,10 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
                   onMouseEnter={() => setHighlightIndex(idx)}
                   onClick={() => selectAndClose(p)}
                   className={`w-full text-left px-2 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 cursor-pointer ${idx === highlightIndex
-                      ? "bg-orange-100 text-orange-700 font-medium"
-                      : p.id === value
-                        ? "bg-orange-50/70 text-orange-700 font-medium"
-                        : "text-gray-700 hover:bg-orange-50"
+                    ? "bg-orange-100 text-orange-700 font-medium"
+                    : p.id === value
+                      ? "bg-orange-50/70 text-orange-700 font-medium"
+                      : "text-gray-700 hover:bg-orange-50"
                     }`}
                 >
                   <span className="truncate">{p.name}</span>
@@ -275,7 +276,33 @@ const Invoice_Create_Update: React.FC = () => {
   const [touched, setTouched] = useState<boolean>(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  // Invoice_Create_Update.tsx - States ke sath add karein
+  const [invoiceDate, setInvoiceDate] = useState<string>(() => {
+    // Default to today's date
+    return new Date().toISOString().split('T')[0];
+  });
+  // Invoice_Create_Update component ke andar
+  const [isGenerating, setIsGenerating] = useState<boolean>(false);
 
+  const generateInvoiceNumber = useCallback(() => {
+    if (isGenerating || isEdit) return;
+    setIsGenerating(true);
+
+    try {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      const datePart = `${year}${month}${day}`;
+      const randomPart = String(Math.floor(Math.random() * 900) + 100);
+      setInvoiceNumber(`INV-${datePart}-${randomPart}`);
+    } catch (error) {
+      const stamp = Date.now().toString().slice(-8);
+      setInvoiceNumber(`INV-${stamp}`);
+    } finally {
+      setIsGenerating(false);
+    }
+  }, [isGenerating, isEdit]);
   // Fetch reference data + existing invoice (edit mode)
   useEffect(() => {
     dispatch(fetchAllProducts());
@@ -302,6 +329,11 @@ const Invoice_Create_Update: React.FC = () => {
       setExtraDiscount(toNum(selectedInvoiceWithItems.discount_amount));
     }
   }, [isEdit, id, selectedInvoiceWithItems]);
+  useEffect(() => {
+  if (!isEdit && !invoiceNumber) {
+    generateInvoiceNumber();
+  }
+}, [isEdit, generateInvoiceNumber]);
 
   const nameErr = touched && !invoiceNumber.trim();
   const employeeErr = touched && !employeeId;
@@ -378,10 +410,6 @@ const Invoice_Create_Update: React.FC = () => {
   }, [rows, extraDiscount, taxAmount, paidAmount, computeLine]);
 
   /* ---------- Save / Reset / Delete ---------- */
-  const handleGenerateInvoiceNumber = () => {
-    const stamp = Date.now().toString().slice(-8);
-    setInvoiceNumber(`INV-${stamp}`);
-  };
 
   const handleSave = async (e?: FormEvent) => {
     if (e) e.preventDefault();
@@ -406,6 +434,7 @@ const Invoice_Create_Update: React.FC = () => {
           due_amount: totals.due,
           payment_method: paymentMethod,
           status,
+          created_at: invoiceDate
         };
         await dispatch(updateInvoice(payload)).unwrap();
         dispatch(showToast({ type: "success", message: "Invoice updated successfully!" }));
@@ -445,6 +474,7 @@ const Invoice_Create_Update: React.FC = () => {
           payment_method: paymentMethod,
           status,
           items,
+          created_at: invoiceDate,
         };
         await dispatch(createInvoice(payload)).unwrap();
         dispatch(showToast({ type: "success", message: "Invoice created successfully!" }));
@@ -489,6 +519,10 @@ const Invoice_Create_Update: React.FC = () => {
     setRows([makeEmptyRow()]);
     setTouched(false);
     dispatch(clearInvoiceStatus());
+    setInvoiceDate(new Date().toISOString().split('T')[0]);
+    if (!isEdit) {
+      generateInvoiceNumber();
+    }
   };
 
   return (
@@ -563,6 +597,7 @@ const Invoice_Create_Update: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Invoice Number */}
+              {/* Invoice Number */}
               <div>
                 <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
                   <span className="flex items-center gap-1.5">
@@ -577,19 +612,10 @@ const Invoice_Create_Update: React.FC = () => {
                     onChange={(e) => setInvoiceNumber(e.target.value)}
                     onBlur={() => setTouched(true)}
                     className={inputClass(nameErr)}
-                    placeholder="e.g. INV-0001"
-                    disabled={isEdit}
+                    placeholder="INV-20250115-001"
+                    disabled={isEdit}  // ✅ Read-only in edit mode
                   />
-                  {!isEdit && (
-                    <button
-                      type="button"
-                      onClick={handleGenerateInvoiceNumber}
-                      title="Auto-generate invoice number"
-                      className="px-2.5 rounded-lg border border-gray-200 text-gray-500 hover:text-orange-600 hover:bg-orange-50 hover:border-orange-200 transition-all cursor-pointer shrink-0"
-                    >
-                      <FaSyncAlt className="text-[11px]" />
-                    </button>
-                  )}
+                  {/* ❌ Button REMOVED */}
                 </div>
                 {nameErr && (
                   <p className="mt-1 text-xs text-red-500 font-medium">
@@ -697,6 +723,21 @@ const Invoice_Create_Update: React.FC = () => {
                   onChange={(e) => setPaidAmount(e.target.value === "" ? "" : Number(e.target.value))}
                   className={inputClass()}
                   placeholder="0.00"
+                />
+              </div>
+
+              {/* Invoice Date - Manual Input */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                  <span className="flex items-center gap-1.5">
+                    <FaCalendarAlt className="text-gray-400" /> Invoice Date
+                  </span>
+                </label>
+                <input
+                  type="date"
+                  value={invoiceDate}
+                  onChange={(e) => setInvoiceDate(e.target.value)}
+                  className={inputClass()}
                 />
               </div>
             </div>

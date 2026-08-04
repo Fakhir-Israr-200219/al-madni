@@ -39,6 +39,7 @@ export interface CreateInvoiceDto {
   payment_method: string;
   status: string;
   items?: InvoiceItemInputDto[] | null;
+  created_at?: string | null;
 }
 
 export interface UpdateInvoiceDto {
@@ -54,6 +55,7 @@ export interface UpdateInvoiceDto {
   due_amount?: number | null;
   payment_method: string;
   status: string;
+  created_at?: string | null;
 }
 
 export interface InvoiceResponseDto {

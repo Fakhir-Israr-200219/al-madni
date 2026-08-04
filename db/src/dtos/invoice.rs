@@ -33,6 +33,7 @@ pub struct CreateInvoiceDto {
     pub payment_method: String,
     pub status: String,
     pub items: Option<Vec<InvoiceItemInputDto>>,
+    pub created_at: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone)]
@@ -49,6 +50,7 @@ pub struct UpdateInvoiceDto {
     pub due_amount: Option<Decimal>,
     pub payment_method: String,
     pub status: String,
+     pub created_at: Option<String>,
 }
 
 // --- Invoice Query & Response DTOs ---

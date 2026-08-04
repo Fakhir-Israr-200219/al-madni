@@ -1,4 +1,3 @@
-use std::sync::Arc;
 use crate::error::{AppError, AppResult};
 use chrono::NaiveDate;
 use db::RepoContainer;
@@ -8,6 +7,7 @@ use db::dtos::invoice::{
 };
 use db::entities::invoice::Model as InvoiceModel;
 use db::repositories::invoice_item_repo::CreateInvoiceItemInput;
+use std::sync::Arc;
 
 pub struct InvoiceService {
     repos: Arc<RepoContainer>,
@@ -124,6 +124,18 @@ impl InvoiceService {
 
         let items_option = dto.items.clone();
 
+        // ✅ Parse created_at if provided, otherwise use current time
+        let created_at = if let Some(ref date_str) = dto.created_at {
+            if let Ok(date) = chrono::NaiveDate::parse_from_str(date_str, "%Y-%m-%d") {
+                date.and_hms_opt(0, 0, 0)
+                    .unwrap_or(chrono::Utc::now().naive_utc())
+            } else {
+                chrono::Utc::now().naive_utc()
+            }
+        } else {
+            chrono::Utc::now().naive_utc()
+        };
+
         let input = CreateInvoiceDto {
             invoice_number: dto.invoice_number,
             customer_id: dto.customer_id,
@@ -137,6 +149,7 @@ impl InvoiceService {
             payment_method: dto.payment_method,
             status: dto.status,
             items: dto.items, // <-- Missing field added here
+            created_at: Some(created_at.to_string()),
         };
 
         // DB connection parameter pass kar rahe hain (pehla argument)

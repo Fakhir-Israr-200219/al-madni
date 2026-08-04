@@ -1,5 +1,6 @@
 use std::sync::Arc;
-
+use crate::error::{AppError, AppResult};
+use chrono::NaiveDate;
 use db::RepoContainer;
 use db::dtos::invoice::{
     CreateInvoiceDto, InvoiceFilterDto, InvoiceResponseDto, InvoiceWithItemsResponseDto,
@@ -7,8 +8,6 @@ use db::dtos::invoice::{
 };
 use db::entities::invoice::Model as InvoiceModel;
 use db::repositories::invoice_item_repo::CreateInvoiceItemInput;
-
-use crate::error::{AppError, AppResult};
 
 pub struct InvoiceService {
     repos: Arc<RepoContainer>,
@@ -292,7 +291,29 @@ impl InvoiceService {
                         return false;
                     }
                 }
+                // ✅ NEW: Date filters
+                if let Some(ref date_from) = f.date_from {
+                    if !date_from.trim().is_empty() {
+                        if let Ok(parsed_date) = NaiveDate::parse_from_str(date_from, "%Y-%m-%d") {
+                            let inv_date = inv.created_at.date(); // ✅ FIXED: direct .date()
+                            if inv_date < parsed_date {
+                                return false;
+                            }
+                        }
+                    }
+                }
 
+                // Date To filter
+                if let Some(ref date_to) = f.date_to {
+                    if !date_to.trim().is_empty() {
+                        if let Ok(parsed_date) = NaiveDate::parse_from_str(date_to, "%Y-%m-%d") {
+                            let inv_date = inv.created_at.date(); // ✅ FIXED: direct .date()
+                            if inv_date > parsed_date {
+                                return false;
+                            }
+                        }
+                    }
+                }
                 true
             });
         }

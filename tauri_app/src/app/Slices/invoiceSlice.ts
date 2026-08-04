@@ -106,6 +106,8 @@ export interface InvoiceFilterDto {
   status?: string | null;
   min_grand_total?: number | null;
   max_grand_total?: number | null;
+  date_from?: string | null;   // Format: "YYYY-MM-DD"
+  date_to?: string | null;
 }
 
 export interface InvoiceState {

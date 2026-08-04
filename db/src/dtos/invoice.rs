@@ -92,4 +92,6 @@ pub struct InvoiceFilterDto {
     pub status: Option<String>,
     pub min_grand_total: Option<Decimal>,
     pub max_grand_total: Option<Decimal>,
+    pub date_from: Option<String>,   // Format: "YYYY-MM-DD"
+    pub date_to: Option<String>,  
 }

@@ -38,6 +38,7 @@ import {
     FaToggleOn,
     FaPrint,
     FaSpinner,
+    FaCalendarAlt
 } from "react-icons/fa";
 
 interface ColumnVisibility {
@@ -119,7 +120,8 @@ const Invoice_List: React.FC = () => {
     const [filterStatus, setFilterStatus] = useState<string>("");
     const [filterMinGrandTotal, setFilterMinGrandTotal] = useState<string>("");
     const [filterMaxGrandTotal, setFilterMaxGrandTotal] = useState<string>("");
-
+    const [filterDateFrom, setFilterDateFrom] = useState<string>("");
+    const [filterDateTo, setFilterDateTo] = useState<string>("");
     // Column Visibility
     const [visibleColumns, setVisibleColumns] = useState<ColumnVisibility>(() => {
         const saved = localStorage.getItem("invoice_list_columns");
@@ -257,7 +259,8 @@ const Invoice_List: React.FC = () => {
         if (filterStatus) filter.status = filterStatus;
         if (filterMinGrandTotal.trim()) filter.min_grand_total = parseFloat(filterMinGrandTotal);
         if (filterMaxGrandTotal.trim()) filter.max_grand_total = parseFloat(filterMaxGrandTotal);
-
+        if (filterDateFrom.trim()) filter.date_from = filterDateFrom.trim();
+        if (filterDateTo.trim()) filter.date_to = filterDateTo.trim();
         const hasFilters = Object.keys(filter).length > 0;
 
         // Debounce free-text fields slightly so we don't fire a request per keystroke
@@ -276,6 +279,8 @@ const Invoice_List: React.FC = () => {
         filterStatus,
         filterMinGrandTotal,
         filterMaxGrandTotal,
+        filterDateFrom,  // ✅ Add this
+        filterDateTo,
     ]);
 
     const resetFilters = useCallback(() => {
@@ -290,6 +295,8 @@ const Invoice_List: React.FC = () => {
         setFilterMaxGrandTotal("");
         setCurrentPage(1);
         dispatch(clearSelectedInvoice());
+        setFilterDateFrom("");  // ✅ Add this
+        setFilterDateTo("");
     }, [dispatch]);
 
     const handleSearchChange = (val: string) => {
@@ -330,7 +337,9 @@ const Invoice_List: React.FC = () => {
         (filterPaymentMethod ? 1 : 0) +
         (filterStatus ? 1 : 0) +
         (filterMinGrandTotal ? 1 : 0) +
-        (filterMaxGrandTotal ? 1 : 0);
+        (filterMaxGrandTotal ? 1 : 0) +
+        (filterDateFrom ? 1 : 0) +     // ✅ Add this
+        (filterDateTo ? 1 : 0);
 
     // CSV Exporter
     const handleExportCSV = useCallback(() => {
@@ -510,8 +519,9 @@ const Invoice_List: React.FC = () => {
                 {/* ROW 2, 3 & 4 — revealed together by "More Filters" (auto-applies, no Apply button) */}
                 {showMoreFilters && (
                     <div className="space-y-3 w-full pt-1 border-t border-gray-100">
-                        {/* ROW 2: Invoice Number, Payment Method, Min Grand Total */}
+                        {/* ROW 2: Invoice Number, Payment Method, Grand Total */}
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
+                            {/* Invoice Number */}
                             <div className="flex flex-col gap-1 w-full">
                                 <label className="text-[11px] font-semibold text-gray-600 flex items-center gap-1.5">
                                     <FaFileInvoiceDollar className="text-gray-400 text-[10px]" /> Invoice Number:
@@ -525,6 +535,7 @@ const Invoice_List: React.FC = () => {
                                 />
                             </div>
 
+                            {/* Payment Method */}
                             <div className="flex flex-col gap-1 w-full">
                                 <label className="text-[11px] font-semibold text-gray-600 flex items-center gap-1.5">
                                     <FaMoneyBillWave className="text-gray-400 text-[10px]" /> Payment Method:
@@ -543,6 +554,7 @@ const Invoice_List: React.FC = () => {
                                 </select>
                             </div>
 
+                            {/* Grand Total (Min – Max) */}
                             <div className="flex flex-col gap-1 w-full">
                                 <label className="text-[11px] font-semibold text-gray-600">
                                     Grand Total (Min – Max):
@@ -567,24 +579,55 @@ const Invoice_List: React.FC = () => {
                             </div>
                         </div>
 
-                        {/* ROW 3: Multi-select — pick several Customers / Employees at once */}
+                        {/* ✅ NEW ROW: Date From – Date To, Customer, Employee — ALL IN ONE ROW */}
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
-                            <MultiSelect
-                                label="Customer"
-                                icon={<FaUser className="text-xs" />}
-                                options={customers.map((c: any) => ({ id: c.id, name: c.name }))}
-                                selected={filterCustomerIds}
-                                onChange={setFilterCustomerIds}
-                                placeholder="All Customers"
-                            />
-                            <MultiSelect
-                                label="Employee"
-                                icon={<FaUserTie className="text-xs" />}
-                                options={employees.map((e: any) => ({ id: e.id, name: e.name }))}
-                                selected={filterEmployeeIds}
-                                onChange={setFilterEmployeeIds}
-                                placeholder="All Employees"
-                            />
+                            {/* Date From – Date To */}
+                            <div className="flex flex-col gap-1 w-full">
+                                <label className="text-[11px] font-semibold text-gray-600 flex items-center gap-1.5">
+                                    <FaCalendarAlt className="text-gray-400 text-[10px]" /> Date From – Date To:
+                                </label>
+                                <div className="flex items-center gap-1.5">
+                                    <input
+                                        type="date"
+                                        value={filterDateFrom}
+                                        onChange={(e) => setFilterDateFrom(e.target.value)}
+                                        className="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all cursor-pointer"
+                                        style={{ colorScheme: 'light' }}
+                                    />
+                                    <span className="text-gray-300 text-xs">–</span>
+                                    <input
+                                        type="date"
+                                        value={filterDateTo}
+                                        onChange={(e) => setFilterDateTo(e.target.value)}
+                                        className="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all cursor-pointer"
+                                        style={{ colorScheme: 'light' }}
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Customer MultiSelect */}
+                            <div className="flex flex-col gap-1 w-full">
+                                <MultiSelect
+                                    label="Customer"
+                                    icon={<FaUser className="text-xs" />}
+                                    options={customers.map((c: any) => ({ id: c.id, name: c.name }))}
+                                    selected={filterCustomerIds}
+                                    onChange={setFilterCustomerIds}
+                                    placeholder="All Customers"
+                                />
+                            </div>
+
+                            {/* Employee MultiSelect */}
+                            <div className="flex flex-col gap-1 w-full">
+                                <MultiSelect
+                                    label="Employee"
+                                    icon={<FaUserTie className="text-xs" />}
+                                    options={employees.map((e: any) => ({ id: e.id, name: e.name }))}
+                                    selected={filterEmployeeIds}
+                                    onChange={setFilterEmployeeIds}
+                                    placeholder="All Employees"
+                                />
+                            </div>
                         </div>
                     </div>
                 )}
@@ -661,6 +704,7 @@ const Invoice_List: React.FC = () => {
                                 </span>
                             );
                         })}
+
                         {filterEmployeeIds.map((id) => {
                             const emp = employees.find((e: any) => e.id === id);
                             return (
@@ -680,7 +724,32 @@ const Invoice_List: React.FC = () => {
                                 </span>
                             );
                         })}
+                        {filterDateFrom && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-medium">
+                                From: {filterDateFrom}
+                                <button
+                                    onClick={() => setFilterDateFrom("")}
+                                    className="hover:text-indigo-900 cursor-pointer"
+                                >
+                                    <FaTimes className="text-[8px]" />
+                                </button>
+                            </span>
+                        )}
+
+                        {/* ✅ Date To chip */}
+                        {filterDateTo && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-medium">
+                                To: {filterDateTo}
+                                <button
+                                    onClick={() => setFilterDateTo("")}
+                                    className="hover:text-indigo-900 cursor-pointer"
+                                >
+                                    <FaTimes className="text-[8px]" />
+                                </button>
+                            </span>
+                        )}
                     </div>
+
                 )}
 
                 {/* Action Buttons Row — no Apply Filters button, filters auto-apply on change */}

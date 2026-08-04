@@ -18,7 +18,7 @@ import logo from '../../src/assets/madd-admin.png';
 
 const menuItems = [
 { label: "Dashboard", icon: FaHome, path: "/" },
-  { label: "Company", icon: FaBuilding, path: "/app" },
+  { label: "Company", icon: FaBuilding, path: "/company" },
   { label: "Brand", icon: FaTrademark, path: "/brand" },
   { label: "Products", icon: FaBoxOpen, path: "/products" },
   { label: "Invoice", icon: FaFileInvoiceDollar , path: "/invoices" },

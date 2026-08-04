@@ -29,9 +29,9 @@ export const router = createBrowserRouter([
             // Dashboard & Existing Routes
             { path: "/", element: <Dashboard /> },
 
-            { path: "/app", element: <Company_List /> },
-            { path: "/app_create", element: <Company_create_update /> },
-            { path: "/app_create/:id", element: <Company_create_update /> },
+            { path: "/company", element: <Company_List /> },
+            { path: "/company/create", element: <Company_create_update /> },
+            { path: "/company/edit/:id", element: <Company_create_update /> },
 
             { path: "/brand", element: <Brand_List /> },
             { path: "/brand_create", element: <Brand_create_update /> },

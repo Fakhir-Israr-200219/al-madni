@@ -1,12 +1,48 @@
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
 import { invoke } from "@tauri-apps/api/core";
 
-// Types
+// ============================================================
+// TYPES — Complete Company Model (matches backend)
+// ============================================================
+
 export interface CompanyModel {
   id: number;
   name: string;
+  email: string | null;
   phone: string | null;
+  address: string | null;
+  city: string | null;
+  logo_url: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string | null;
 }
+
+// DTOs for Create & Update
+export interface CreateCompanyInput {
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  city?: string | null;
+  logo_url?: string | null;
+  is_active?: boolean | null;
+}
+
+export interface UpdateCompanyInput {
+  id: number;
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  city?: string | null;
+  logo_url?: string | null;
+  is_active?: boolean | null;
+}
+
+// ============================================================
+// STATE
+// ============================================================
 
 interface CompanyState {
   companies: CompanyModel[];
@@ -24,8 +60,11 @@ const initialState: CompanyState = {
   statusColor: "black",
 };
 
-// --- Thunks (Async Tauri Invokes) ---
+// ============================================================
+// THUNKS
+// ============================================================
 
+// 1. Fetch All Companies
 export const fetchCompanies = createAsyncThunk(
   "company/fetchCompanies",
   async (_, { rejectWithValue }) => {
@@ -38,12 +77,13 @@ export const fetchCompanies = createAsyncThunk(
   }
 );
 
+// 2. Register Company — Complete fields
 export const registerCompany = createAsyncThunk(
   "company/registerCompany",
-  async (payload: { name: string; phone: string | null }, { dispatch, rejectWithValue }) => {
+  async (payload: CreateCompanyInput, { dispatch, rejectWithValue }) => {
     try {
       const response = await invoke<CompanyModel>("register_company_command", { payload });
-      dispatch(fetchCompanies()); // Nayi list automatically fetch karega
+      dispatch(fetchCompanies());
       return response;
     } catch (error: any) {
       return rejectWithValue(error.message || "Failed to register company");
@@ -51,9 +91,10 @@ export const registerCompany = createAsyncThunk(
   }
 );
 
+// 3. Update Company — Complete fields
 export const updateCompany = createAsyncThunk(
   "company/updateCompany",
-  async (payload: { id: number; name: string; phone: string | null }, { dispatch, rejectWithValue }) => {
+  async (payload: UpdateCompanyInput, { dispatch, rejectWithValue }) => {
     try {
       const response = await invoke<CompanyModel>("update_company_command", { payload });
       dispatch(fetchCompanies());
@@ -64,6 +105,7 @@ export const updateCompany = createAsyncThunk(
   }
 );
 
+// 4. Search Company By ID
 export const searchCompanyById = createAsyncThunk(
   "company/searchCompanyById",
   async (id: number, { rejectWithValue }) => {
@@ -76,6 +118,7 @@ export const searchCompanyById = createAsyncThunk(
   }
 );
 
+// 5. Delete Company
 export const deleteCompany = createAsyncThunk(
   "company/deleteCompany",
   async (id: number, { dispatch, rejectWithValue }) => {
@@ -89,7 +132,10 @@ export const deleteCompany = createAsyncThunk(
   }
 );
 
-// --- Slice ---
+// ============================================================
+// SLICE
+// ============================================================
+
 const companySlice = createSlice({
   name: "company",
   initialState,
@@ -104,17 +150,21 @@ const companySlice = createSlice({
     resetStatus: (state) => {
       state.statusMsg = "";
       state.statusColor = "black";
-    }
+    },
   },
   extraReducers: (builder) => {
     builder
-      // Fetch Companies
+      // ===== Fetch Companies =====
       .addCase(fetchCompanies.pending, (state) => {
         state.loading = true;
+        state.statusMsg = "Loading companies...";
+        state.statusColor = "blue";
       })
       .addCase(fetchCompanies.fulfilled, (state, action) => {
         state.loading = false;
         state.companies = action.payload;
+        state.statusMsg = `${action.payload.length} companies loaded.`;
+        state.statusColor = "green";
       })
       .addCase(fetchCompanies.rejected, (state, action) => {
         state.loading = false;
@@ -122,61 +172,69 @@ const companySlice = createSlice({
         state.statusColor = "red";
       })
 
-      // Register Company
+      // ===== Register Company =====
       .addCase(registerCompany.pending, (state) => {
-        state.statusMsg = "Saving...";
+        state.statusMsg = "Saving company...";
         state.statusColor = "blue";
       })
       .addCase(registerCompany.fulfilled, (state, action) => {
-        state.statusMsg = `Success! Saved with ID: ${action.payload.id}`;
+        state.statusMsg = `✅ "${action.payload.name}" saved successfully! (ID: ${action.payload.id})`;
         state.statusColor = "green";
       })
       .addCase(registerCompany.rejected, (state, action) => {
-        state.statusMsg = `Error: ${action.payload}`;
+        state.statusMsg = `❌ Error: ${action.payload}`;
         state.statusColor = "red";
       })
 
-      // Update Company
+      // ===== Update Company =====
       .addCase(updateCompany.pending, (state) => {
-        state.statusMsg = "Updating...";
+        state.statusMsg = "Updating company...";
         state.statusColor = "blue";
       })
       .addCase(updateCompany.fulfilled, (state, action) => {
-        state.statusMsg = `Success! Company ID: ${action.payload.id} updated.`;
+        state.statusMsg = `✅ "${action.payload.name}" updated successfully! (ID: ${action.payload.id})`;
         state.statusColor = "green";
       })
       .addCase(updateCompany.rejected, (state, action) => {
-        state.statusMsg = `Error: ${action.payload}`;
+        state.statusMsg = `❌ Error: ${action.payload}`;
         state.statusColor = "red";
       })
 
-      // Search Company
+      // ===== Search Company =====
+      .addCase(searchCompanyById.pending, (state) => {
+        state.statusMsg = "Searching...";
+        state.statusColor = "blue";
+      })
       .addCase(searchCompanyById.fulfilled, (state, action) => {
         state.searchedCompany = action.payload;
-        state.statusMsg = `Found company: ${action.payload.name}`;
+        state.statusMsg = `✅ Found: ${action.payload.name} (ID: ${action.payload.id})`;
         state.statusColor = "green";
       })
       .addCase(searchCompanyById.rejected, (state, action) => {
         state.searchedCompany = null;
-        state.statusMsg = `Error: ${action.payload}`;
+        state.statusMsg = `❌ Error: ${action.payload}`;
         state.statusColor = "red";
       })
 
-      // Delete Company
+      // ===== Delete Company =====
       .addCase(deleteCompany.pending, (state) => {
-        state.statusMsg = "Deleting...";
+        state.statusMsg = "Deleting company...";
         state.statusColor = "blue";
       })
       .addCase(deleteCompany.fulfilled, (state, action) => {
-        state.statusMsg = `Company ID: ${action.payload} deleted successfully.`;
+        state.statusMsg = `✅ Company ID ${action.payload} deleted successfully.`;
         state.statusColor = "green";
       })
       .addCase(deleteCompany.rejected, (state, action) => {
-        state.statusMsg = `Error: ${action.payload}`;
+        state.statusMsg = `❌ Error: ${action.payload}`;
         state.statusColor = "red";
       });
   },
 });
+
+// ============================================================
+// EXPORTS
+// ============================================================
 
 export const { clearSearchedCompany, setStatus, resetStatus } = companySlice.actions;
 export default companySlice.reducer;

@@ -642,7 +642,7 @@ const Product_List: React.FC = () => {
                       {visibleColumns.name && (
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-2.5">
-                            {p.image_url ? (
+                            {p.image_url && (p.image_url.startsWith('/') || p.image_url.includes(':')) ? (
                               <img
                                 src={convertFileSrc(p.image_url)}
                                 alt={p.name}
@@ -677,8 +677,8 @@ const Product_List: React.FC = () => {
                         <td className="py-3 px-4">
                           <span
                             className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${isLowStock
-                                ? "bg-red-50 text-red-700 border border-red-200"
-                                : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                              ? "bg-red-50 text-red-700 border border-red-200"
+                              : "bg-emerald-50 text-emerald-700 border border-emerald-200"
                               }`}
                           >
                             {p.quantity} {p.unit || "pcs"}
@@ -702,8 +702,8 @@ const Product_List: React.FC = () => {
                         <td className="py-3 px-4">
                           <span
                             className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium ${p.is_active
-                                ? "bg-emerald-50 text-emerald-700 border border-emerald-100"
-                                : "bg-gray-100 text-gray-500 border border-gray-200"
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-100"
+                              : "bg-gray-100 text-gray-500 border border-gray-200"
                               }`}
                           >
                             {p.is_active ? "Active" : "Inactive"}

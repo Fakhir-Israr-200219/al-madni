@@ -243,8 +243,8 @@ const Product_create_update: React.FC = () => {
   const uploadProductImage = async (sourcePath: string, fileName: string): Promise<string> => {
     try {
       const savedPath = await invoke<string>("copy_product_image_command", {
-        source_path: sourcePath,
-        file_name: fileName,
+        sourcePath: sourcePath,
+        fileName: fileName,
       });
       return savedPath;
     } catch (err) {

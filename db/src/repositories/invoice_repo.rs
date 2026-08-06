@@ -38,9 +38,7 @@ impl InvoiceRepository {
             discount_amount: Set(dto.discount_amount.unwrap_or(Decimal::ZERO)),
             tax_amount: Set(dto.tax_amount.unwrap_or(Decimal::ZERO)),
             grand_total: Set(dto.grand_total),
-            paid_amount: Set(dto.paid_amount),
             due_amount: Set(dto.due_amount.unwrap_or(Decimal::ZERO)),
-            payment_method: Set(dto.payment_method),
             status: Set(dto.status),
             created_at: ActiveValue::NotSet,
             updated_at: ActiveValue::NotSet,
@@ -99,10 +97,8 @@ impl InvoiceRepository {
                 db_invoice.total_amount = Set(dto.total_amount);
                 db_invoice.discount_amount = Set(dto.discount_amount.unwrap_or(Decimal::ZERO));
                 db_invoice.tax_amount = Set(dto.tax_amount.unwrap_or(Decimal::ZERO));
-                db_invoice.grand_total = Set(dto.grand_total);
-                db_invoice.paid_amount = Set(dto.paid_amount);
-                db_invoice.due_amount = Set(dto.due_amount.unwrap_or(Decimal::ZERO));
-                db_invoice.payment_method = Set(dto.payment_method);
+                db_invoice.grand_total = Set(dto.grand_total);      
+                db_invoice.due_amount = Set(dto.due_amount.unwrap_or(Decimal::ZERO));              
                 db_invoice.status = Set(dto.status);
                 db_invoice.updated_at = Set(Some(chrono::Utc::now().naive_utc()));
 

@@ -255,7 +255,6 @@ const Invoice_List: React.FC = () => {
         if (filterInvoiceNumber.trim()) filter.invoice_number = filterInvoiceNumber.trim();
         if (filterCustomerIds.length > 0) filter.customer_ids = filterCustomerIds;
         if (filterEmployeeIds.length > 0) filter.employee_ids = filterEmployeeIds;
-        if (filterPaymentMethod) filter.payment_method = filterPaymentMethod;
         if (filterStatus) filter.status = filterStatus;
         if (filterMinGrandTotal.trim()) filter.min_grand_total = parseFloat(filterMinGrandTotal);
         if (filterMaxGrandTotal.trim()) filter.max_grand_total = parseFloat(filterMaxGrandTotal);
@@ -359,7 +358,6 @@ const Invoice_List: React.FC = () => {
             "Grand Total",
             "Paid",
             "Due",
-            "Payment Method",
             "Status",
             "Created At",
         ];
@@ -373,9 +371,7 @@ const Invoice_List: React.FC = () => {
             toNum(inv.discount_amount),
             toNum(inv.tax_amount),
             toNum(inv.grand_total),
-            toNum(inv.paid_amount),
             toNum(inv.due_amount),
-            `"${inv.payment_method.replace(/"/g, '""')}"`,
             inv.status,
             inv.created_at,
         ]);
@@ -533,26 +529,7 @@ const Invoice_List: React.FC = () => {
                                     onChange={(e) => setFilterInvoiceNumber(e.target.value)}
                                     className="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 placeholder-gray-400 outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all"
                                 />
-                            </div>
-
-                            {/* Payment Method */}
-                            <div className="flex flex-col gap-1 w-full">
-                                <label className="text-[11px] font-semibold text-gray-600 flex items-center gap-1.5">
-                                    <FaMoneyBillWave className="text-gray-400 text-[10px]" /> Payment Method:
-                                </label>
-                                <select
-                                    value={filterPaymentMethod}
-                                    onChange={(e) => setFilterPaymentMethod(e.target.value)}
-                                    className="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all cursor-pointer capitalize"
-                                >
-                                    <option value="">All Methods</option>
-                                    {PAYMENT_METHOD_OPTIONS.map((m) => (
-                                        <option key={m} value={m} className="capitalize">
-                                            {m.replace("_", " ")}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
+                            </div>                           
 
                             {/* Grand Total (Min – Max) */}
                             <div className="flex flex-col gap-1 w-full">
@@ -862,7 +839,6 @@ const Invoice_List: React.FC = () => {
                                 {visibleColumns.customer && <th className="py-3 px-4">Customer</th>}
                                 {visibleColumns.employee && <th className="py-3 px-4">Employee</th>}
                                 {visibleColumns.amounts && <th className="py-3 px-4">Grand Total / Due</th>}
-                                {visibleColumns.payment_method && <th className="py-3 px-4">Payment Method</th>}
                                 {visibleColumns.status && <th className="py-3 px-4">Status</th>}
                                 {visibleColumns.created_at && <th className="py-3 px-4">Created</th>}
                                 {visibleColumns.actions && <th className="py-3 px-4 text-right">Actions</th>}
@@ -911,11 +887,7 @@ const Invoice_List: React.FC = () => {
                                                     </p>
                                                 </td>
                                             )}
-                                            {visibleColumns.payment_method && (
-                                                <td className="py-3 px-4 capitalize">
-                                                    {inv.payment_method.replace("_", " ")}
-                                                </td>
-                                            )}
+                                           
                                             {visibleColumns.status && (
                                                 <td className="py-3 px-4">
                                                     <span

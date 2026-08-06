@@ -33,7 +33,6 @@ const statusColors: Record<string, string> = {
 const InvoicePrintable = forwardRef<HTMLDivElement, InvoicePrintableProps>(
   ({ invoice: inv, products, paperSize }, ref) => {
     const grandTotal = toNum(inv.grand_total);
-    const paidAmount = toNum(inv.paid_amount);
     const dueAmount = toNum(inv.due_amount);
     const totalAmount = toNum(inv.total_amount);
     const discountAmount = toNum(inv.discount_amount);
@@ -81,10 +80,7 @@ const InvoicePrintable = forwardRef<HTMLDivElement, InvoicePrintableProps>(
             <p className="text-gray-700">
               <span className="font-semibold text-gray-900">Employee:</span> {inv.employee_name || "—"}
             </p>
-            <p className="text-gray-700 capitalize">
-              <span className="font-semibold text-gray-900">Payment:</span>{" "}
-              {inv.payment_method.replace("_", " ")}
-            </p>
+            
             <p className="text-gray-700">
               <span className="font-semibold text-gray-900">Invoice ID:</span> #{inv.id}
             </p>
@@ -165,13 +161,7 @@ const InvoicePrintable = forwardRef<HTMLDivElement, InvoicePrintableProps>(
             <div className="flex justify-between text-base font-black text-gray-900 border-t border-gray-200 pt-2 mt-2">
               <span>Grand Total</span>
               <span>Rs. {grandTotal.toLocaleString()}</span>
-            </div>
-
-            <div className="flex justify-between text-emerald-600 font-semibold">
-              <span>Paid Amount</span>
-              <span>Rs. {paidAmount.toLocaleString()}</span>
-            </div>
-
+            </div>          
             <div className={`flex justify-between font-bold ${dueAmount > 0 ? "text-red-500" : "text-gray-700"}`}>
               <span>{dueAmount > 0 ? "Due Amount" : "Change / Overpaid"}</span>
               <span>Rs. {Math.abs(dueAmount).toLocaleString()}</span>

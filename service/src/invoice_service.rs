@@ -37,11 +37,7 @@ impl InvoiceService {
             }
         }
 
-        if dto.payment_method.trim().is_empty() {
-            return Err(AppError::Validation(
-                "Payment method cannot be empty!".to_owned(),
-            ));
-        }
+       
 
         if dto.status.trim().is_empty() {
             return Err(AppError::Validation(
@@ -88,11 +84,7 @@ impl InvoiceService {
             }
         }
 
-        if dto.payment_method.trim().is_empty() {
-            return Err(AppError::Validation(
-                "Payment method cannot be empty!".to_owned(),
-            ));
-        }
+        
 
         if dto.status.trim().is_empty() {
             return Err(AppError::Validation(
@@ -144,9 +136,7 @@ impl InvoiceService {
             discount_amount: dto.discount_amount,
             tax_amount: dto.tax_amount,
             grand_total: dto.grand_total,
-            paid_amount: dto.paid_amount,
             due_amount: dto.due_amount,
-            payment_method: dto.payment_method,
             status: dto.status,
             items: dto.items, // <-- Missing field added here
             created_at: Some(created_at.to_string()),
@@ -220,7 +210,6 @@ impl InvoiceService {
                 if let Some(ref search) = f.search {
                     let term = search.to_lowercase();
                     let match_inv = inv.invoice_number.to_lowercase().contains(&term);
-                    let match_pm = inv.payment_method.to_lowercase().contains(&term);
                     let match_st = inv.status.to_lowercase().contains(&term);
                     let match_cust = inv
                         .customer_name
@@ -231,7 +220,7 @@ impl InvoiceService {
                         .as_ref()
                         .map_or(false, |e| e.to_lowercase().contains(&term));
 
-                    if !(match_inv || match_pm || match_st || match_cust || match_emp) {
+                    if !(match_inv || match_st || match_cust || match_emp) {
                         return false;
                     }
                 }
@@ -270,17 +259,6 @@ impl InvoiceService {
 
                 if let Some(ref emp_ids) = f.employee_ids {
                     if !emp_ids.is_empty() && !emp_ids.contains(&inv.employee_id) {
-                        return false;
-                    }
-                }
-
-                if let Some(ref pm) = f.payment_method {
-                    if !pm.trim().is_empty()
-                        && !inv
-                            .payment_method
-                            .to_lowercase()
-                            .contains(&pm.to_lowercase())
-                    {
                         return false;
                     }
                 }

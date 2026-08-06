@@ -1,3 +1,4 @@
+// migrations/..._create_invoice.rs
 use sea_orm_migration::{prelude::*, schema::*};
 
 #[derive(DeriveMigrationName)]
@@ -12,20 +13,15 @@ impl MigrationTrait for Migration {
                     .table(Invoice::Table)
                     .if_not_exists()
                     .col(pk_auto(Invoice::Id))
-                    .col(
-                        string(Invoice::InvoiceNumber)
-                            .unique_key(), // Unique invoice identifier
-                    )
-                    .col(integer_null(Invoice::CustomerId)) // Nullable if Walk-in customer
-                    .col(integer(Invoice::EmployeeId))     // Cashier / Employee
-                    .col(decimal(Invoice::TotalAmount))     // Gross total before discount/tax
+                    .col(string(Invoice::InvoiceNumber).unique_key())
+                    .col(integer_null(Invoice::CustomerId))
+                    .col(integer(Invoice::EmployeeId))
+                    .col(decimal(Invoice::TotalAmount))
                     .col(decimal(Invoice::DiscountAmount).default(0.0))
                     .col(decimal(Invoice::TaxAmount).default(0.0))
-                    .col(decimal(Invoice::GrandTotal))     // Final payable amount
-                    .col(decimal(Invoice::PaidAmount))      // Amount paid by customer
-                    .col(decimal(Invoice::DueAmount).default(0.0))    // Remaining balance
-                    .col(string(Invoice::PaymentMethod))   // "Cash", "Card", "Online", "Multiple"
-                    .col(string(Invoice::Status))          // "Paid", "Partial", "Pending", "Cancelled"
+                    .col(decimal(Invoice::GrandTotal))
+                    .col(decimal(Invoice::DueAmount).default(0.0))
+                    .col(string(Invoice::Status))
                     .col(timestamp(Invoice::CreatedAt).default(Expr::current_timestamp()))
                     .col(timestamp_null(Invoice::UpdatedAt))
                     .foreign_key(
@@ -68,9 +64,7 @@ pub enum Invoice {
     DiscountAmount,
     TaxAmount,
     GrandTotal,
-    PaidAmount,
     DueAmount,
-    PaymentMethod,
     Status,
     CreatedAt,
     UpdatedAt,

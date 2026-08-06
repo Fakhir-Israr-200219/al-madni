@@ -26,6 +26,7 @@ export interface InvoiceItemModel {
   created_at: string;
 }
 
+// ✅ Updated CreateInvoiceDto — removed paid_amount & payment_method
 export interface CreateInvoiceDto {
   invoice_number: string;
   customer_id?: number | null;
@@ -34,14 +35,13 @@ export interface CreateInvoiceDto {
   discount_amount?: number | null;
   tax_amount?: number | null;
   grand_total: number;
-  paid_amount: number;
-  due_amount?: number | null;
-  payment_method: string;
+  due_amount?: number | null;          // ✅ Only due_amount
   status: string;
   items?: InvoiceItemInputDto[] | null;
   created_at?: string | null;
 }
 
+// ✅ Updated UpdateInvoiceDto — removed paid_amount & payment_method
 export interface UpdateInvoiceDto {
   id: number;
   invoice_number: string;
@@ -51,13 +51,12 @@ export interface UpdateInvoiceDto {
   discount_amount?: number | null;
   tax_amount?: number | null;
   grand_total: number;
-  paid_amount: number;
-  due_amount?: number | null;
-  payment_method: string;
+  due_amount?: number | null;          // ✅ Only due_amount
   status: string;
   created_at?: string | null;
 }
 
+// ✅ Updated InvoiceResponseDto — removed paid_amount & payment_method
 export interface InvoiceResponseDto {
   id: number;
   invoice_number: string;
@@ -67,9 +66,7 @@ export interface InvoiceResponseDto {
   discount_amount: number;
   tax_amount: number;
   grand_total: number;
-  paid_amount: number;
-  due_amount: number;
-  payment_method: string;
+  due_amount: number;                  // ✅ Only due_amount
   status: string;
   created_at: string;
   updated_at: string | null;
@@ -77,6 +74,7 @@ export interface InvoiceResponseDto {
   employee_name: string | null;
 }
 
+// ✅ Updated InvoiceWithItemsResponseDto — removed paid_amount & payment_method
 export interface InvoiceWithItemsResponseDto {
   id: number;
   invoice_number: string;
@@ -86,9 +84,7 @@ export interface InvoiceWithItemsResponseDto {
   discount_amount: number;
   tax_amount: number;
   grand_total: number;
-  paid_amount: number;
-  due_amount: number;
-  payment_method: string;
+  due_amount: number;                  // ✅ Only due_amount
   status: string;
   created_at: string;
   updated_at: string | null;
@@ -97,6 +93,7 @@ export interface InvoiceWithItemsResponseDto {
   items: InvoiceItemModel[];
 }
 
+// ✅ Updated InvoiceFilterDto — removed payment_method
 export interface InvoiceFilterDto {
   search?: string | null;
   invoice_number?: string | null;
@@ -104,11 +101,10 @@ export interface InvoiceFilterDto {
   customer_ids?: number[] | null;
   employee_id?: number | null;
   employee_ids?: number[] | null;
-  payment_method?: string | null;
-  status?: string | null;
+  status?: string | null;              // ✅ Only status
   min_grand_total?: number | null;
   max_grand_total?: number | null;
-  date_from?: string | null;   // Format: "YYYY-MM-DD"
+  date_from?: string | null;
   date_to?: string | null;
 }
 
@@ -156,14 +152,13 @@ export const fetchInvoiceById = createAsyncThunk(
   }
 );
 
-// 3. Fetch Invoice With Line Items - FIXED ✅
+// 3. Fetch Invoice With Line Items
 export const fetchInvoiceWithItems = createAsyncThunk(
   'invoice/fetchWithItems',
   async (invoiceId: number, { rejectWithValue }) => {
     try {
-      // ✅ CORRECT: backend 'invoiceId' expect kar raha hai (camelCase)
       return await invoke<InvoiceWithItemsResponseDto>('get_invoice_with_line_items_command', {
-        invoiceId: invoiceId,  // <-- 'invoiceId' (camelCase)
+        invoiceId: invoiceId,
       });
     } catch (error: any) {
       console.error('Tauri invoke error:', error);
@@ -272,7 +267,7 @@ const invoiceSlice = createSlice({
         state.error = action.payload as string;
       })
 
-      // Fetch With Items - FIXED ✅
+      // Fetch With Items
       .addCase(fetchInvoiceWithItems.pending, (state) => {
         state.loading = true;
         state.error = null;

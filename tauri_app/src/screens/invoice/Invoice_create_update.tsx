@@ -32,7 +32,6 @@ import {
   FaPlus,
   FaTimes,
   FaBoxOpen,
-  FaSyncAlt,
   FaLock,
   FaCalendarAlt,
 } from "react-icons/fa";
@@ -45,8 +44,7 @@ const toNum = (val: unknown): number => {
   return Number.isFinite(n) ? n : 0;
 };
 
-const STATUS_OPTIONS = ["pending", "paid", "partial", "cancelled", "refunded"];
-const PAYMENT_METHOD_OPTIONS = ["cash", "card", "bank_transfer", "credit"];
+const STATUS_OPTIONS = ["partial", "paid", "cancelled"];
 
 interface LineItemRow {
   key: string;
@@ -254,7 +252,10 @@ const Invoice_Create_Update: React.FC = () => {
   const { id } = useParams();
   const isEdit = Boolean(id);
 
-  const { selectedInvoiceWithItems, statusMsg, error, loading } = useSelector(
+  // const { selectedInvoiceWithItems, statusMsg, error, loading } = useSelector(
+  //   (state: RootState) => state.invoice
+  // );
+  const { selectedInvoiceWithItems, loading } = useSelector(
     (state: RootState) => state.invoice
   );
   const { products } = useSelector((state: RootState) => state.product);
@@ -265,9 +266,7 @@ const Invoice_Create_Update: React.FC = () => {
   const [invoiceNumber, setInvoiceNumber] = useState<string>("");
   const [customerId, setCustomerId] = useState<number | null>(null);
   const [employeeId, setEmployeeId] = useState<number | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<string>("cash");
   const [status, setStatus] = useState<string>("pending");
-  const [paidAmount, setPaidAmount] = useState<number | "">(0);
   const [taxAmount, setTaxAmount] = useState<number | "">(0);
   const [extraDiscount, setExtraDiscount] = useState<number | "">(0);
 
@@ -323,9 +322,7 @@ const Invoice_Create_Update: React.FC = () => {
       setInvoiceNumber(selectedInvoiceWithItems.invoice_number);
       setCustomerId(selectedInvoiceWithItems.customer_id);
       setEmployeeId(selectedInvoiceWithItems.employee_id);
-      setPaymentMethod(selectedInvoiceWithItems.payment_method);
       setStatus(selectedInvoiceWithItems.status);
-      setPaidAmount(toNum(selectedInvoiceWithItems.paid_amount));
       setTaxAmount(toNum(selectedInvoiceWithItems.tax_amount));
       setExtraDiscount(toNum(selectedInvoiceWithItems.discount_amount));
     }
@@ -404,11 +401,11 @@ const Invoice_Create_Update: React.FC = () => {
     const discountAmount = itemsDiscount + toNum(extraDiscount);
     const tax = toNum(taxAmount);
     const grandTotal = Math.max(totalAmount - discountAmount + tax, 0);
-    const paid = toNum(paidAmount);
-    const due = grandTotal - paid;
+    
+    const due = grandTotal;
 
-    return { totalAmount, itemsDiscount, discountAmount, tax, grandTotal, paid, due };
-  }, [rows, extraDiscount, taxAmount, paidAmount, computeLine]);
+    return { totalAmount, itemsDiscount, discountAmount, tax, grandTotal, due };
+  }, [rows, extraDiscount, taxAmount, computeLine]);
 
   /* ---------- Save / Reset / Delete ---------- */
 
@@ -431,9 +428,7 @@ const Invoice_Create_Update: React.FC = () => {
           discount_amount: totals.discountAmount || null,
           tax_amount: totals.tax || null,
           grand_total: totals.grandTotal,
-          paid_amount: totals.paid,
           due_amount: totals.due,
-          payment_method: paymentMethod,
           status,
           created_at: invoiceDate
         };
@@ -470,9 +465,7 @@ const Invoice_Create_Update: React.FC = () => {
           discount_amount: totals.discountAmount || null,
           tax_amount: totals.tax || null,
           grand_total: totals.grandTotal,
-          paid_amount: totals.paid,
           due_amount: totals.due,
-          payment_method: paymentMethod,
           status,
           items,
           created_at: invoiceDate,
@@ -512,9 +505,7 @@ const Invoice_Create_Update: React.FC = () => {
     setInvoiceNumber("");
     setCustomerId(null);
     setEmployeeId(null);
-    setPaymentMethod("cash");
     setStatus("pending");
-    setPaidAmount(0);
     setTaxAmount(0);
     setExtraDiscount(0);
     setRows([makeEmptyRow()]);
@@ -696,25 +687,7 @@ const Invoice_Create_Update: React.FC = () => {
                 icon={<FaUser className="text-gray-400 text-[10px]" />}
               />
 
-              {/* Payment Method */}
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                  <span className="flex items-center gap-1.5">
-                    <FaMoneyBillWave className="text-gray-400" /> Payment Method
-                  </span>
-                </label>
-                <select
-                  value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
-                  className={`${inputClass()} capitalize`}
-                >
-                  {PAYMENT_METHOD_OPTIONS.map((m) => (
-                    <option key={m} value={m} className="capitalize">
-                      {m.replace("_", " ")}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              
 
               {/* Status */}
               <div>
@@ -735,21 +708,7 @@ const Invoice_Create_Update: React.FC = () => {
                   ))}
                 </select>
               </div>
-
-              {/* Paid Amount */}
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                  Paid Amount
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={paidAmount}
-                  onChange={(e) => setPaidAmount(e.target.value === "" ? "" : Number(e.target.value))}
-                  className={inputClass()}
-                  placeholder="0.00"
-                />
-              </div>
+              
 
               {/* Invoice Date - Manual Input */}
               <div>
@@ -1034,12 +993,6 @@ const Invoice_Create_Update: React.FC = () => {
                 <div className="flex items-center justify-between pt-2 border-t border-gray-200 text-gray-900">
                   <span className="font-bold">Grand Total</span>
                   <span className="font-bold">Rs. {totals.grandTotal.toLocaleString()}</span>
-                </div>
-                <div className="flex items-center justify-between text-gray-500">
-                  <span>Paid</span>
-                  <span className="font-medium text-emerald-600">
-                    Rs. {totals.paid.toLocaleString()}
-                  </span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className={totals.due > 0 ? "text-red-500 font-semibold" : "text-gray-500"}>

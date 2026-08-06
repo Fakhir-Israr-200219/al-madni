@@ -24,6 +24,7 @@ import {
   FaTrashAlt,
 } from "react-icons/fa";
 import ConfirmDeleteModal from "../../components/ConfirmDeleteModal";
+import SearchableSelect from "../../components/SearchableSelect"; // ✅ Import
 
 const Employee_create_update = () => {
   const navigate = useNavigate();
@@ -89,10 +90,9 @@ const Employee_create_update = () => {
   const emailErr = touched && email.trim() !== "" && !/\S+@\S+\.\S+/.test(email);
 
   const inputClass = (err?: boolean) =>
-    `w-full px-3.5 py-2 text-xs text-gray-800 bg-gray-50/50 rounded-lg border transition-all duration-200 focus:bg-white outline-none ${
-      err
-        ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
-        : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+    `w-full px-3.5 py-2 text-xs text-gray-800 bg-gray-50/50 rounded-lg border transition-all duration-200 focus:bg-white outline-none ${err
+      ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
+      : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
 
   // SAVE / UPDATE
@@ -222,7 +222,6 @@ const Employee_create_update = () => {
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2 shrink-0">
-          {/* Delete Button (Only in Edit Mode) */}
           {isEdit && (
             <button
               type="button"
@@ -253,8 +252,8 @@ const Employee_create_update = () => {
             {isSubmitting
               ? "Saving..."
               : isEdit
-              ? "Update Employee"
-              : "Save Employee"}
+                ? "Update Employee"
+                : "Save Employee"}
           </button>
         </div>
       </div>
@@ -323,6 +322,19 @@ const Employee_create_update = () => {
 
             {/* Field 3: Phone Input */}
             <div>
+              <SearchableSelect
+                label="Assigned Role"
+                options={roles.map((role) => ({ id: role.id, name: role.name }))}
+                value={roleId}
+                onChange={(val) => setRoleId(val === "" ? "" : val)}
+                placeholder="-- Select System Role --"
+                required={false}
+                icon={<FaUserShield className="text-gray-400 text-[10px]" />}
+              />
+            </div>
+
+            {/* ✅ Field 4: Assigned Role – SearchableSelect */}
+            <div>
               <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
                   <FaPhone className="text-gray-400" /> Phone Number
@@ -335,29 +347,6 @@ const Employee_create_update = () => {
                 className={inputClass()}
                 placeholder="e.g. +1 234 567 890"
               />
-            </div>
-
-            {/* Field 4: Assigned Role Select */}
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                <span className="flex items-center gap-1.5">
-                  <FaUserShield className="text-gray-400" /> Assigned Role
-                </span>
-              </label>
-              <select
-                value={roleId}
-                onChange={(e) =>
-                  setRoleId(e.target.value === "" ? "" : Number(e.target.value))
-                }
-                className={inputClass()}
-              >
-                <option value="">-- Select System Role --</option>
-                {roles.map((role) => (
-                  <option key={role.id} value={role.id}>
-                    {role.name}
-                  </option>
-                ))}
-              </select>
             </div>
 
             {/* Field 5: POS Security PIN Code Input */}
@@ -404,8 +393,6 @@ const Employee_create_update = () => {
             </div>
           </div>
         </div>
-
-     
       </form>
 
       {/* CONFIRM DELETE MODAL */}

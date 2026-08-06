@@ -28,6 +28,7 @@ import {
   FaTrashAlt,
 } from "react-icons/fa";
 import ConfirmDeleteModal from "../../components/ConfirmDeleteModal";
+import SearchableSelect from "../../components/SearchableSelect";
 
 const Customer_create_update = () => {
   const navigate = useNavigate();
@@ -55,11 +56,11 @@ const Customer_create_update = () => {
 
   const [touched, setTouched] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const employeeErr = touched && !employeeId;
 
   // Delete Confirmation Modal State
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-
   // Fetch initial data on Mount
   useEffect(() => {
     dispatch(fetchAllCustomers(undefined));
@@ -111,10 +112,9 @@ const Customer_create_update = () => {
   const emailErr = touched && email.trim() !== "" && !emailRegex.test(email.trim());
 
   const inputClass = (err?: boolean) =>
-    `w-full px-3.5 py-2 text-xs text-gray-800 bg-gray-50/50 rounded-lg border transition-all duration-200 focus:bg-white outline-none ${
-      err
-        ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
-        : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+    `w-full px-3.5 py-2 text-xs text-gray-800 bg-gray-50/50 rounded-lg border transition-all duration-200 focus:bg-white outline-none ${err
+      ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
+      : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
 
   // SAVE / UPDATE
@@ -286,8 +286,8 @@ const Customer_create_update = () => {
             {isSubmitting
               ? "Saving..."
               : isEdit
-              ? "Update Customer"
-              : "Save Customer"}
+                ? "Update Customer"
+                : "Save Customer"}
           </button>
         </div>
       </div>
@@ -332,27 +332,17 @@ const Customer_create_update = () => {
             </div>
 
             {/* Assigned Employee */}
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                <span className="flex items-center gap-1.5">
-                  <FaUserTie className="text-gray-400" /> Assigned Employee
-                </span>
-              </label>
-              <select
-                value={employeeId}
-                onChange={(e) =>
-                  setEmployeeId(e.target.value ? Number(e.target.value) : "")
-                }
-                className={inputClass()}
-              >
-                <option value="">-- Select Employee --</option>
-                {employees?.map((emp: any) => (
-                  <option key={emp.id} value={emp.id}>
-                    {emp.name || emp.full_name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <SearchableSelect
+              label="Assigned Employee"
+              options={employees?.map((emp: any) => ({ id: emp.id, name: emp.name || emp.full_name || "Unnamed" })) ?? []}
+              value={employeeId ?? ""}
+              onChange={(val) => setEmployeeId(val === "" ? "" : val)}
+              placeholder="-- Select Employee --"
+              required={true}
+              error={employeeErr}
+              errorMessage="Please select an employee."
+              icon={<FaUserTie className="text-gray-400 text-[10px]" />}
+            />
 
             {/* Phone */}
             <div>

@@ -36,6 +36,7 @@ import {
   FaLock,
   FaCalendarAlt,
 } from "react-icons/fa";
+import SearchableSelect from "../../components/SearchableSelect";
 
 // rust_decimal serializes as a STRING by default unless "serde-float" is enabled.
 // Always coerce before doing math on any amount/price coming from the backend.
@@ -330,10 +331,10 @@ const Invoice_Create_Update: React.FC = () => {
     }
   }, [isEdit, id, selectedInvoiceWithItems]);
   useEffect(() => {
-  if (!isEdit && !invoiceNumber) {
-    generateInvoiceNumber();
-  }
-}, [isEdit, generateInvoiceNumber]);
+    if (!isEdit && !invoiceNumber) {
+      generateInvoiceNumber();
+    }
+  }, [isEdit, generateInvoiceNumber]);
 
   const nameErr = touched && !invoiceNumber.trim();
   const employeeErr = touched && !employeeId;
@@ -625,7 +626,7 @@ const Invoice_Create_Update: React.FC = () => {
               </div>
 
               {/* Employee */}
-              <div>
+              {/* <div>
                 <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
                   <span className="flex items-center gap-1.5">
                     <FaUserTie className="text-gray-400" /> Employee{" "}
@@ -650,7 +651,6 @@ const Invoice_Create_Update: React.FC = () => {
                 )}
               </div>
 
-              {/* Customer */}
               <div>
                 <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
                   <span className="flex items-center gap-1.5">
@@ -669,7 +669,32 @@ const Invoice_Create_Update: React.FC = () => {
                     </option>
                   ))}
                 </select>
-              </div>
+              </div> */}
+
+
+              {/* Employee - SearchableSelect */}
+              <SearchableSelect
+                label="Employee"
+                options={employees.map((e: any) => ({ id: e.id, name: e.name }))}
+                value={employeeId ?? ""}
+                onChange={(val) => setEmployeeId(val === "" ? null : val)}
+                placeholder="-- Select Employee --"
+                required={true}
+                error={employeeErr}
+                errorMessage="Please select an employee."
+                icon={<FaUserTie className="text-gray-400 text-[10px]" />}
+              />
+
+              {/* Customer - SearchableSelect */}
+              <SearchableSelect
+                label="Customer"
+                options={customers.map((c: any) => ({ id: c.id, name: c.name }))}
+                value={customerId ?? ""}
+                onChange={(val) => setCustomerId(val === "" ? null : val)}
+                placeholder="-- Select Customer --"
+                required={false}
+                icon={<FaUser className="text-gray-400 text-[10px]" />}
+              />
 
               {/* Payment Method */}
               <div>

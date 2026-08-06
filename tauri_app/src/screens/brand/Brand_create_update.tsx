@@ -22,6 +22,7 @@ import {
   FaAlignLeft,
   FaToggleOn,
 } from "react-icons/fa";
+import SearchableSelect from "../../components/SearchableSelect";
 
 const Brand_create_update = () => {
   const navigate = useNavigate();
@@ -69,10 +70,9 @@ const Brand_create_update = () => {
   const companyErr = touched && !companyId;
 
   const inputClass = (err?: boolean) =>
-    `w-full px-3.5 py-2 text-sm text-gray-800 bg-gray-50/50 rounded-lg border transition-all duration-200 focus:bg-white outline-none ${
-      err
-        ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
-        : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+    `w-full px-3.5 py-2 text-sm text-gray-800 bg-gray-50/50 rounded-lg border transition-all duration-200 focus:bg-white outline-none ${err
+      ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
+      : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
 
   // SAVE / UPDATE
@@ -227,8 +227,8 @@ const Brand_create_update = () => {
             {isSubmitting
               ? "Saving..."
               : isEdit
-              ? "Update Brand"
-              : "Save Brand"}
+                ? "Update Brand"
+                : "Save Brand"}
           </button>
         </div>
       </div>
@@ -274,32 +274,19 @@ const Brand_create_update = () => {
 
             {/* Company Selection Dropdown */}
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                <span className="flex items-center gap-1.5">
-                  <FaBuilding className="text-gray-400" /> Select Company{" "}
-                  <span className="text-red-500">*</span>
-                </span>
-              </label>
-              <select
+              {/* Company Selection - Searchable Dropdown */}
+              <SearchableSelect
+                label="Company"
+                options={companies.map((c) => ({ id: c.id, name: c.name }))}
                 value={companyId}
-                onChange={(e) =>
-                  setCompanyId(e.target.value ? Number(e.target.value) : "")
-                }
-                onBlur={() => setTouched(true)}
-                className={inputClass(companyErr)}
-              >
-                <option value="">-- Choose Parent Company --</option>
-                {companies.map((comp) => (
-                  <option key={comp.id} value={comp.id}>
-                    {comp.name}
-                  </option>
-                ))}
-              </select>
-              {companyErr && (
-                <p className="mt-1 text-xs text-red-500 font-medium">
-                  Please select a company to link this brand.
-                </p>
-              )}
+                onChange={(val) => setCompanyId(val)}
+                placeholder="-- Choose Parent Company --"
+                required={true}
+                error={companyErr}
+                errorMessage="Please select a company to link this brand."
+                parentName="company"
+                icon={<FaBuilding className="text-gray-400 text-[10px]" />}
+              />
             </div>
             <div className="md:col-span-2">
               <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
@@ -340,7 +327,7 @@ const Brand_create_update = () => {
             </div>
 
             {/* Status Toggle Switch */}
-            
+
           </div>
         </div>
       </form>

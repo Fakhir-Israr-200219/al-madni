@@ -14,6 +14,7 @@ import { fetchBrands } from "../../app/Slices/brandSlice";
 import { fetchAllCategories } from "../../app/Slices/categorySlice";
 import { showToast } from "../../app/Slices/toastSlice";
 import ConfirmDeleteModal from "../../components/ConfirmDeleteModal";
+import SearchableSelect from "../../components/SearchableSelect"; // ✅ Import
 import {
   FaArrowLeft,
   FaCheck,
@@ -57,10 +58,10 @@ const Product_create_update: React.FC = () => {
   const [imageUrl, setImageUrl] = useState<string>("");
   const [isActive, setIsActive] = useState<boolean>(true);
 
-  // Foreign Keys
-  const [brandId, setBrandId] = useState<number | null>(null);
-  const [companyId, setCompanyId] = useState<number | null>(null);
-  const [categoryId, setCategoryId] = useState<number | null>(null);
+  // Foreign Keys - ✅ changed to number | ""
+  const [brandId, setBrandId] = useState<number | "">("");
+  const [companyId, setCompanyId] = useState<number | "">("");
+  const [categoryId, setCategoryId] = useState<number | "">("");
 
   const [touched, setTouched] = useState<boolean>(false);
 
@@ -92,10 +93,10 @@ const Product_create_update: React.FC = () => {
         setUnit(existingProduct.unit || "");
         setImageUrl(existingProduct.image_url || "");
         setIsActive(existingProduct.is_active);
-        setBrandId(existingProduct.brand_id);
-        setCompanyId(existingProduct.company_id);
-        setCategoryId(existingProduct.category_id);
-        setImageUrl(existingProduct.image_url || "");
+        // ✅ Set IDs (if null/undefined, set "")
+        setBrandId(existingProduct.brand_id ?? "");
+        setCompanyId(existingProduct.company_id ?? "");
+        setCategoryId(existingProduct.category_id ?? "");
         if (existingProduct.image_url) {
           setUploadedImagePath(existingProduct.image_url);
         }
@@ -119,11 +120,12 @@ const Product_create_update: React.FC = () => {
     setTouched(true);
 
     if (!name.trim() || costPrice === "" || sellingPrice === "") return;
-    let imagePath = uploadedImagePath || imageUrl; // existing if edit
+    let imagePath = uploadedImagePath || imageUrl;
 
     if (selectedImagePath) {
       imagePath = await uploadProductImage(selectedImagePath, imageFileName);
     }
+
     const payload = {
       name: name.trim(),
       sku: sku.trim() || null,
@@ -136,9 +138,9 @@ const Product_create_update: React.FC = () => {
       unit: unit.trim() || null,
       image_url: imagePath,
       is_active: isActive,
-      brand_id: brandId,
-      company_id: companyId,
-      category_id: categoryId,
+      brand_id: brandId !== "" ? Number(brandId) : null,
+      company_id: companyId !== "" ? Number(companyId) : null,
+      category_id: categoryId !== "" ? Number(categoryId) : null,
     };
 
     try {
@@ -209,12 +211,13 @@ const Product_create_update: React.FC = () => {
     setUnit("");
     setImageUrl("");
     setIsActive(true);
-    setBrandId(null);
-    setCompanyId(null);
-    setCategoryId(null);
+    setBrandId("");
+    setCompanyId("");
+    setCategoryId("");
     setTouched(false);
     dispatch(clearProductStatus());
   };
+
   const handleImagePick = async () => {
     try {
       const selected = await open({
@@ -228,7 +231,6 @@ const Product_create_update: React.FC = () => {
         const fileName = parts[parts.length - 1];
         setImageFileName(fileName);
 
-        // Preview
         const data = await readFile(path);
         const blob = new Blob([data]);
         const reader = new FileReader();
@@ -240,6 +242,7 @@ const Product_create_update: React.FC = () => {
       dispatch(showToast({ type: "error", message: "Failed to pick image." }));
     }
   };
+
   const uploadProductImage = async (sourcePath: string, fileName: string): Promise<string> => {
     try {
       const savedPath = await invoke<string>("copy_product_image_command", {
@@ -252,6 +255,7 @@ const Product_create_update: React.FC = () => {
       throw err;
     }
   };
+
   return (
     <div className="w-full space-y-5 pb-12">
       {/* TOP HEADER BAR */}
@@ -279,7 +283,6 @@ const Product_create_update: React.FC = () => {
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2 shrink-0">
-          {/* Delete Button (Only in Edit Mode) */}
           {isEdit && (
             <button
               type="button"
@@ -394,7 +397,6 @@ const Product_create_update: React.FC = () => {
                 />
               </div>
 
-              {/* Image URL */}
               {/* Image Upload */}
               <div>
                 <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
@@ -551,74 +553,40 @@ const Product_create_update: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Brand Dropdown */}
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                  <span className="flex items-center gap-1.5">
-                    <FaTag className="text-gray-400" /> Brand
-                  </span>
-                </label>
-                <select
-                  value={brandId ?? ""}
-                  onChange={(e) =>
-                    setBrandId(e.target.value ? Number(e.target.value) : null)
-                  }
-                  className={inputClass()}
-                >
-                  <option value="">Select Brand...</option>
-                  {brands.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {/* Brand SearchableSelect */}
+              <SearchableSelect
+                label="Brand"
+                options={brands.map((b) => ({ id: b.id, name: b.name }))}
+                value={brandId}
+                onChange={setBrandId}
+                placeholder="-- Select Brand --"
+                required={false}
+                parentName="brand"
+                icon={<FaTag className="text-gray-400 text-[10px]" />}
+              />
 
-              {/* Category Dropdown */}
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                  <span className="flex items-center gap-1.5">
-                    <FaLayerGroup className="text-gray-400" /> Category
-                  </span>
-                </label>
-                <select
-                  value={categoryId ?? ""}
-                  onChange={(e) =>
-                    setCategoryId(e.target.value ? Number(e.target.value) : null)
-                  }
-                  className={inputClass()}
-                >
-                  <option value="">Select Category...</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {/* Category SearchableSelect */}
+              <SearchableSelect
+                label="Category"
+                options={categories.map((c) => ({ id: c.id, name: c.name }))}
+                value={categoryId}
+                onChange={setCategoryId}
+                placeholder="-- Select Category --"
+                required={false}
+                icon={<FaLayerGroup className="text-gray-400 text-[10px]" />}
+              />
 
-              {/* Company Dropdown */}
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                  <span className="flex items-center gap-1.5">
-                    <FaBuilding className="text-gray-400" /> Company
-                  </span>
-                </label>
-                <select
-                  value={companyId ?? ""}
-                  onChange={(e) =>
-                    setCompanyId(e.target.value ? Number(e.target.value) : null)
-                  }
-                  className={inputClass()}
-                >
-                  <option value="">Select Company...</option>
-                  {companies.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {/* Company SearchableSelect */}
+              <SearchableSelect
+                label="Company"
+                options={companies.map((c) => ({ id: c.id, name: c.name }))}
+                value={companyId}
+                onChange={setCompanyId}
+                placeholder="-- Select Company --"
+                required={false}
+                parentName="company"
+                icon={<FaBuilding className="text-gray-400 text-[10px]" />}
+              />
             </div>
 
             {/* Active Toggle */}

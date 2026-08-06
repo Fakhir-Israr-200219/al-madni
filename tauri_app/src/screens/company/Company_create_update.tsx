@@ -164,8 +164,8 @@ const Company_create_update = () => {
   const uploadLogo = async (sourcePath: string, fileName: string): Promise<string> => {
     try {
       const savedPath = await invoke<string>("copy_company_logo_command", {
-        source_path: sourcePath,   // ✅ snake_case
-        file_name: fileName,       // ✅ snake_case
+        sourcePath: sourcePath,
+        fileName: fileName,
       });
       return savedPath;
     } catch (err) {

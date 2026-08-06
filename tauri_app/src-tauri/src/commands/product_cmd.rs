@@ -3,7 +3,6 @@ use db::dtos::product::{
     CreateProductDto, ProductFilterDto, ProductResponseDto, UpdateProductDto,
 };
 use tauri::Manager;
-use std::fs;
 
 use db::entities::product::Model as ProductModel;
 use service::AppResult;

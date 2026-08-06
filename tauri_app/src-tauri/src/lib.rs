@@ -1,11 +1,11 @@
-use migration::{Migrator, MigratorTrait};
-use std::sync::Arc;
-use tauri::Manager;
 use db::{establish_connection, RepoContainer};
+use migration::{Migrator, MigratorTrait};
 use service::{
-    BrandService, CategoryService, CompanyService, CustomerService, EmployeeService,
+    BrandService, CategoryService, CompanyService, CreditService, CustomerService, EmployeeService,
     InvoiceService, ProductService, RoleService,
 };
+use std::sync::Arc;
+use tauri::Manager;
 use tauri_plugin_dialog;
 use tauri_plugin_fs;
 pub mod commands;
@@ -20,6 +20,7 @@ pub struct AppState {
     pub employee_service: EmployeeService,
     pub invoice_service: InvoiceService,
     pub product_service: ProductService,
+    pub credit_service : CreditService,
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -52,6 +53,7 @@ pub fn run() {
                 let customer_service = CustomerService::new(repos.clone());
                 let invoice_service = InvoiceService::new(repos.clone());
                 let product_service = ProductService::new(repos.clone());
+                let credit_service = CreditService::new(repos.clone());
 
                 let state = AppState {
                     company_service,
@@ -62,6 +64,7 @@ pub fn run() {
                     customer_service,
                     invoice_service,
                     product_service,
+                    credit_service
                 };
 
                 handle.manage(state);
@@ -124,6 +127,9 @@ pub fn run() {
             get_role_by_id_command,
             update_role_command,
             delete_role_command,
+            //credit commands
+            create_credit_command,
+            get_all_credits_with_details_command
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

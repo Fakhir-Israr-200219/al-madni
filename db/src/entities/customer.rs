@@ -28,11 +28,27 @@ pub enum Relation {
         to = "super::employee::Column::Id"
     )]
     Employee,
+    #[sea_orm(has_many = "super::invoice::Entity")]
+    Invoice,
+    #[sea_orm(has_many = "super::credit::Entity")]
+    Credit,
 }
 
 impl Related<super::employee::Entity> for Entity {
     fn to() -> RelationDef {
         Relation::Employee.def()
+    }
+}
+
+impl Related<super::invoice::Entity> for Entity {
+    fn to() -> RelationDef {
+        Relation::Invoice.def()
+    }
+}
+
+impl Related<super::credit::Entity> for Entity {
+    fn to() -> RelationDef {
+        Relation::Credit.def()
     }
 }
 

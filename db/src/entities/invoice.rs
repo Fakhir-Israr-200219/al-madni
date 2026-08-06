@@ -36,6 +36,8 @@ pub enum Relation {
     Employee,
     #[sea_orm(has_many = "super::invoice_item::Entity")]
     InvoiceItem,
+    #[sea_orm(has_many = "super::credit::Entity")]
+    Credit,
 }
 
 impl Related<super::customer::Entity> for Entity {
@@ -53,6 +55,12 @@ impl Related<super::employee::Entity> for Entity {
 impl Related<super::invoice_item::Entity> for Entity {
     fn to() -> RelationDef {
         Relation::InvoiceItem.def()
+    }
+}
+
+impl Related<super::credit::Entity> for Entity {
+    fn to() -> RelationDef {
+        Relation::Credit.def()
     }
 }
 

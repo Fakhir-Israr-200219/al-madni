@@ -24,11 +24,35 @@ pub enum Relation {
         to = "super::role::Column::Id"
     )]
     Role,
+    #[sea_orm(has_many = "super::customer::Entity")]
+    Customer,
+    #[sea_orm(has_many = "super::invoice::Entity")]
+    Invoice,
+    #[sea_orm(has_many = "super::credit::Entity")]
+    Credit,
 }
 
 impl Related<super::role::Entity> for Entity {
     fn to() -> RelationDef {
         Relation::Role.def()
+    }
+}
+
+impl Related<super::customer::Entity> for Entity {
+    fn to() -> RelationDef {
+        Relation::Customer.def()
+    }
+}
+
+impl Related<super::invoice::Entity> for Entity {
+    fn to() -> RelationDef {
+        Relation::Invoice.def()
+    }
+}
+
+impl Related<super::credit::Entity> for Entity {
+    fn to() -> RelationDef {
+        Relation::Credit.def()
     }
 }
 

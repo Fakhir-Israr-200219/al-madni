@@ -20,7 +20,7 @@ pub struct AppState {
     pub employee_service: EmployeeService,
     pub invoice_service: InvoiceService,
     pub product_service: ProductService,
-    pub credit_service : CreditService,
+    pub credit_service: CreditService,
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -64,7 +64,7 @@ pub fn run() {
                     customer_service,
                     invoice_service,
                     product_service,
-                    credit_service
+                    credit_service,
                 };
 
                 handle.manage(state);
@@ -129,7 +129,15 @@ pub fn run() {
             delete_role_command,
             //credit commands
             create_credit_command,
-            get_all_credits_with_details_command
+            get_all_credits_with_details_command,
+            get_credit_by_id_command,
+            get_credit_by_id_with_details_command,
+            get_credits_by_customer_id_command,
+            get_credit_by_invoice_id_command,
+            update_credit_command,
+            delete_credit_command,
+            delete_credits_by_invoice_id_command,
+            delete_credits_by_customer_id_command,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

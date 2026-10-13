@@ -20,6 +20,8 @@ import Role_Create_Update from "./screens/role/Role_create_update";
 import Invoice_List from "./screens/invoice/Invoice_list";
 import Invoice_Create_Update from "./screens/invoice/Invoice_create_update";
 import Invoice_View from "./screens/invoice/Invoice_View";
+import Credit_List from "./screens/credit/Credit_List";
+import Credit_Create_Update from "./screens/credit/Credit_create_update";
 
 export const router = createBrowserRouter([
     {
@@ -70,8 +72,12 @@ export const router = createBrowserRouter([
             { path: "/invoices", element: <Invoice_List /> },
             { path: "/invoices/create", element: <Invoice_Create_Update /> },
             { path: "/invoices/edit/:id", element: <Invoice_Create_Update /> },
-            { path: "/invoices/view/:id", element: <Invoice_View /> },           
+            { path: "/invoices/view/:id", element: <Invoice_View /> },
 
+            // 7. Credit Module
+            { path: "/credits", element: <Credit_List /> },
+            { path: "/credits/create", element: <Credit_Create_Update /> },
+            { path: "/credits/edit/:id", element: <Credit_Create_Update /> },
             // 404 Catch-All (Hamesha end me rehna chahiye)
             { path: "*", element: <NotFound /> }
         ]

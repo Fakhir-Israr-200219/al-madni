@@ -1,13 +1,14 @@
 import { configureStore } from "@reduxjs/toolkit";
 import companyReducer from "./Slices/companySlice";
-import  brandReducer from "./Slices/brandSlice";
+import brandReducer from "./Slices/brandSlice";
 import employeeReducer from "./Slices/employeeSlice"
 import productReducer from "./Slices/productSlice";
 import invoiceReducer from "./Slices/invoiceSlice";
 import roleReducer from "./Slices/roleSlice";
 import customerReducer from "./Slices/customerSlice";
 import categoryReducer from "./Slices/categorySlice";
-import toastReducer from "./Slices/toastSlice"
+import toastReducer from "./Slices/toastSlice";
+import creditReducer from "./Slices/creditSlice";
 
 export const store = configureStore({
   reducer: {
@@ -20,6 +21,7 @@ export const store = configureStore({
     role: roleReducer,
     customer: customerReducer,
     category: categoryReducer,
+    credit: creditReducer,
     toast: toastReducer,
   },
   // Agar aapko koi custom middleware (jaise logging ya RTK Query) add nahi karna, 

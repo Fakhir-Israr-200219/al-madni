@@ -38,7 +38,7 @@ const Product_create_update: React.FC = () => {
   const { id } = useParams();
   const isEdit = Boolean(id);
 
-  const { products, statusMsg, error, loading } = useSelector(
+  const { products, loading } = useSelector(
     (state: RootState) => state.product
   );
   const { companies } = useSelector((state: RootState) => state.company);

@@ -41,7 +41,6 @@ const Company_create_update = () => {
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("");
-  const [logoUrl, setLogoUrl] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [touched, setTouched] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -74,7 +73,6 @@ const Company_create_update = () => {
         setPhone(existing.phone || "");
         setAddress(existing.address || "");
         setCity(existing.city || "");
-        setLogoUrl(existing.logo_url || "");
         setIsActive(existing.is_active);
         if (existing.logo_url) {
           setUploadedLogoPath(existing.logo_url);
@@ -264,7 +262,6 @@ const Company_create_update = () => {
     setPhone("");
     setAddress("");
     setCity("");
-    setLogoUrl("");
     setIsActive(true);
     setTouched(false);
     setEmailErr(false);

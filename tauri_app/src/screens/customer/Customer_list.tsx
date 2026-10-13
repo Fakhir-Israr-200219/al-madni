@@ -23,7 +23,6 @@ import {
   FaMapMarkerAlt,
   FaUser,
   FaToggleOn,
-  FaFilter,
 } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 

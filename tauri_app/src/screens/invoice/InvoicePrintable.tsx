@@ -1,7 +1,4 @@
-// InvoicePrintable.tsx
-// Shared invoice paper layout. Used by Invoice_View.tsx (on-screen) and
-// Invoice_List.tsx (rendered off-screen to capture with html2canvas for PDF export).
-import React, { forwardRef } from "react";
+import { forwardRef } from "react";
 import { InvoiceWithItemsResponseDto } from "../../app/Slices/invoiceSlice";
 
 const toNum = (val: unknown): number => {

@@ -25,7 +25,6 @@ import {
   FaImage,
 } from "react-icons/fa";
 import { convertFileSrc } from '@tauri-apps/api/core';
-import { appDataDir, join } from '@tauri-apps/api/path';
 
 interface ColumnVisibility {
   id: boolean;

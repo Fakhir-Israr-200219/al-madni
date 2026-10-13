@@ -27,7 +27,6 @@ import {
   FaFileInvoiceDollar,
   FaUser,
   FaUserTie,
-  FaMoneyBillWave,
   FaToggleOn,
   FaPlus,
   FaTimes,

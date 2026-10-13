@@ -1,6 +1,6 @@
 // src/components/SearchableSelect.tsx
 import React, { useState, useRef, useEffect } from 'react';
-import { FaChevronDown, FaTimes, FaSearch } from 'react-icons/fa';
+import { FaChevronDown, FaTimes } from 'react-icons/fa';
 
 interface Option {
   id: number;

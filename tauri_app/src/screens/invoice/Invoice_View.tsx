@@ -12,10 +12,6 @@ import InvoicePrintable, { PaperSize } from "./InvoicePrintable";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeFile } from "@tauri-apps/plugin-fs";
 
-const toNum = (val: unknown): number => {
-    const n = typeof val === "string" ? parseFloat(val) : Number(val);
-    return Number.isFinite(n) ? n : 0;
-};
 
 const sanitizeForFilename = (val: string) =>
     val.trim().replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "Invoice";

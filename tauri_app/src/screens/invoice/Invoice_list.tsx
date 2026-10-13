@@ -34,7 +34,6 @@ import {
     FaFileInvoiceDollar,
     FaUser,
     FaUserTie,
-    FaMoneyBillWave,
     FaToggleOn,
     FaPrint,
     FaSpinner,
@@ -68,7 +67,6 @@ const DEFAULT_COLUMNS: ColumnVisibility = {
 // NOTE: status/payment_method options assumed from common POS conventions.
 // Update these to match your actual Rust enums if they differ.
 const STATUS_OPTIONS = ["pending", "paid", "partial", "cancelled", "refunded"];
-const PAYMENT_METHOD_OPTIONS = ["cash", "card", "bank_transfer", "credit"];
 
 // rust_decimal serializes as a STRING by default (e.g. "1500.00"), not a JS number,
 // unless the backend enables the "serde-float" feature. Every numeric DTO field

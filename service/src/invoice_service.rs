@@ -37,8 +37,6 @@ impl InvoiceService {
             }
         }
 
-       
-
         if dto.status.trim().is_empty() {
             return Err(AppError::Validation(
                 "Invoice status cannot be empty!".to_owned(),
@@ -83,8 +81,6 @@ impl InvoiceService {
                 return Err(AppError::Validation("Invalid customer ID!".to_owned()));
             }
         }
-
-        
 
         if dto.status.trim().is_empty() {
             return Err(AppError::Validation(
@@ -347,12 +343,57 @@ impl InvoiceService {
     }
 
     // 6. Update Invoice
-    pub async fn update_invoice(&self, dto: UpdateInvoiceDto) -> AppResult<InvoiceModel> {
+    pub async fn update_invoice(
+        &self,
+        dto: UpdateInvoiceDto,
+    ) -> AppResult<InvoiceWithItemsResponseDto> {
         self.validate_update_dto(&dto)?;
         let _ = self.fetch_invoice_by_id(dto.id).await?;
 
-        let updated_invoice = self.repos.invoice.update(dto).await?;
-        Ok(updated_invoice)
+        if let Some(ref items) = dto.items {
+            for item in items {
+                if item.product_id <= 0 {
+                    return Err(AppError::Validation("Invalid product ID!".to_owned()));
+                }
+                if item.quantity <= 0 {
+                    return Err(AppError::Validation("Quantity must be > 0!".to_owned()));
+                }
+            }
+        }
+
+        let items_option = dto.items.clone();
+        let invoice_id = dto.id;
+
+        // Invoice update (result directly use nahi karenge, neeche fresh fetch karenge)
+        let _updated_invoice = self.repos.invoice.update(dto).await?;
+
+        if let Some(items) = items_option {
+            self.repos
+                .invoice_item
+                .delete_by_invoice_id(invoice_id)
+                .await?;
+
+            if !items.is_empty() {
+                let item_inputs: Vec<CreateInvoiceItemInput> = items
+                    .into_iter()
+                    .map(|item| CreateInvoiceItemInput {
+                        invoice_id,
+                        product_id: item.product_id,
+                        quantity: item.quantity,
+                        unit_price: item.unit_price,
+                        discount_percentage: item.discount_percentage,
+                        manual_discount: item.manual_discount,
+                        total_discount: item.total_discount,
+                        subtotal: item.subtotal,
+                    })
+                    .collect();
+
+                self.repos.invoice_item.create_many(item_inputs).await?;
+            }
+        }
+
+        // ✅ Fresh invoice + items DB se fetch karke return
+        self.fetch_invoice_with_line_items(invoice_id).await
     }
 
     // 7. Delete Invoice

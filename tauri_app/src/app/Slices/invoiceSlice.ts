@@ -51,9 +51,10 @@ export interface UpdateInvoiceDto {
   discount_amount?: number | null;
   tax_amount?: number | null;
   grand_total: number;
-  due_amount?: number | null;          // ✅ Only due_amount
+  due_amount?: number | null;
   status: string;
   created_at?: string | null;
+  items?: InvoiceItemInputDto[] | null;   // ✅ NEW — line items update ke liye
 }
 
 // ✅ Updated InvoiceResponseDto — removed paid_amount & payment_method
@@ -200,9 +201,12 @@ export const updateInvoice = createAsyncThunk(
   'invoice/update',
   async (payload: UpdateInvoiceDto, { dispatch, rejectWithValue }) => {
     try {
-      const response = await invoke<any>('update_invoice_command', { payload });
+      const response = await invoke<InvoiceWithItemsResponseDto>(
+        'update_invoice_command',
+        { payload }
+      );
       dispatch(fetchAllInvoices(undefined));
-      return response;
+      return response;   // 👈 ab invoice + items dono milenge
     } catch (error: any) {
       return rejectWithValue(error.message || 'Failed to update invoice');
     }
@@ -315,9 +319,10 @@ const invoiceSlice = createSlice({
         state.loading = true;
         state.statusMsg = 'Updating invoice...';
       })
-      .addCase(updateInvoice.fulfilled, (state) => {
+      .addCase(updateInvoice.fulfilled, (state, action) => {
         state.loading = false;
         state.statusMsg = 'Invoice updated successfully!';
+        state.selectedInvoiceWithItems = action.payload;   // ✅ updated invoice + items
       })
       .addCase(updateInvoice.rejected, (state, action) => {
         state.loading = false;

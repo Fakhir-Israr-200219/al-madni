@@ -31,13 +31,10 @@ import {
   FaPlus,
   FaTimes,
   FaBoxOpen,
-  FaLock,
   FaCalendarAlt,
 } from "react-icons/fa";
 import SearchableSelect from "../../components/SearchableSelect";
 
-// rust_decimal serializes as a STRING by default unless "serde-float" is enabled.
-// Always coerce before doing math on any amount/price coming from the backend.
 const toNum = (val: unknown): number => {
   const n = typeof val === "string" ? parseFloat(val) : Number(val);
   return Number.isFinite(n) ? n : 0;
@@ -64,7 +61,21 @@ const makeEmptyRow = (): LineItemRow => ({
   manual_discount: "",
 });
 
-// Searchable product combobox for a grid cell — filters by name/SKU/barcode as you type.
+// ✅ Map backend invoice items -> editable rows
+const mapItemsToRows = (items: any[]): LineItemRow[] =>
+  items.map((it) => ({
+    key: `row-${++rowKeyCounter}`,
+    product_id: it.product_id,
+    quantity: it.quantity,
+    unit_price: toNum(it.unit_price),
+    discount_percentage:
+      it.discount_percentage != null ? toNum(it.discount_percentage) : "",
+    manual_discount:
+      it.manual_discount != null && toNum(it.manual_discount) > 0
+        ? toNum(it.manual_discount)
+        : "",
+  }));
+
 interface ProductPickerProps {
   products: any[];
   value: number | null;
@@ -93,7 +104,7 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
   const recalcPosition = useCallback(() => {
     if (!wrapperRef.current) return;
     const rect = wrapperRef.current.getBoundingClientRect();
-    const panelHeight = 224; // matches max-h-56
+    const panelHeight = 224;
     const spaceBelow = window.innerHeight - rect.bottom;
     const openUpward = spaceBelow < panelHeight + 12 && rect.top > panelHeight + 12;
 
@@ -107,7 +118,6 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
   useEffect(() => {
     if (!open) return;
     recalcPosition();
-    // capture=true so this fires even for scroll inside the table's overflow-x-auto wrapper
     window.addEventListener("scroll", recalcPosition, true);
     window.addEventListener("resize", recalcPosition);
     return () => {
@@ -148,12 +158,10 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
     return list.slice(0, 50);
   }, [availableProducts, query]);
 
-  // Reset highlight whenever the list changes or the dropdown (re)opens
   useEffect(() => {
     setHighlightIndex(0);
   }, [query, open]);
 
-  // Keep the highlighted row scrolled into view
   useEffect(() => {
     itemRefs.current[highlightIndex]?.scrollIntoView({ block: "nearest" });
   }, [highlightIndex]);
@@ -166,7 +174,6 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (!open) return;
-
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setHighlightIndex((prev) => Math.min(prev + 1, filtered.length - 1));
@@ -251,9 +258,6 @@ const Invoice_Create_Update: React.FC = () => {
   const { id } = useParams();
   const isEdit = Boolean(id);
 
-  // const { selectedInvoiceWithItems, statusMsg, error, loading } = useSelector(
-  //   (state: RootState) => state.invoice
-  // );
   const { selectedInvoiceWithItems, loading } = useSelector(
     (state: RootState) => state.invoice
   );
@@ -265,33 +269,29 @@ const Invoice_Create_Update: React.FC = () => {
   const [invoiceNumber, setInvoiceNumber] = useState<string>("");
   const [customerId, setCustomerId] = useState<number | null>(null);
   const [employeeId, setEmployeeId] = useState<number | null>(null);
-  const [status, setStatus] = useState<string>("pending");
+  const [status, setStatus] = useState<string>("partial");
   const [taxAmount, setTaxAmount] = useState<number | "">(0);
   const [extraDiscount, setExtraDiscount] = useState<number | "">(0);
 
-  // Line items (create mode only — see banner note in edit mode)
+  // Line items (BOTH create & edit — editable now)
   const [rows, setRows] = useState<LineItemRow[]>([makeEmptyRow()]);
 
   const [touched, setTouched] = useState<boolean>(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  // Invoice_Create_Update.tsx - States ke sath add karein
   const [invoiceDate, setInvoiceDate] = useState<string>(() => {
-    // Default to today's date
-    return new Date().toISOString().split('T')[0];
+    return new Date().toISOString().split("T")[0];
   });
-  // Invoice_Create_Update component ke andar
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
 
   const generateInvoiceNumber = useCallback(() => {
     if (isGenerating || isEdit) return;
     setIsGenerating(true);
-
     try {
       const now = new Date();
       const year = now.getFullYear();
-      const month = String(now.getMonth() + 1).padStart(2, '0');
-      const day = String(now.getDate()).padStart(2, '0');
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const day = String(now.getDate()).padStart(2, "0");
       const datePart = `${year}${month}${day}`;
       const randomPart = String(Math.floor(Math.random() * 900) + 100);
       setInvoiceNumber(`INV-${datePart}-${randomPart}`);
@@ -302,6 +302,7 @@ const Invoice_Create_Update: React.FC = () => {
       setIsGenerating(false);
     }
   }, [isGenerating, isEdit]);
+
   // Fetch reference data + existing invoice (edit mode)
   useEffect(() => {
     dispatch(fetchAllProducts());
@@ -315,7 +316,7 @@ const Invoice_Create_Update: React.FC = () => {
     }
   }, [dispatch, id, isEdit]);
 
-  // Pre-fill header fields when the existing invoice arrives
+  // ✅ Pre-fill header + LINE ITEMS when the existing invoice arrives
   useEffect(() => {
     if (isEdit && selectedInvoiceWithItems && selectedInvoiceWithItems.id === Number(id)) {
       setInvoiceNumber(selectedInvoiceWithItems.invoice_number);
@@ -324,8 +325,18 @@ const Invoice_Create_Update: React.FC = () => {
       setStatus(selectedInvoiceWithItems.status);
       setTaxAmount(toNum(selectedInvoiceWithItems.tax_amount));
       setExtraDiscount(toNum(selectedInvoiceWithItems.discount_amount));
+      setInvoiceDate(
+        selectedInvoiceWithItems.created_at
+          ? selectedInvoiceWithItems.created_at.split("T")[0]
+          : new Date().toISOString().split("T")[0]
+      );
+
+      // ✅ Load items into editable rows
+      const loaded = mapItemsToRows(selectedInvoiceWithItems.items || []);
+      setRows(loaded.length > 0 ? loaded : [makeEmptyRow()]);
     }
   }, [isEdit, id, selectedInvoiceWithItems]);
+
   useEffect(() => {
     if (!isEdit && !invoiceNumber) {
       generateInvoiceNumber();
@@ -359,7 +370,6 @@ const Invoice_Create_Update: React.FC = () => {
         prev.map((r) => {
           if (r.key !== key) return r;
           const next = { ...r, [field]: value };
-          // Auto-fill unit price from the selected product if it's still empty
           if (field === "product_id" && (next.unit_price === "" || next.unit_price === 0)) {
             const prod = products.find((p) => p.id === Number(value));
             if (prod) next.unit_price = toNum(prod.selling_price);
@@ -400,14 +410,31 @@ const Invoice_Create_Update: React.FC = () => {
     const discountAmount = itemsDiscount + toNum(extraDiscount);
     const tax = toNum(taxAmount);
     const grandTotal = Math.max(totalAmount - discountAmount + tax, 0);
-    
     const due = grandTotal;
 
     return { totalAmount, itemsDiscount, discountAmount, tax, grandTotal, due };
   }, [rows, extraDiscount, taxAmount, computeLine]);
 
-  /* ---------- Save / Reset / Delete ---------- */
+  /* ---------- Build items array (shared by create & update) ---------- */
+  const buildItemsPayload = useCallback((): InvoiceItemInputDto[] => {
+    return rows
+      .filter((r) => r.product_id && toNum(r.quantity) > 0)
+      .map((r) => {
+        const { discountValue, subtotal } = computeLine(r);
+        return {
+          product_id: Number(r.product_id),
+          quantity: toNum(r.quantity),
+          unit_price: toNum(r.unit_price),
+          discount_percentage:
+            r.discount_percentage === "" ? null : toNum(r.discount_percentage),
+          manual_discount: r.manual_discount === "" ? null : toNum(r.manual_discount),
+          total_discount: discountValue || null,
+          subtotal,
+        };
+      });
+  }, [rows, computeLine]);
 
+  /* ---------- Save ---------- */
   const handleSave = async (e?: FormEvent) => {
     if (e) e.preventDefault();
     setTouched(true);
@@ -415,9 +442,22 @@ const Invoice_Create_Update: React.FC = () => {
     if (!invoiceNumber.trim() || !employeeId) return;
 
     try {
+      const items = buildItemsPayload();
+
+      if (items.length === 0) {
+        dispatch(
+          showToast({
+            type: "error",
+            message: isEdit
+              ? "Add at least one line item before updating."
+              : "Add at least one line item before saving.",
+          })
+        );
+        return;
+      }
+
       if (isEdit && id) {
-        // Backend's UpdateInvoiceDto/update_invoice has no line-item handling yet —
-        // only header fields are sent here.
+        // ✅ Update — ab items bhi bhej rahe hain
         const payload: UpdateInvoiceDto = {
           id: Number(id),
           invoice_number: invoiceNumber.trim(),
@@ -429,33 +469,13 @@ const Invoice_Create_Update: React.FC = () => {
           grand_total: totals.grandTotal,
           due_amount: totals.due,
           status,
-          created_at: invoiceDate
+          created_at: invoiceDate,
+          items, // ✅ NEW
         };
         await dispatch(updateInvoice(payload)).unwrap();
         dispatch(showToast({ type: "success", message: "Invoice updated successfully!" }));
       } else {
-        const items: InvoiceItemInputDto[] = rows
-          .filter((r) => r.product_id && toNum(r.quantity) > 0)
-          .map((r) => {
-            const { discountValue, subtotal } = computeLine(r);
-            return {
-              product_id: Number(r.product_id),
-              quantity: toNum(r.quantity),
-              unit_price: toNum(r.unit_price),
-              discount_percentage: r.discount_percentage === "" ? null : toNum(r.discount_percentage),
-              manual_discount: r.manual_discount === "" ? null : toNum(r.manual_discount),
-              total_discount: discountValue || null,
-              subtotal,
-            };
-          });
-
-        if (items.length === 0) {
-          dispatch(
-            showToast({ type: "error", message: "Add at least one line item before saving." })
-          );
-          return;
-        }
-
+        // Create — same items payload
         const payload: CreateInvoiceDto = {
           invoice_number: invoiceNumber.trim(),
           customer_id: customerId,
@@ -501,17 +521,34 @@ const Invoice_Create_Update: React.FC = () => {
   };
 
   const handleReset = () => {
-    setInvoiceNumber("");
-    setCustomerId(null);
-    setEmployeeId(null);
-    setStatus("pending");
+    setTouched(false);
+    setStatus("partial");
     setTaxAmount(0);
     setExtraDiscount(0);
-    setRows([makeEmptyRow()]);
-    setTouched(false);
     dispatch(clearInvoiceStatus());
-    setInvoiceDate(new Date().toISOString().split('T')[0]);
-    if (!isEdit) {
+
+    if (isEdit && selectedInvoiceWithItems) {
+      // ✅ Edit mode: original data wapis load karo
+      setInvoiceNumber(selectedInvoiceWithItems.invoice_number);
+      setCustomerId(selectedInvoiceWithItems.customer_id);
+      setEmployeeId(selectedInvoiceWithItems.employee_id);
+      setStatus(selectedInvoiceWithItems.status);
+      setTaxAmount(toNum(selectedInvoiceWithItems.tax_amount));
+      setExtraDiscount(toNum(selectedInvoiceWithItems.discount_amount));
+      setInvoiceDate(
+        selectedInvoiceWithItems.created_at
+          ? selectedInvoiceWithItems.created_at.split("T")[0]
+          : new Date().toISOString().split("T")[0]
+      );
+      const loaded = mapItemsToRows(selectedInvoiceWithItems.items || []);
+      setRows(loaded.length > 0 ? loaded : [makeEmptyRow()]);
+    } else {
+      // ✅ Create mode: fresh
+      setInvoiceNumber("");
+      setCustomerId(null);
+      setEmployeeId(null);
+      setInvoiceDate(new Date().toISOString().split("T")[0]);
+      setRows([makeEmptyRow()]);
       generateInvoiceNumber();
     }
   };
@@ -588,7 +625,6 @@ const Invoice_Create_Update: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Invoice Number */}
-              {/* Invoice Number */}
               <div>
                 <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
                   <span className="flex items-center gap-1.5">
@@ -604,9 +640,8 @@ const Invoice_Create_Update: React.FC = () => {
                     onBlur={() => setTouched(true)}
                     className={inputClass(nameErr)}
                     placeholder="INV-20250115-001"
-                    disabled={isEdit}  // ✅ Read-only in edit mode
+                    disabled={isEdit}
                   />
-                  {/* ❌ Button REMOVED */}
                 </div>
                 {nameErr && (
                   <p className="mt-1 text-xs text-red-500 font-medium">
@@ -616,53 +651,6 @@ const Invoice_Create_Update: React.FC = () => {
               </div>
 
               {/* Employee */}
-              {/* <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                  <span className="flex items-center gap-1.5">
-                    <FaUserTie className="text-gray-400" /> Employee{" "}
-                    <span className="text-red-500">*</span>
-                  </span>
-                </label>
-                <select
-                  value={employeeId ?? ""}
-                  onChange={(e) => setEmployeeId(e.target.value ? Number(e.target.value) : null)}
-                  onBlur={() => setTouched(true)}
-                  className={inputClass(employeeErr)}
-                >
-                  <option value="">Select Employee...</option>
-                  {employees.map((e: any) => (
-                    <option key={e.id} value={e.id}>
-                      {e.name}
-                    </option>
-                  ))}
-                </select>
-                {employeeErr && (
-                  <p className="mt-1 text-xs text-red-500 font-medium">Employee is required.</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                  <span className="flex items-center gap-1.5">
-                    <FaUser className="text-gray-400" /> Customer
-                  </span>
-                </label>
-                <select
-                  value={customerId ?? ""}
-                  onChange={(e) => setCustomerId(e.target.value ? Number(e.target.value) : null)}
-                  className={inputClass()}
-                >
-                  <option value="">Walk-in Customer</option>
-                  {customers.map((c: any) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div> */}
-
-
-              {/* Employee - SearchableSelect */}
               <SearchableSelect
                 label="Employee"
                 options={employees.map((e: any) => ({ id: e.id, name: e.name }))}
@@ -675,7 +663,7 @@ const Invoice_Create_Update: React.FC = () => {
                 icon={<FaUserTie className="text-gray-400 text-[10px]" />}
               />
 
-              {/* Customer - SearchableSelect */}
+              {/* Customer */}
               <SearchableSelect
                 label="Customer"
                 options={customers.map((c: any) => ({ id: c.id, name: c.name }))}
@@ -685,8 +673,6 @@ const Invoice_Create_Update: React.FC = () => {
                 required={false}
                 icon={<FaUser className="text-gray-400 text-[10px]" />}
               />
-
-              
 
               {/* Status */}
               <div>
@@ -707,9 +693,8 @@ const Invoice_Create_Update: React.FC = () => {
                   ))}
                 </select>
               </div>
-              
 
-              {/* Invoice Date - Manual Input */}
+              {/* Invoice Date */}
               <div>
                 <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
                   <span className="flex items-center gap-1.5">
@@ -726,40 +711,23 @@ const Invoice_Create_Update: React.FC = () => {
             </div>
           </div>
 
-          {/* SECTION 2: LINE ITEMS (EXCEL-LIKE GRID) */}
+          {/* SECTION 2: LINE ITEMS (EDITABLE IN BOTH MODES) */}
           <div className="space-y-3">
             <div className="border-b border-gray-100 pb-2 flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
-                  Line Items
-                  {isEdit && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-gray-100 text-gray-500 text-[10px] font-medium normal-case">
-                      <FaLock className="text-[9px]" /> Read-only for now
-                    </span>
-                  )}
-                </h2>
+                <h2 className="text-sm font-semibold text-gray-900">Line Items</h2>
                 <p className="text-xs text-gray-400">
                   Pick a product per row — quantity, price, and discount calculate the line total live.
                 </p>
               </div>
-              {!isEdit && (
-                <button
-                  type="button"
-                  onClick={addRow}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 text-xs font-semibold shadow-2xs transition-all active:scale-95 cursor-pointer"
-                >
-                  <FaPlus className="text-[10px]" /> Add Row
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={addRow}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 text-xs font-semibold shadow-2xs transition-all active:scale-95 cursor-pointer"
+              >
+                <FaPlus className="text-[10px]" /> Add Row
+              </button>
             </div>
-
-            {isEdit && (
-              <div className="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-700">
-                Line items shown below come from the saved invoice. The update endpoint doesn't
-                support editing items yet — only invoice header fields (customer, status, payment,
-                paid amount) are saved when you hit Update.
-              </div>
-            )}
 
             <div className="border border-gray-200 rounded-xl overflow-hidden">
               <div className="overflow-x-auto">
@@ -773,42 +741,11 @@ const Invoice_Create_Update: React.FC = () => {
                       <th className="py-2 px-3 w-24">Disc %</th>
                       <th className="py-2 px-3 w-28">Manual Disc.</th>
                       <th className="py-2 px-3 w-32 text-right">Line Total</th>
-                      {!isEdit && <th className="py-2 px-3 w-10"></th>}
+                      <th className="py-2 px-3 w-10"></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {isEdit ? (
-                      selectedInvoiceWithItems && selectedInvoiceWithItems.items.length > 0 ? (
-                        selectedInvoiceWithItems.items.map((it, idx) => {
-                          const prod = products.find((p) => p.id === it.product_id);
-                          return (
-                            <tr key={it.id} className="text-xs text-gray-700 bg-gray-50/30">
-                              <td className="py-2 px-3 text-gray-400">{idx + 1}</td>
-                              <td className="py-2 px-3 font-medium text-gray-800">
-                                {prod?.name || `Product #${it.product_id}`}
-                              </td>
-                              <td className="py-2 px-3">{it.quantity}</td>
-                              <td className="py-2 px-3">Rs. {toNum(it.unit_price).toLocaleString()}</td>
-                              <td className="py-2 px-3">
-                                {it.discount_percentage ? `${toNum(it.discount_percentage)}%` : "—"}
-                              </td>
-                              <td className="py-2 px-3">
-                                {it.manual_discount ? `Rs. ${toNum(it.manual_discount).toLocaleString()}` : "—"}
-                              </td>
-                              <td className="py-2 px-3 text-right font-semibold text-gray-900">
-                                Rs. {toNum(it.subtotal).toLocaleString()}
-                              </td>
-                            </tr>
-                          );
-                        })
-                      ) : (
-                        <tr>
-                          <td colSpan={7} className="py-6 text-center text-gray-400 text-xs">
-                            No line items found for this invoice.
-                          </td>
-                        </tr>
-                      )
-                    ) : rows.length === 0 ? (
+                    {rows.length === 0 ? (
                       <tr>
                         <td colSpan={8} className="py-8 text-center text-gray-400 text-xs">
                           No line items yet. Click "Add Row" to start adding products.
@@ -917,15 +854,13 @@ const Invoice_Create_Update: React.FC = () => {
                 </table>
               </div>
 
-              {!isEdit && (
-                <button
-                  type="button"
-                  onClick={addRow}
-                  className="w-full py-2 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-gray-500 hover:text-orange-600 hover:bg-orange-50/50 border-t border-gray-100 transition-all cursor-pointer"
-                >
-                  <FaBoxOpen className="text-[10px]" /> Add Another Line Item
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={addRow}
+                className="w-full py-2 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-gray-500 hover:text-orange-600 hover:bg-orange-50/50 border-t border-gray-100 transition-all cursor-pointer"
+              >
+                <FaBoxOpen className="text-[10px]" /> Add Another Line Item
+              </button>
             </div>
           </div>
 

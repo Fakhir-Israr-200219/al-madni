@@ -120,4 +120,11 @@ impl InvoiceItemRepository {
     pub async fn delete(&self, id: i32) -> Result<DeleteResult, DbErr> {
         InvoiceItem::delete_by_id(id).exec(&self.db).await
     }
+    // DELETE all items of an invoice (update ke waqt replace karne ke liye)
+    pub async fn delete_by_invoice_id(&self, invoice_id: i32) -> Result<DeleteResult, DbErr> {
+        InvoiceItem::delete_many()
+            .filter(crate::entities::invoice_item::Column::InvoiceId.eq(invoice_id))
+            .exec(&self.db)
+            .await
+    }
 }

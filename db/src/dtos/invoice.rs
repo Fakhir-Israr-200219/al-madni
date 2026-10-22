@@ -1,5 +1,5 @@
-use sea_orm::prelude::{DateTime, Decimal};
 use sea_orm::FromQueryResult;
+use sea_orm::prelude::{DateTime, Decimal};
 use serde::{Deserialize, Serialize};
 
 use crate::entities::invoice_item::Model as InvoiceItemModel;
@@ -46,7 +46,8 @@ pub struct UpdateInvoiceDto {
     pub grand_total: Decimal,
     pub due_amount: Option<Decimal>,
     pub status: String,
-     pub created_at: Option<String>,
+    pub created_at: Option<String>,
+    pub items: Option<Vec<InvoiceItemInputDto>>,
 }
 
 // --- Invoice Query & Response DTOs ---
@@ -87,6 +88,6 @@ pub struct InvoiceFilterDto {
     pub status: Option<String>,
     pub min_grand_total: Option<Decimal>,
     pub max_grand_total: Option<Decimal>,
-    pub date_from: Option<String>,   // Format: "YYYY-MM-DD"
-    pub date_to: Option<String>,  
+    pub date_from: Option<String>, // Format: "YYYY-MM-DD"
+    pub date_to: Option<String>,
 }

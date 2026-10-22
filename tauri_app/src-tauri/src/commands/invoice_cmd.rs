@@ -57,7 +57,7 @@ pub async fn get_invoice_by_number_command(
 pub async fn update_invoice_command(
     state: State<'_, AppState>,
     payload: UpdateInvoiceDto,
-) -> AppResult<InvoiceModel> {
+) -> AppResult<InvoiceWithItemsResponseDto> {
     state.invoice_service.update_invoice(payload).await
 }
 

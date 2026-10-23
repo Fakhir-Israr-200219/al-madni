@@ -9,6 +9,7 @@ import customerReducer from "./Slices/customerSlice";
 import categoryReducer from "./Slices/categorySlice";
 import toastReducer from "./Slices/toastSlice";
 import creditReducer from "./Slices/creditSlice";
+import paymentReducer from "./Slices/paymentSlice";
 
 export const store = configureStore({
   reducer: {
@@ -22,6 +23,7 @@ export const store = configureStore({
     customer: customerReducer,
     category: categoryReducer,
     credit: creditReducer,
+    payment: paymentReducer,
     toast: toastReducer,
   },
   // Agar aapko koi custom middleware (jaise logging ya RTK Query) add nahi karna, 

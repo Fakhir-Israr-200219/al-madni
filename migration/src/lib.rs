@@ -10,6 +10,8 @@ mod m20260725_024810_create_customer_table;
 mod m20260725_045951_create_invoice_table;
 mod m20260725_051454_create_invoice_item_table;
 mod m20260806_102940_create_credit_table;
+mod m20261022_161901_create_payment_table;
+
 
 
 
@@ -29,6 +31,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20260725_045951_create_invoice_table::Migration),
             Box::new(m20260725_051454_create_invoice_item_table::Migration),
             Box::new(m20260806_102940_create_credit_table::Migration),
+            Box::new(m20261022_161901_create_payment_table::Migration),
         ]
     }
 }

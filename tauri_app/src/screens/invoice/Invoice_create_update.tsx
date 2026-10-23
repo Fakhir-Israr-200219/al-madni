@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "../../app/store";
+import PaymentsCard from "../../components/RecordPaymentModal";
 import {
   createInvoice,
   updateInvoice,
@@ -32,6 +33,9 @@ import {
   FaTimes,
   FaBoxOpen,
   FaCalendarAlt,
+  FaMoneyBillWave,
+  FaListAlt,
+  FaCalculator,
 } from "react-icons/fa";
 import SearchableSelect from "../../components/SearchableSelect";
 
@@ -61,7 +65,6 @@ const makeEmptyRow = (): LineItemRow => ({
   manual_discount: "",
 });
 
-// ✅ Map backend invoice items -> editable rows
 const mapItemsToRows = (items: any[]): LineItemRow[] =>
   items.map((it) => ({
     key: `row-${++rowKeyCounter}`,
@@ -76,6 +79,9 @@ const mapItemsToRows = (items: any[]): LineItemRow[] =>
         : "",
   }));
 
+// =====================================================
+// ProductPicker
+// =====================================================
 interface ProductPickerProps {
   products: any[];
   value: number | null;
@@ -99,14 +105,18 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
   const panelRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  const selected = useMemo(() => products.find((p) => p.id === value) || null, [products, value]);
+  const selected = useMemo(
+    () => products.find((p) => p.id === value) || null,
+    [products, value]
+  );
 
   const recalcPosition = useCallback(() => {
     if (!wrapperRef.current) return;
     const rect = wrapperRef.current.getBoundingClientRect();
     const panelHeight = 224;
     const spaceBelow = window.innerHeight - rect.bottom;
-    const openUpward = spaceBelow < panelHeight + 12 && rect.top > panelHeight + 12;
+    const openUpward =
+      spaceBelow < panelHeight + 12 && rect.top > panelHeight + 12;
 
     setCoords({
       top: openUpward ? rect.top - panelHeight - 4 : rect.bottom + 4,
@@ -141,7 +151,10 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
   }, []);
 
   const availableProducts = useMemo(
-    () => (excludeIds.length === 0 ? products : products.filter((p) => !excludeIds.includes(p.id))),
+    () =>
+      excludeIds.length === 0
+        ? products
+        : products.filter((p) => !excludeIds.includes(p.id)),
     [products, excludeIds]
   );
 
@@ -220,7 +233,9 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
             className="max-h-56 overflow-y-auto bg-white rounded-lg shadow-lg border border-gray-100 p-1"
           >
             {filtered.length === 0 ? (
-              <p className="px-2 py-2 text-[11px] text-gray-400">No products found.</p>
+              <p className="px-2 py-2 text-[11px] text-gray-400">
+                No products found.
+              </p>
             ) : (
               filtered.map((p, idx) => (
                 <button
@@ -232,10 +247,10 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
                   onMouseEnter={() => setHighlightIndex(idx)}
                   onClick={() => selectAndClose(p)}
                   className={`w-full text-left px-2 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 cursor-pointer ${idx === highlightIndex
-                    ? "bg-orange-100 text-orange-700 font-medium"
-                    : p.id === value
-                      ? "bg-orange-50/70 text-orange-700 font-medium"
-                      : "text-gray-700 hover:bg-orange-50"
+                      ? "bg-orange-100 text-orange-700 font-medium"
+                      : p.id === value
+                        ? "bg-orange-50/70 text-orange-700 font-medium"
+                        : "text-gray-700 hover:bg-orange-50"
                     }`}
                 >
                   <span className="truncate">{p.name}</span>
@@ -252,6 +267,31 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
   );
 };
 
+// =====================================================
+// Section Header helper
+// =====================================================
+const SectionHeader: React.FC<{
+  icon: React.ReactNode;
+  title: string;
+  subtitle: string;
+  accent?: string;
+}> = ({ icon, title, subtitle, accent = "text-orange-600" }) => (
+  <div className="flex items-start gap-3 pb-3 mb-4 border-b border-gray-100">
+    <div
+      className={`w-8 h-8 rounded-lg bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 flex items-center justify-center shrink-0 ${accent}`}
+    >
+      {icon}
+    </div>
+    <div className="flex-1 min-w-0">
+      <h2 className="text-sm font-bold text-gray-900">{title}</h2>
+      <p className="text-[11px] text-gray-400">{subtitle}</p>
+    </div>
+  </div>
+);
+
+// =====================================================
+// Main Component
+// =====================================================
 const Invoice_Create_Update: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
@@ -261,11 +301,14 @@ const Invoice_Create_Update: React.FC = () => {
   const { selectedInvoiceWithItems, loading } = useSelector(
     (state: RootState) => state.invoice
   );
+  const { invoicePayments } = useSelector(
+    (state: RootState) => state.payment
+  );
+
   const { products } = useSelector((state: RootState) => state.product);
   const { customers } = useSelector((state: RootState) => state.customer);
   const { employees } = useSelector((state: RootState) => state.employee);
 
-  // Header fields
   const [invoiceNumber, setInvoiceNumber] = useState<string>("");
   const [customerId, setCustomerId] = useState<number | null>(null);
   const [employeeId, setEmployeeId] = useState<number | null>(null);
@@ -273,7 +316,6 @@ const Invoice_Create_Update: React.FC = () => {
   const [taxAmount, setTaxAmount] = useState<number | "">(0);
   const [extraDiscount, setExtraDiscount] = useState<number | "">(0);
 
-  // Line items (BOTH create & edit — editable now)
   const [rows, setRows] = useState<LineItemRow[]>([makeEmptyRow()]);
 
   const [touched, setTouched] = useState<boolean>(false);
@@ -303,7 +345,6 @@ const Invoice_Create_Update: React.FC = () => {
     }
   }, [isGenerating, isEdit]);
 
-  // Fetch reference data + existing invoice (edit mode)
   useEffect(() => {
     dispatch(fetchAllProducts());
     dispatch(fetchAllCustomers());
@@ -316,9 +357,12 @@ const Invoice_Create_Update: React.FC = () => {
     }
   }, [dispatch, id, isEdit]);
 
-  // ✅ Pre-fill header + LINE ITEMS when the existing invoice arrives
   useEffect(() => {
-    if (isEdit && selectedInvoiceWithItems && selectedInvoiceWithItems.id === Number(id)) {
+    if (
+      isEdit &&
+      selectedInvoiceWithItems &&
+      selectedInvoiceWithItems.id === Number(id)
+    ) {
       setInvoiceNumber(selectedInvoiceWithItems.invoice_number);
       setCustomerId(selectedInvoiceWithItems.customer_id);
       setEmployeeId(selectedInvoiceWithItems.employee_id);
@@ -331,7 +375,6 @@ const Invoice_Create_Update: React.FC = () => {
           : new Date().toISOString().split("T")[0]
       );
 
-      // ✅ Load items into editable rows
       const loaded = mapItemsToRows(selectedInvoiceWithItems.items || []);
       setRows(loaded.length > 0 ? loaded : [makeEmptyRow()]);
     }
@@ -355,7 +398,6 @@ const Invoice_Create_Update: React.FC = () => {
   const cellInputClass =
     "w-full px-2 py-1.5 text-xs text-gray-800 bg-transparent outline-none focus:bg-orange-50/60 rounded-md transition-all";
 
-  /* ---------- Line Item Grid Helpers ---------- */
   const addRow = useCallback(() => {
     setRows((prev) => [...prev, makeEmptyRow()]);
   }, []);
@@ -370,7 +412,10 @@ const Invoice_Create_Update: React.FC = () => {
         prev.map((r) => {
           if (r.key !== key) return r;
           const next = { ...r, [field]: value };
-          if (field === "product_id" && (next.unit_price === "" || next.unit_price === 0)) {
+          if (
+            field === "product_id" &&
+            (next.unit_price === "" || next.unit_price === 0)
+          ) {
             const prod = products.find((p) => p.id === Number(value));
             if (prod) next.unit_price = toNum(prod.selling_price);
           }
@@ -395,7 +440,6 @@ const Invoice_Create_Update: React.FC = () => {
     return { subtotalBefore, discountValue, subtotal };
   }, []);
 
-  /* ---------- Totals ---------- */
   const totals = useMemo(() => {
     let totalAmount = 0;
     let itemsDiscount = 0;
@@ -410,12 +454,43 @@ const Invoice_Create_Update: React.FC = () => {
     const discountAmount = itemsDiscount + toNum(extraDiscount);
     const tax = toNum(taxAmount);
     const grandTotal = Math.max(totalAmount - discountAmount + tax, 0);
-    const due = grandTotal;
 
-    return { totalAmount, itemsDiscount, discountAmount, tax, grandTotal, due };
-  }, [rows, extraDiscount, taxAmount, computeLine]);
+    const paidAmount = invoicePayments.reduce(
+      (s, p) => s + toNum(p.amount),
+      0
+    );
+    const due = Math.max(grandTotal - paidAmount, 0);
+    const overpaid = Math.max(paidAmount - grandTotal, 0);
+    const computedStatus =
+      paidAmount >= grandTotal && grandTotal > 0
+        ? "paid"
+        : paidAmount > 0
+          ? "partial"
+          : "partial";
 
-  /* ---------- Build items array (shared by create & update) ---------- */
+    return {
+      totalAmount,
+      itemsDiscount,
+      discountAmount,
+      tax,
+      grandTotal,
+      paidAmount,
+      due,
+      overpaid,
+      computedStatus,
+    };
+  }, [rows, extraDiscount, taxAmount, computeLine, invoicePayments]);
+
+  useEffect(() => {
+    if (!isEdit) return;
+    if (status === "cancelled") return;
+    const target = totals.computedStatus;
+    if (target !== status) {
+      setStatus(target);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [totals.computedStatus, isEdit]);
+
   const buildItemsPayload = useCallback((): InvoiceItemInputDto[] => {
     return rows
       .filter((r) => r.product_id && toNum(r.quantity) > 0)
@@ -427,14 +502,14 @@ const Invoice_Create_Update: React.FC = () => {
           unit_price: toNum(r.unit_price),
           discount_percentage:
             r.discount_percentage === "" ? null : toNum(r.discount_percentage),
-          manual_discount: r.manual_discount === "" ? null : toNum(r.manual_discount),
+          manual_discount:
+            r.manual_discount === "" ? null : toNum(r.manual_discount),
           total_discount: discountValue || null,
           subtotal,
         };
       });
   }, [rows, computeLine]);
 
-  /* ---------- Save ---------- */
   const handleSave = async (e?: FormEvent) => {
     if (e) e.preventDefault();
     setTouched(true);
@@ -457,7 +532,6 @@ const Invoice_Create_Update: React.FC = () => {
       }
 
       if (isEdit && id) {
-        // ✅ Update — ab items bhi bhej rahe hain
         const payload: UpdateInvoiceDto = {
           id: Number(id),
           invoice_number: invoiceNumber.trim(),
@@ -470,12 +544,13 @@ const Invoice_Create_Update: React.FC = () => {
           due_amount: totals.due,
           status,
           created_at: invoiceDate,
-          items, // ✅ NEW
+          items,
         };
         await dispatch(updateInvoice(payload)).unwrap();
-        dispatch(showToast({ type: "success", message: "Invoice updated successfully!" }));
+        dispatch(
+          showToast({ type: "success", message: "Invoice updated successfully!" })
+        );
       } else {
-        // Create — same items payload
         const payload: CreateInvoiceDto = {
           invoice_number: invoiceNumber.trim(),
           customer_id: customerId,
@@ -490,7 +565,9 @@ const Invoice_Create_Update: React.FC = () => {
           created_at: invoiceDate,
         };
         await dispatch(createInvoice(payload)).unwrap();
-        dispatch(showToast({ type: "success", message: "Invoice created successfully!" }));
+        dispatch(
+          showToast({ type: "success", message: "Invoice created successfully!" })
+        );
       }
       navigate("/invoices");
     } catch (err: any) {
@@ -509,11 +586,18 @@ const Invoice_Create_Update: React.FC = () => {
     setIsDeleting(true);
     try {
       await dispatch(deleteInvoice(Number(id))).unwrap();
-      dispatch(showToast({ type: "success", message: "Invoice deleted successfully!" }));
+      dispatch(
+        showToast({ type: "success", message: "Invoice deleted successfully!" })
+      );
       navigate("/invoices");
     } catch (err: any) {
       console.error("Failed to delete invoice:", err);
-      dispatch(showToast({ type: "error", message: err?.message || "Failed to delete invoice." }));
+      dispatch(
+        showToast({
+          type: "error",
+          message: err?.message || "Failed to delete invoice.",
+        })
+      );
     } finally {
       setIsDeleting(false);
       setShowDeleteModal(false);
@@ -528,7 +612,6 @@ const Invoice_Create_Update: React.FC = () => {
     dispatch(clearInvoiceStatus());
 
     if (isEdit && selectedInvoiceWithItems) {
-      // ✅ Edit mode: original data wapis load karo
       setInvoiceNumber(selectedInvoiceWithItems.invoice_number);
       setCustomerId(selectedInvoiceWithItems.customer_id);
       setEmployeeId(selectedInvoiceWithItems.employee_id);
@@ -543,7 +626,6 @@ const Invoice_Create_Update: React.FC = () => {
       const loaded = mapItemsToRows(selectedInvoiceWithItems.items || []);
       setRows(loaded.length > 0 ? loaded : [makeEmptyRow()]);
     } else {
-      // ✅ Create mode: fresh
       setInvoiceNumber("");
       setCustomerId(null);
       setEmployeeId(null);
@@ -553,15 +635,28 @@ const Invoice_Create_Update: React.FC = () => {
     }
   };
 
+  const statusBadge = (s: string) => {
+    switch (s) {
+      case "paid":
+        return "bg-emerald-50 text-emerald-700 border-emerald-200";
+      case "partial":
+        return "bg-amber-50 text-amber-700 border-amber-200";
+      case "cancelled":
+        return "bg-red-50 text-red-700 border-red-200";
+      default:
+        return "bg-gray-100 text-gray-600 border-gray-200";
+    }
+  };
+
   return (
-    <div className="w-full space-y-5 pb-12">
-      {/* TOP HEADER BAR */}
-      <div className="bg-white rounded-xl px-4 py-2.5 shadow-xs border border-gray-100 flex items-center justify-between gap-3 w-full">
+    <div className="w-full space-y-4 pb-12">
+      {/* ==================== TOP HEADER BAR ==================== */}
+      <div className="bg-white rounded-xl px-4 py-3 shadow-xs border border-gray-100 flex items-center justify-between gap-3 w-full">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => navigate("/invoices")}
-            className="p-1.5 rounded-lg border border-gray-200 text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all cursor-pointer"
+            className="p-2 rounded-lg border border-gray-200 text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all cursor-pointer"
             title="Back to Invoices"
           >
             <FaArrowLeft className="text-xs" />
@@ -585,7 +680,7 @@ const Invoice_Create_Update: React.FC = () => {
               onClick={() => setShowDeleteModal(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
             >
-              <FaTrash className="text-[10px]" /> Delete Invoice
+              <FaTrash className="text-[10px]" /> Delete
             </button>
           )}
 
@@ -608,339 +703,421 @@ const Invoice_Create_Update: React.FC = () => {
         </div>
       </div>
 
-      {/* MAIN FORM CARD */}
-      <form
-        onSubmit={handleSave}
-        className="w-full bg-white rounded-xl border border-gray-100 shadow-xs overflow-hidden"
-      >
-        <div className="p-5 sm:p-6 space-y-6">
-          {/* SECTION 1: INVOICE HEADER */}
-          <div className="space-y-4">
-            <div className="border-b border-gray-100 pb-2">
-              <h2 className="text-sm font-semibold text-gray-900">Invoice Details</h2>
-              <p className="text-xs text-gray-400">
-                Invoice number, customer/employee association, and payment status.
-              </p>
+      {/* ==================== SECTION 1: INVOICE DETAILS ==================== */}
+      <div className="bg-white rounded-xl border border-gray-100 shadow-xs overflow-hidden">
+        <div className="p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-3 pb-3 mb-5 border-b border-gray-100">
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 flex items-center justify-center shrink-0 text-orange-600">
+                <FaFileInvoiceDollar className="text-xs" />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-gray-900">Invoice Details</h2>
+                <p className="text-[11px] text-gray-400">
+                  Basic information about the invoice.
+                </p>
+              </div>
+            </div>
+            <span
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${statusBadge(
+                status
+              )}`}
+            >
+              {status}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                <span className="flex items-center gap-1.5">
+                  <FaFileInvoiceDollar className="text-gray-400" /> Invoice Number{" "}
+                  <span className="text-red-500">*</span>
+                </span>
+              </label>
+              <input
+                type="text"
+                value={invoiceNumber}
+                onChange={(e) => setInvoiceNumber(e.target.value)}
+                onBlur={() => setTouched(true)}
+                className={inputClass(nameErr)}
+                placeholder="INV-20250115-001"
+                disabled={isEdit}
+              />
+              {nameErr && (
+                <p className="mt-1 text-xs text-red-500 font-medium">
+                  Invoice number is required.
+                </p>
+              )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Invoice Number */}
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                  <span className="flex items-center gap-1.5">
-                    <FaFileInvoiceDollar className="text-gray-400" /> Invoice Number{" "}
-                    <span className="text-red-500">*</span>
-                  </span>
-                </label>
-                <div className="flex gap-1.5">
-                  <input
-                    type="text"
-                    value={invoiceNumber}
-                    onChange={(e) => setInvoiceNumber(e.target.value)}
-                    onBlur={() => setTouched(true)}
-                    className={inputClass(nameErr)}
-                    placeholder="INV-20250115-001"
-                    disabled={isEdit}
-                  />
-                </div>
-                {nameErr && (
-                  <p className="mt-1 text-xs text-red-500 font-medium">
-                    Invoice number is required.
-                  </p>
-                )}
-              </div>
+            <SearchableSelect
+              label="Employee"
+              options={employees.map((e: any) => ({ id: e.id, name: e.name }))}
+              value={employeeId ?? ""}
+              onChange={(val) => setEmployeeId(val === "" ? null : val)}
+              placeholder="-- Select Employee --"
+              required={true}
+              error={employeeErr}
+              errorMessage="Please select an employee."
+              icon={<FaUserTie className="text-gray-400 text-[10px]" />}
+            />
 
-              {/* Employee */}
-              <SearchableSelect
-                label="Employee"
-                options={employees.map((e: any) => ({ id: e.id, name: e.name }))}
-                value={employeeId ?? ""}
-                onChange={(val) => setEmployeeId(val === "" ? null : val)}
-                placeholder="-- Select Employee --"
-                required={true}
-                error={employeeErr}
-                errorMessage="Please select an employee."
-                icon={<FaUserTie className="text-gray-400 text-[10px]" />}
+            <SearchableSelect
+              label="Customer"
+              options={customers.map((c: any) => ({ id: c.id, name: c.name }))}
+              value={customerId ?? ""}
+              onChange={(val) => setCustomerId(val === "" ? null : val)}
+              placeholder="-- Select Customer --"
+              required={false}
+              icon={<FaUser className="text-gray-400 text-[10px]" />}
+            />
+
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                <span className="flex items-center gap-1.5">
+                  <FaToggleOn className="text-gray-400" /> Status
+                </span>
+              </label>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+                className={`${inputClass()} capitalize cursor-pointer`}
+              >
+                {STATUS_OPTIONS.map((s) => (
+                  <option key={s} value={s} className="capitalize">
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                <span className="flex items-center gap-1.5">
+                  <FaCalendarAlt className="text-gray-400" /> Invoice Date
+                </span>
+              </label>
+              <input
+                type="date"
+                value={invoiceDate}
+                onChange={(e) => setInvoiceDate(e.target.value)}
+                className={`${inputClass()} cursor-pointer`}
+                style={{ colorScheme: "light" }}
               />
+            </div>
+          </div>
+        </div>
+      </div>
 
-              {/* Customer */}
-              <SearchableSelect
-                label="Customer"
-                options={customers.map((c: any) => ({ id: c.id, name: c.name }))}
-                value={customerId ?? ""}
-                onChange={(val) => setCustomerId(val === "" ? null : val)}
-                placeholder="-- Select Customer --"
-                required={false}
-                icon={<FaUser className="text-gray-400 text-[10px]" />}
-              />
-
-              {/* Status */}
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                  <span className="flex items-center gap-1.5">
-                    <FaToggleOn className="text-gray-400" /> Status
-                  </span>
-                </label>
-                <select
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value)}
-                  className={`${inputClass()} capitalize`}
-                >
-                  {STATUS_OPTIONS.map((s) => (
-                    <option key={s} value={s} className="capitalize">
-                      {s}
-                    </option>
-                  ))}
-                </select>
+      {/* ==================== SECTION 2: LINE ITEMS ==================== */}
+      <div className="bg-white rounded-xl border border-gray-100 shadow-xs overflow-hidden">
+        <div className="p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-3 pb-3 mb-4 border-b border-gray-100">
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 flex items-center justify-center shrink-0 text-orange-600">
+                <FaListAlt className="text-xs" />
               </div>
+              <div>
+                <h2 className="text-sm font-bold text-gray-900">Line Items</h2>
+                <p className="text-[11px] text-gray-400">
+                  Products, quantities, and discounts for this invoice.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={addRow}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 text-xs font-semibold shadow-2xs transition-all active:scale-95 cursor-pointer"
+            >
+              <FaPlus className="text-[10px]" /> Add Row
+            </button>
+          </div>
 
-              {/* Invoice Date */}
+          <div className="border border-gray-200 rounded-xl overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-gray-50/70 border-b border-gray-200 text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
+                    <th className="py-2.5 px-3 w-10">#</th>
+                    <th className="py-2.5 px-3 min-w-[220px]">Product</th>
+                    <th className="py-2.5 px-3 w-24">Qty</th>
+                    <th className="py-2.5 px-3 w-28">Unit Price</th>
+                    <th className="py-2.5 px-3 w-24">Disc %</th>
+                    <th className="py-2.5 px-3 w-28">Manual Disc.</th>
+                    <th className="py-2.5 px-3 w-32 text-right">Line Total</th>
+                    <th className="py-2.5 px-3 w-10"></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {rows.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={8}
+                        className="py-8 text-center text-gray-400 text-xs"
+                      >
+                        No line items yet. Click "Add Row" to start adding products.
+                      </td>
+                    </tr>
+                  ) : (
+                    rows.map((row, idx) => {
+                      const { subtotal } = computeLine(row);
+                      const usedElsewhere = rows
+                        .filter(
+                          (r) => r.key !== row.key && r.product_id !== null
+                        )
+                        .map((r) => r.product_id as number);
+                      return (
+                        <tr
+                          key={row.key}
+                          className="text-xs text-gray-700 hover:bg-gray-50/60"
+                        >
+                          <td className="py-1 px-3 text-gray-400">{idx + 1}</td>
+                          <td className="py-1 px-2">
+                            <ProductPicker
+                              products={products}
+                              value={row.product_id}
+                              excludeIds={usedElsewhere}
+                              onSelect={(prod) =>
+                                updateRow(row.key, "product_id", prod.id)
+                              }
+                              inputClassName={cellInputClass}
+                            />
+                          </td>
+                          <td className="py-1 px-2">
+                            <input
+                              type="number"
+                              min={1}
+                              value={row.quantity}
+                              onChange={(e) =>
+                                updateRow(
+                                  row.key,
+                                  "quantity",
+                                  e.target.value === ""
+                                    ? ""
+                                    : Number(e.target.value)
+                                )
+                              }
+                              className={cellInputClass}
+                            />
+                          </td>
+                          <td className="py-1 px-2">
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={row.unit_price}
+                              onChange={(e) =>
+                                updateRow(
+                                  row.key,
+                                  "unit_price",
+                                  e.target.value === ""
+                                    ? ""
+                                    : Number(e.target.value)
+                                )
+                              }
+                              className={cellInputClass}
+                            />
+                          </td>
+                          <td className="py-1 px-2">
+                            <input
+                              type="number"
+                              step="0.01"
+                              placeholder="—"
+                              value={row.discount_percentage}
+                              onChange={(e) =>
+                                updateRow(
+                                  row.key,
+                                  "discount_percentage",
+                                  e.target.value === ""
+                                    ? ""
+                                    : Number(e.target.value)
+                                )
+                              }
+                              disabled={row.manual_discount !== ""}
+                              className={`${cellInputClass} disabled:opacity-40`}
+                            />
+                          </td>
+                          <td className="py-1 px-2">
+                            <input
+                              type="number"
+                              step="0.01"
+                              placeholder="—"
+                              value={row.manual_discount}
+                              onChange={(e) =>
+                                updateRow(
+                                  row.key,
+                                  "manual_discount",
+                                  e.target.value === ""
+                                    ? ""
+                                    : Number(e.target.value)
+                                )
+                              }
+                              disabled={row.discount_percentage !== ""}
+                              className={`${cellInputClass} disabled:opacity-40`}
+                            />
+                          </td>
+                          <td className="py-1 px-3 text-right font-semibold text-gray-900">
+                            Rs. {subtotal.toLocaleString()}
+                          </td>
+                          <td className="py-1 px-2 text-center">
+                            <button
+                              type="button"
+                              onClick={() => removeRow(row.key)}
+                              title="Remove row"
+                              className="text-gray-400 hover:text-red-600 transition-all cursor-pointer"
+                            >
+                              <FaTimes className="text-[11px]" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <button
+              type="button"
+              onClick={addRow}
+              className="w-full py-2.5 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-gray-500 hover:text-orange-600 hover:bg-orange-50/50 border-t border-gray-100 transition-all cursor-pointer"
+            >
+              <FaBoxOpen className="text-[10px]" /> Add Another Line Item
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* ==================== SECTION 3: PAYMENTS (edit only) ==================== */}
+      {isEdit && id && (
+        <div className="bg-white rounded-xl border border-gray-100 shadow-xs overflow-hidden">
+          <div className="p-5 sm:p-6">
+            <PaymentsCard
+              invoiceId={Number(id)}
+              invoiceGrandTotal={totals.grandTotal}
+              customerId={customerId}
+              employeeId={employeeId}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ==================== SECTION 4: TOTALS ==================== */}
+      <div className="bg-white rounded-xl border border-gray-100 shadow-xs overflow-hidden">
+        <div className="p-5 sm:p-6">
+          <SectionHeader
+            icon={<FaCalculator className="text-xs" />}
+            title="Totals & Adjustments"
+            subtitle="Extra discount and tax applied on line-item totals."
+          />
+
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
+            {/* Left: Adjustments */}
+            <div className="lg:col-span-2 space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                  <span className="flex items-center gap-1.5">
-                    <FaCalendarAlt className="text-gray-400" /> Invoice Date
-                  </span>
+                  Extra Discount (Rs.)
                 </label>
                 <input
-                  type="date"
-                  value={invoiceDate}
-                  onChange={(e) => setInvoiceDate(e.target.value)}
+                  type="number"
+                  step="0.01"
+                  value={extraDiscount}
+                  onChange={(e) =>
+                    setExtraDiscount(
+                      e.target.value === "" ? "" : Number(e.target.value)
+                    )
+                  }
                   className={inputClass()}
+                  placeholder="0.00"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                  Tax Amount (Rs.)
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={taxAmount}
+                  onChange={(e) =>
+                    setTaxAmount(
+                      e.target.value === "" ? "" : Number(e.target.value)
+                    )
+                  }
+                  className={inputClass()}
+                  placeholder="0.00"
                 />
               </div>
             </div>
-          </div>
 
-          {/* SECTION 2: LINE ITEMS (EDITABLE IN BOTH MODES) */}
-          <div className="space-y-3">
-            <div className="border-b border-gray-100 pb-2 flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-semibold text-gray-900">Line Items</h2>
-                <p className="text-xs text-gray-400">
-                  Pick a product per row — quantity, price, and discount calculate the line total live.
-                </p>
+            {/* Right: Summary */}
+            <div className="lg:col-span-3 bg-gradient-to-br from-gray-50 to-white rounded-xl border border-gray-200 p-5 space-y-2 text-xs">
+              <div className="flex items-center justify-between text-gray-600">
+                <span>Items Subtotal</span>
+                <span className="font-semibold text-gray-800">
+                  Rs. {totals.totalAmount.toLocaleString()}
+                </span>
               </div>
-              <button
-                type="button"
-                onClick={addRow}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 text-xs font-semibold shadow-2xs transition-all active:scale-95 cursor-pointer"
+              <div className="flex items-center justify-between text-gray-600">
+                <span>Total Discount</span>
+                <span className="font-semibold text-red-500">
+                  − Rs. {totals.discountAmount.toLocaleString()}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-gray-600">
+                <span>Tax</span>
+                <span className="font-semibold text-gray-800">
+                  + Rs. {totals.tax.toLocaleString()}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between pt-3 mt-1 border-t-2 border-gray-300">
+                <span className="font-bold text-gray-900 text-sm">
+                  Grand Total
+                </span>
+                <span className="font-bold text-gray-900 text-sm">
+                  Rs. {totals.grandTotal.toLocaleString()}
+                </span>
+              </div>
+
+              {totals.paidAmount > 0 && (
+                <div className="flex items-center justify-between pt-2 mt-1 border-t border-gray-200">
+                  <span className="text-emerald-600 font-medium flex items-center gap-1">
+                    <FaMoneyBillWave className="text-[10px]" /> Paid
+                  </span>
+                  <span className="font-bold text-emerald-600">
+                    − Rs. {totals.paidAmount.toLocaleString()}
+                  </span>
+                </div>
+              )}
+
+              <div
+                className={`flex items-center justify-between pt-2 mt-1 border-t border-gray-200 ${totals.overpaid > 0
+                    ? "text-blue-600"
+                    : totals.due > 0
+                      ? "text-red-500"
+                      : "text-emerald-600"
+                  }`}
               >
-                <FaPlus className="text-[10px]" /> Add Row
-              </button>
-            </div>
-
-            <div className="border border-gray-200 rounded-xl overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-gray-50/70 border-b border-gray-200 text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
-                      <th className="py-2 px-3 w-10">#</th>
-                      <th className="py-2 px-3 min-w-[220px]">Product</th>
-                      <th className="py-2 px-3 w-24">Qty</th>
-                      <th className="py-2 px-3 w-28">Unit Price</th>
-                      <th className="py-2 px-3 w-24">Disc %</th>
-                      <th className="py-2 px-3 w-28">Manual Disc.</th>
-                      <th className="py-2 px-3 w-32 text-right">Line Total</th>
-                      <th className="py-2 px-3 w-10"></th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {rows.length === 0 ? (
-                      <tr>
-                        <td colSpan={8} className="py-8 text-center text-gray-400 text-xs">
-                          No line items yet. Click "Add Row" to start adding products.
-                        </td>
-                      </tr>
-                    ) : (
-                      rows.map((row, idx) => {
-                        const { subtotal } = computeLine(row);
-                        const usedElsewhere = rows
-                          .filter((r) => r.key !== row.key && r.product_id !== null)
-                          .map((r) => r.product_id as number);
-                        return (
-                          <tr key={row.key} className="text-xs text-gray-700 hover:bg-gray-50/60">
-                            <td className="py-1 px-3 text-gray-400">{idx + 1}</td>
-                            <td className="py-1 px-2">
-                              <ProductPicker
-                                products={products}
-                                value={row.product_id}
-                                excludeIds={usedElsewhere}
-                                onSelect={(prod) => updateRow(row.key, "product_id", prod.id)}
-                                inputClassName={cellInputClass}
-                              />
-                            </td>
-                            <td className="py-1 px-2">
-                              <input
-                                type="number"
-                                min={1}
-                                value={row.quantity}
-                                onChange={(e) =>
-                                  updateRow(
-                                    row.key,
-                                    "quantity",
-                                    e.target.value === "" ? "" : Number(e.target.value)
-                                  )
-                                }
-                                className={cellInputClass}
-                              />
-                            </td>
-                            <td className="py-1 px-2">
-                              <input
-                                type="number"
-                                step="0.01"
-                                value={row.unit_price}
-                                onChange={(e) =>
-                                  updateRow(
-                                    row.key,
-                                    "unit_price",
-                                    e.target.value === "" ? "" : Number(e.target.value)
-                                  )
-                                }
-                                className={cellInputClass}
-                              />
-                            </td>
-                            <td className="py-1 px-2">
-                              <input
-                                type="number"
-                                step="0.01"
-                                placeholder="—"
-                                value={row.discount_percentage}
-                                onChange={(e) =>
-                                  updateRow(
-                                    row.key,
-                                    "discount_percentage",
-                                    e.target.value === "" ? "" : Number(e.target.value)
-                                  )
-                                }
-                                disabled={row.manual_discount !== ""}
-                                className={`${cellInputClass} disabled:opacity-40`}
-                              />
-                            </td>
-                            <td className="py-1 px-2">
-                              <input
-                                type="number"
-                                step="0.01"
-                                placeholder="—"
-                                value={row.manual_discount}
-                                onChange={(e) =>
-                                  updateRow(
-                                    row.key,
-                                    "manual_discount",
-                                    e.target.value === "" ? "" : Number(e.target.value)
-                                  )
-                                }
-                                disabled={row.discount_percentage !== ""}
-                                className={`${cellInputClass} disabled:opacity-40`}
-                              />
-                            </td>
-                            <td className="py-1 px-3 text-right font-semibold text-gray-900">
-                              Rs. {subtotal.toLocaleString()}
-                            </td>
-                            <td className="py-1 px-2 text-center">
-                              <button
-                                type="button"
-                                onClick={() => removeRow(row.key)}
-                                title="Remove row"
-                                className="text-gray-400 hover:text-red-600 transition-all cursor-pointer"
-                              >
-                                <FaTimes className="text-[11px]" />
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-
-              <button
-                type="button"
-                onClick={addRow}
-                className="w-full py-2 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-gray-500 hover:text-orange-600 hover:bg-orange-50/50 border-t border-gray-100 transition-all cursor-pointer"
-              >
-                <FaBoxOpen className="text-[10px]" /> Add Another Line Item
-              </button>
-            </div>
-          </div>
-
-          {/* SECTION 3: SUMMARY */}
-          <div className="space-y-4">
-            <div className="border-b border-gray-100 pb-2">
-              <h2 className="text-sm font-semibold text-gray-900">Totals & Adjustments</h2>
-              <p className="text-xs text-gray-400">
-                Extra discount and tax apply on top of the calculated line-item totals.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                    Extra Discount
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={extraDiscount}
-                    onChange={(e) =>
-                      setExtraDiscount(e.target.value === "" ? "" : Number(e.target.value))
-                    }
-                    className={inputClass()}
-                    placeholder="0.00"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                    Tax Amount
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={taxAmount}
-                    onChange={(e) => setTaxAmount(e.target.value === "" ? "" : Number(e.target.value))}
-                    className={inputClass()}
-                    placeholder="0.00"
-                  />
-                </div>
-              </div>
-
-              <div className="bg-gray-50/60 rounded-xl border border-gray-100 p-4 space-y-1.5 text-xs">
-                <div className="flex items-center justify-between text-gray-500">
-                  <span>Items Subtotal</span>
-                  <span className="font-medium text-gray-700">
-                    Rs. {totals.totalAmount.toLocaleString()}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-gray-500">
-                  <span>Total Discount</span>
-                  <span className="font-medium text-red-500">
-                    − Rs. {totals.discountAmount.toLocaleString()}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-gray-500">
-                  <span>Tax</span>
-                  <span className="font-medium text-gray-700">
-                    + Rs. {totals.tax.toLocaleString()}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between pt-2 border-t border-gray-200 text-gray-900">
-                  <span className="font-bold">Grand Total</span>
-                  <span className="font-bold">Rs. {totals.grandTotal.toLocaleString()}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className={totals.due > 0 ? "text-red-500 font-semibold" : "text-gray-500"}>
-                    {totals.due > 0 ? "Due" : "Change / Overpaid"}
-                  </span>
-                  <span className={totals.due > 0 ? "text-red-500 font-bold" : "text-gray-700 font-medium"}>
-                    Rs. {Math.abs(totals.due).toLocaleString()}
-                  </span>
-                </div>
+                <span className="font-bold text-sm">
+                  {totals.overpaid > 0
+                    ? "Change / Overpaid"
+                    : totals.due > 0
+                      ? "Balance Due"
+                      : "✓ Fully Paid"}
+                </span>
+                <span className="font-bold text-sm">
+                  Rs.{" "}
+                  {(totals.overpaid > 0
+                    ? totals.overpaid
+                    : totals.due
+                  ).toLocaleString()}
+                </span>
               </div>
             </div>
           </div>
         </div>
-      </form>
+      </div>
 
       {/* DELETE CONFIRMATION MODAL */}
       <ConfirmDeleteModal

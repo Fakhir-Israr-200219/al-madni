@@ -7,4 +7,5 @@ pub mod employee;
 pub mod customer;
 pub mod invoice;
 pub mod invoice_item;
+pub mod payment;
 pub mod credit;

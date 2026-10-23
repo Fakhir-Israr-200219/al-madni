@@ -2,7 +2,7 @@ use db::{establish_connection, RepoContainer};
 use migration::{Migrator, MigratorTrait};
 use service::{
     BrandService, CategoryService, CompanyService, CreditService, CustomerService, EmployeeService,
-    InvoiceService, ProductService, RoleService,
+    InvoiceService, PaymentService, ProductService, RoleService,
 };
 use std::sync::Arc;
 use tauri::Manager;
@@ -21,6 +21,7 @@ pub struct AppState {
     pub invoice_service: InvoiceService,
     pub product_service: ProductService,
     pub credit_service: CreditService,
+    pub payment_service: PaymentService,
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -54,6 +55,7 @@ pub fn run() {
                 let invoice_service = InvoiceService::new(repos.clone());
                 let product_service = ProductService::new(repos.clone());
                 let credit_service = CreditService::new(repos.clone());
+                let payment_service = PaymentService::new(repos.clone());
 
                 let state = AppState {
                     company_service,
@@ -65,6 +67,7 @@ pub fn run() {
                     invoice_service,
                     product_service,
                     credit_service,
+                    payment_service,
                 };
 
                 handle.manage(state);
@@ -138,6 +141,16 @@ pub fn run() {
             delete_credit_command,
             delete_credits_by_invoice_id_command,
             delete_credits_by_customer_id_command,
+            // generate_handler! mein:
+            record_payment_command,
+            update_payment_command,
+            get_payment_by_id_command,
+            get_all_payments_command,
+            get_payments_by_invoice_id_command,
+            get_payments_by_customer_id_command,
+            delete_payment_command,
+            delete_payments_by_invoice_id_command,
+            delete_payments_by_customer_id_command,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

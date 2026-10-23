@@ -184,9 +184,8 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
                   </button>
                 )}
                 <FaChevronDown
-                  className={`text-[10px] text-gray-400 transition-transform ${
-                    isOpen ? "rotate-180" : ""
-                  }`}
+                  className={`text-[10px] text-gray-400 transition-transform ${isOpen ? "rotate-180" : ""
+                    }`}
                 />
               </>
             )}

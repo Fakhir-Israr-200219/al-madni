@@ -6,4 +6,5 @@ pub mod customer;
 pub mod invoice;
 pub mod company;
 pub mod brand;
+pub mod payment;
 pub mod credit;

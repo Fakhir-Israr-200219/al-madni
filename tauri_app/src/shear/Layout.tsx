@@ -27,6 +27,7 @@ const menuItems = [
   { label: "Employees", icon: FaUserTie, path: "/employees" },
   { label: "Roles & Permissions", icon: FaUserShield, path: "/roles" },
   { label: "Credits", icon: FaFileInvoiceDollar, path: "/credits" },
+  { label: "Payments", icon: FaFileInvoiceDollar, path: "/payments" },
   
   {
     label: "Catalog",

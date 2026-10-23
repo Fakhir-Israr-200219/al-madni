@@ -1,7 +1,7 @@
 use db::{establish_connection, RepoContainer};
 use migration::{Migrator, MigratorTrait};
 use service::{
-    BrandService, CategoryService, CompanyService, CreditService, CustomerService, EmployeeService,
+    BrandService, CategoryService, CompanyService, CustomerService, EmployeeService,
     InvoiceService, PaymentService, ProductService, RoleService,
 };
 use std::sync::Arc;
@@ -20,7 +20,6 @@ pub struct AppState {
     pub employee_service: EmployeeService,
     pub invoice_service: InvoiceService,
     pub product_service: ProductService,
-    pub credit_service: CreditService,
     pub payment_service: PaymentService,
 }
 
@@ -54,7 +53,6 @@ pub fn run() {
                 let customer_service = CustomerService::new(repos.clone());
                 let invoice_service = InvoiceService::new(repos.clone());
                 let product_service = ProductService::new(repos.clone());
-                let credit_service = CreditService::new(repos.clone());
                 let payment_service = PaymentService::new(repos.clone());
 
                 let state = AppState {
@@ -66,7 +64,6 @@ pub fn run() {
                     customer_service,
                     invoice_service,
                     product_service,
-                    credit_service,
                     payment_service,
                 };
 
@@ -130,17 +127,6 @@ pub fn run() {
             get_role_by_id_command,
             update_role_command,
             delete_role_command,
-            //credit commands
-            create_credit_command,
-            get_all_credits_with_details_command,
-            get_credit_by_id_command,
-            get_credit_by_id_with_details_command,
-            get_credits_by_customer_id_command,
-            get_credit_by_invoice_id_command,
-            update_credit_command,
-            delete_credit_command,
-            delete_credits_by_invoice_id_command,
-            delete_credits_by_customer_id_command,
             // generate_handler! mein:
             record_payment_command,
             update_payment_command,

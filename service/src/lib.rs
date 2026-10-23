@@ -8,7 +8,6 @@ pub mod product_service;
 pub mod employee_service;
 pub mod customer_service;
 pub mod invoice_service;
-pub mod credit_service;
 pub mod payment_service;
 
 //helper
@@ -22,6 +21,5 @@ pub use product_service::ProductService;
 pub use customer_service::CustomerService;
 pub use invoice_service::InvoiceService;
 pub use category_service::CategoryService;
-pub use credit_service::CreditService;
 pub use payment_service::PaymentService;
 pub use error::{AppError, AppResult};

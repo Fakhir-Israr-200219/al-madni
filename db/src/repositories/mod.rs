@@ -7,7 +7,6 @@ pub mod employee_repo;
 pub mod customer_repo;
 pub mod invoice_repo;
 pub mod invoice_item_repo;
-pub mod credit_repo;
 pub mod payment_repo;
 use sea_orm::DatabaseConnection;
 use crate::repositories::category_repo::CategoryRepository;
@@ -19,7 +18,6 @@ use crate::repositories::invoice_item_repo::InvoiceItemRepository;
 use crate::repositories::invoice_repo::InvoiceRepository;
 use crate::repositories::product_repo::ProductRepository;
 use crate::repositories::role_repo::RoleRepository;
-use crate::repositories::credit_repo::CreditRepository;
 use crate::repositories::payment_repo::PaymentRepository;
 
 pub struct RepoContainer {
@@ -33,7 +31,6 @@ pub struct RepoContainer {
     pub customer : CustomerRepository,
     pub invoice : InvoiceRepository,
     pub invoice_item : InvoiceItemRepository,
-    pub credit : CreditRepository,
     pub payment : PaymentRepository
 }
 
@@ -49,7 +46,6 @@ impl RepoContainer {
             customer : CustomerRepository::new(db_conn.clone()),
             invoice : InvoiceRepository::new(db_conn.clone()),
             invoice_item : InvoiceItemRepository::new(db_conn.clone()),
-            credit : CreditRepository::new(db_conn.clone()),
             payment: PaymentRepository::new(db_conn.clone()),
             db_conn,
         }

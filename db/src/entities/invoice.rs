@@ -19,7 +19,6 @@ pub struct Model {
     pub created_at: DateTime,
     pub updated_at: Option<DateTime>,
 }
-
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
 pub enum Relation {
     #[sea_orm(
@@ -36,8 +35,9 @@ pub enum Relation {
     Employee,
     #[sea_orm(has_many = "super::invoice_item::Entity")]
     InvoiceItem,
-    #[sea_orm(has_many = "super::credit::Entity")]
-    Credit,
+    // ✅ NEW
+    #[sea_orm(has_many = "super::payment::Entity")]
+    Payment,
 }
 
 impl Related<super::customer::Entity> for Entity {
@@ -58,10 +58,12 @@ impl Related<super::invoice_item::Entity> for Entity {
     }
 }
 
-impl Related<super::credit::Entity> for Entity {
+// ✅ NEW
+impl Related<super::payment::Entity> for Entity {
     fn to() -> RelationDef {
-        Relation::Credit.def()
+        Relation::Payment.def()
     }
 }
+
 
 impl ActiveModelBehavior for ActiveModel {}

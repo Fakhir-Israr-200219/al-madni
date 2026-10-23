@@ -8,7 +8,6 @@ import roleReducer from "./Slices/roleSlice";
 import customerReducer from "./Slices/customerSlice";
 import categoryReducer from "./Slices/categorySlice";
 import toastReducer from "./Slices/toastSlice";
-import creditReducer from "./Slices/creditSlice";
 import paymentReducer from "./Slices/paymentSlice";
 
 export const store = configureStore({
@@ -22,7 +21,6 @@ export const store = configureStore({
     role: roleReducer,
     customer: customerReducer,
     category: categoryReducer,
-    credit: creditReducer,
     payment: paymentReducer,
     toast: toastReducer,
   },

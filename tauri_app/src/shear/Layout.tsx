@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import {
   FaBars,
   FaHome,
-  FaBox,
   FaTags,
   FaBuilding,
   FaTrademark,
@@ -10,36 +9,24 @@ import {
   FaUsers,
   FaUserTie,
   FaUserShield,
-  FaFileInvoiceDollar 
+  FaFileInvoiceDollar,
+  FaCreditCard,
 } from "react-icons/fa";
 
 import { Link, Outlet, useLocation } from "react-router-dom";
-import logo from '../../src/assets/madd-admin.png';
+import logo from "../../src/assets/madd-admin.png";
 
 const menuItems = [
-{ label: "Dashboard", icon: FaHome, path: "/" },
+  { label: "Dashboard", icon: FaHome, path: "/" },
   { label: "Company", icon: FaBuilding, path: "/company" },
   { label: "Brand", icon: FaTrademark, path: "/brand" },
   { label: "Products", icon: FaBoxOpen, path: "/products" },
-  { label: "Invoice", icon: FaFileInvoiceDollar , path: "/invoices" },
+  { label: "Invoice", icon: FaFileInvoiceDollar, path: "/invoices" },
+  { label: "Payments", icon: FaCreditCard, path: "/payments" },
   { label: "Categories", icon: FaTags, path: "/categories" },
   { label: "Customers", icon: FaUsers, path: "/customers" },
   { label: "Employees", icon: FaUserTie, path: "/employees" },
   { label: "Roles & Permissions", icon: FaUserShield, path: "/roles" },
-  { label: "Payments", icon: FaFileInvoiceDollar, path: "/payments" },
-  
-  {
-    label: "Catalog",
-    icon: FaBox,
-    path: "/",
-    children: [
-      { label: "All Inventiries", path: "/InventoryManagementList" },
-      { label: "All Product Bases", path: "/ProductBaseList" },
-      { label: "All Legality Control", path: "/LegalityControlList" },
-      { label: "All Product Sharing", path: "/ProductSharingList" },
-      { label: "All Category", path: "/CategoryList" }
-    ],
-  },
 ];
 
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
@@ -51,11 +38,19 @@ const sharedTransition = {
 
 const Layout = () => {
   const [collapsed, setCollapsed] = useState(false);
-  const [active, setActive] = useState("Dashboard");
-  const [openMenu, setOpenMenu] = useState<string | null>(null);
-
-  // ROUTE CHANGE LOADER LOGIC (NProgress-style animated bar)
   const location = useLocation();
+
+  // ✅ Derive active menu item from current route (no manual state)
+  const currentItem =
+    menuItems.find((item) =>
+      item.path === "/"
+        ? location.pathname === "/"
+        : location.pathname.startsWith(item.path)
+    ) || menuItems[0];
+
+  const active = currentItem.label;
+
+  // ---- ROUTE CHANGE LOADER (NProgress-style bar) ----
   const [isLoading, setIsLoading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [showBar, setShowBar] = useState(false);
@@ -69,11 +64,8 @@ const Layout = () => {
     setIsLoading(true);
     setProgress(0);
 
-    // Kick off on next frame so the 0% -> growth transition is visible
     requestAnimationFrame(() => setProgress(20));
 
-    // Keep inching forward, slowing down as it approaches ~88%
-    // (never quite reaches 100% until the route is "done")
     growTimer = setInterval(() => {
       setProgress((prev) => {
         if (prev >= 88) return prev;
@@ -82,7 +74,6 @@ const Layout = () => {
       });
     }, 180);
 
-    // Simulate route completion, then snap to 100% and fade out
     completeTimeout = setTimeout(() => {
       clearInterval(growTimer);
       setProgress(100);
@@ -91,7 +82,7 @@ const Layout = () => {
       hideTimeout = setTimeout(() => {
         setShowBar(false);
         setProgress(0);
-      }, 300); // matches fade-out duration below
+      }, 300);
     }, 650);
 
     return () => {
@@ -103,7 +94,7 @@ const Layout = () => {
 
   return (
     <div className="min-h-screen flex bg-gray-100 relative">
-      {/* TOP ROUTE LOADING BAR (NProgress-style) */}
+      {/* TOP ROUTE LOADING BAR */}
       {showBar && (
         <div className="fixed top-0 left-0 right-0 z-[9999] h-[3px] bg-transparent pointer-events-none">
           <div
@@ -112,9 +103,10 @@ const Layout = () => {
               opacity: isLoading ? 1 : 0,
               transitionProperty: "width, opacity",
               transitionDuration: isLoading ? "300ms, 200ms" : "200ms, 300ms",
-              transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+              transitionTimingFunction: EASE,
               transitionDelay: isLoading ? "0ms, 0ms" : "0ms, 150ms",
-              boxShadow: "0 0 10px rgba(249, 115, 22, 0.7), 0 0 4px rgba(249, 115, 22, 0.9)",
+              boxShadow:
+                "0 0 10px rgba(249, 115, 22, 0.7), 0 0 4px rgba(249, 115, 22, 0.9)",
             }}
             className="h-full bg-gradient-to-r from-orange-500 via-amber-400 to-orange-500"
           />
@@ -146,45 +138,13 @@ const Layout = () => {
 
         {/* NAV */}
         <nav
-          className={`flex-1 px-4 space-y-2 text-sm ${!collapsed ? "mt-6" : ""}`}
+          className={`flex-1 px-4 space-y-2 text-sm ${
+            !collapsed ? "mt-6" : ""
+          }`}
         >
           {menuItems.map((item) => {
             const Icon = item.icon;
-            const hasChildren = Array.isArray(item.children) && item.children.length > 0;
             const isActive = active === item.label;
-            const isOpen = openMenu === item.label;
-
-            const MenuContent = (
-              <div
-                onClick={() => {
-                  setActive(item.label);
-
-                  if (hasChildren) {
-                    setOpenMenu(isOpen ? null : item.label);
-                  } else {
-                    setOpenMenu(null);
-                  }
-                }}
-                className={`flex items-center ${collapsed ? "justify-center" : "gap-3 px-6"
-                  } py-4 rounded-xl cursor-pointer transition-colors duration-150
-                    ${isActive
-                    ? "bg-gradient-to-r from-sky-400 via-sky-500 to-blue-600 text-white"
-                    : "text-gray-600 hover:bg-gray-100"
-                  }`}
-              >
-                <Icon className="text-lg shrink-0" />
-                <span
-                  style={{
-                    transitionProperty: "opacity, width",
-                    ...sharedTransition,
-                  }}
-                  className={`font-medium whitespace-nowrap overflow-hidden inline-block ${collapsed ? "w-0 opacity-0" : "w-auto opacity-100 ml-3"
-                    }`}
-                >
-                  {item.label}
-                </span>
-              </div>
-            );
 
             return (
               <div key={item.label} className="relative">
@@ -192,28 +152,32 @@ const Layout = () => {
                   <span className="absolute -left-4 top-3 bottom-3 w-1 rounded-full bg-blue-500" />
                 )}
 
-                {/* MAIN ITEM */}
-                {hasChildren ? (
-                  MenuContent
-                ) : (
-                  <Link to={item.path}>{MenuContent}</Link>
-                )}
-
-                {/* SUB MENU */}
-                {!collapsed && hasChildren && isOpen && (
-                  <div className="ml-10 mt-2 space-y-1">
-                    {item.children!.map((child) => (
-                      <Link key={child.label} to={child.path}>
-                        <div
-                          onClick={() => setActive(child.label)}
-                          className="py-2 px-4 rounded-lg text-gray-600 hover:bg-gray-100 text-sm transition-colors duration-150"
-                        >
-                          {child.label}
-                        </div>
-                      </Link>
-                    ))}
+                <Link to={item.path}>
+                  <div
+                    className={`flex items-center ${
+                      collapsed ? "justify-center" : "gap-3 px-6"
+                    } py-4 rounded-xl cursor-pointer transition-colors duration-150 ${
+                      isActive
+                        ? "bg-gradient-to-r from-sky-400 via-sky-500 to-blue-600 text-white"
+                        : "text-gray-600 hover:bg-gray-100"
+                    }`}
+                  >
+                    <Icon className="text-lg shrink-0" />
+                    <span
+                      style={{
+                        transitionProperty: "opacity, width",
+                        ...sharedTransition,
+                      }}
+                      className={`font-medium whitespace-nowrap overflow-hidden inline-block ${
+                        collapsed
+                          ? "w-0 opacity-0"
+                          : "w-auto opacity-100 ml-3"
+                      }`}
+                    >
+                      {item.label}
+                    </span>
                   </div>
-                )}
+                </Link>
               </div>
             );
           })}

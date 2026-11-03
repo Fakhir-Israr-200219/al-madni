@@ -10,6 +10,7 @@ pub mod customer_service;
 pub mod invoice_service;
 pub mod payment_service;
 pub mod dashboard_service;
+pub mod setting_service;
 
 //helper
 pub mod error;
@@ -24,4 +25,5 @@ pub use invoice_service::InvoiceService;
 pub use category_service::CategoryService;
 pub use payment_service::PaymentService;
 pub use dashboard_service::DashboardService;
+pub use setting_service::SettingService;
 pub use error::{AppError, AppResult};

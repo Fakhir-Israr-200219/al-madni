@@ -412,4 +412,8 @@ impl InvoiceService {
 
         Ok(())
     }
+     // ✅ Ye function add karo taake command database access kar sake
+    pub fn get_db(&self) -> &sea_orm::DatabaseConnection {
+        self.repos.invoice.get_db()
+    }
 }

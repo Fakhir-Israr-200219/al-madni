@@ -13,7 +13,7 @@ import {
   FaCreditCard,
 } from "react-icons/fa";
 
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import logo from "../../src/assets/madd-admin.png";
 
 const menuItems = [
@@ -39,7 +39,7 @@ const sharedTransition = {
 const Layout = () => {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
-
+  const navigate = useNavigate();
   // ✅ Derive active menu item from current route (no manual state)
   const currentItem =
     menuItems.find((item) =>
@@ -138,9 +138,8 @@ const Layout = () => {
 
         {/* NAV */}
         <nav
-          className={`flex-1 px-4 space-y-2 text-sm ${
-            !collapsed ? "mt-6" : ""
-          }`}
+          className={`flex-1 px-4 space-y-2 text-sm ${!collapsed ? "mt-6" : ""
+            }`}
         >
           {menuItems.map((item) => {
             const Icon = item.icon;
@@ -154,13 +153,11 @@ const Layout = () => {
 
                 <Link to={item.path}>
                   <div
-                    className={`flex items-center ${
-                      collapsed ? "justify-center" : "gap-3 px-6"
-                    } py-4 rounded-xl cursor-pointer transition-colors duration-150 ${
-                      isActive
+                    className={`flex items-center ${collapsed ? "justify-center" : "gap-3 px-6"
+                      } py-4 rounded-xl cursor-pointer transition-colors duration-150 ${isActive
                         ? "bg-gradient-to-r from-sky-400 via-sky-500 to-blue-600 text-white"
                         : "text-gray-600 hover:bg-gray-100"
-                    }`}
+                      }`}
                   >
                     <Icon className="text-lg shrink-0" />
                     <span
@@ -168,11 +165,10 @@ const Layout = () => {
                         transitionProperty: "opacity, width",
                         ...sharedTransition,
                       }}
-                      className={`font-medium whitespace-nowrap overflow-hidden inline-block ${
-                        collapsed
-                          ? "w-0 opacity-0"
-                          : "w-auto opacity-100 ml-3"
-                      }`}
+                      className={`font-medium whitespace-nowrap overflow-hidden inline-block ${collapsed
+                        ? "w-0 opacity-0"
+                        : "w-auto opacity-100 ml-3"
+                        }`}
                     >
                       {item.label}
                     </span>
@@ -198,13 +194,39 @@ const Layout = () => {
             <span className="font-medium">{active}</span>
           </div>
 
-          <div className="flex items-center gap-4">
-            <button className="px-4 py-1 rounded-lg bg-green-500 text-white text-sm">
+          <div className="flex items-center gap-4 border-2 border-amber-500">
+            {/* <button className="px-4 py-1 rounded-lg bg-green-500 text-white text-sm">
               Yearly
-            </button>
-            <div className="flex items-center gap-2">
+            </button> */}
+            {/* <div
+              onClick={() => navigate("/setting")}
+              className="flex items-center gap-2 cursor-pointer hover:bg-gray-100 p-1.5 rounded-lg transition-colors"
+            >
               <div className="h-8 w-8 rounded-full bg-blue-200" />
-              <span className="text-sm">Admin Portal</span>
+              <span className="text-sm font-medium text-gray-700">Admin Portal</span>
+            </div> */}
+            <div
+              onClick={() => navigate("/setting")}
+              className="flex items-center gap-2.5 cursor-pointer hover:bg-gray-100 px-2 py-1.5 rounded-lg transition-all duration-200 group"
+              title="Go to Settings"
+            >
+              {/* Avatar */}
+              <div className="relative">
+                <div className="h-9 w-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-sm ring-2 ring-white group-hover:ring-blue-100 transition-all">
+                  <span className="text-white font-bold text-xs">AP</span>
+                  {/* Ya icon use karna ho toh: <FaUserCircle className="text-white text-xl" /> */}
+                </div>
+                {/* Online Dot (Optional) */}
+                <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 border-2 border-white"></span>
+              </div>
+
+              {/* Text */}
+              <div className="flex flex-col leading-tight">
+                <span className="text-sm font-semibold text-gray-800 group-hover:text-blue-600 transition-colors">
+                  Admin Portal
+                </span>
+                <span className="text-[10px] text-gray-400">Click to manage</span>
+              </div>
             </div>
           </div>
         </div>

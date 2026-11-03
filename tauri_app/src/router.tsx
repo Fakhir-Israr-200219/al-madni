@@ -22,6 +22,7 @@ import Invoice_Create_Update from "./screens/invoice/Invoice_create_update";
 import Invoice_View from "./screens/invoice/Invoice_View";
 import Payment_List from "./screens/payment/Payment_List";
 import Payment_Create_Update from "./screens/payment/Payment_create_update";
+import Settings from "./screens/setting/Setting_List";
 
 export const router = createBrowserRouter([
     {
@@ -78,6 +79,9 @@ export const router = createBrowserRouter([
             { path: "/payments", element: <Payment_List /> },
             { path: "/payments/create", element: <Payment_Create_Update /> },
             { path: "/payments/edit/:id", element: <Payment_Create_Update /> },
+
+            // 8 . Setting Module
+            {path: "/setting", element : <Settings/>},
             // 404 Catch-All (Hamesha end me rehna chahiye)
             { path: "*", element: <NotFound /> }
         ]

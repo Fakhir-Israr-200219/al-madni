@@ -8,3 +8,4 @@ pub mod company;
 pub mod brand;
 pub mod payment;
 pub mod dashboard;
+pub mod setting;

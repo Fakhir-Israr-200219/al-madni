@@ -1,7 +1,8 @@
 use db::{establish_connection, RepoContainer};
 use migration::{Migrator, MigratorTrait};
 use service::{
-    BrandService, CategoryService, CompanyService, CustomerService, DashboardService, EmployeeService, InvoiceService, PaymentService, ProductService, RoleService,
+    BrandService, CategoryService, CompanyService, CustomerService, DashboardService,
+    EmployeeService, InvoiceService, PaymentService, ProductService, RoleService, SettingService,
 };
 use std::sync::Arc;
 use tauri::Manager;
@@ -20,7 +21,8 @@ pub struct AppState {
     pub invoice_service: InvoiceService,
     pub product_service: ProductService,
     pub payment_service: PaymentService,
-    pub dashboard_service : DashboardService,
+    pub dashboard_service: DashboardService,
+    pub setting_service: SettingService,
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -32,9 +34,23 @@ pub fn run() {
         .setup(|app| {
             let handle = app.handle().clone();
 
+            // ✅ 1. AppData ka path nikaalo (setup ke andar)
+            let app_dir = app
+                .path()
+                .app_data_dir()
+                .expect("Failed to get app data dir");
+
+            // ✅ 2. Folder banao (agar nahi hai)
+            if !app_dir.exists() {
+                std::fs::create_dir_all(&app_dir).expect("Failed to create app data dir");
+            }
+
+            // ✅ 3. Database ka full path banao
+            let db_path = app_dir.join("cats.db");
+
             tauri::async_runtime::block_on(async move {
-                // Database Initialize
-                let db_conn = establish_connection()
+                // ✅ 4. Sirf db_path pass karo (na ke app.handle)
+                let db_conn = establish_connection(&db_path)
                     .await
                     .expect("Failed to connect to SQLite database");
 
@@ -55,6 +71,7 @@ pub fn run() {
                 let product_service = ProductService::new(repos.clone());
                 let payment_service = PaymentService::new(repos.clone());
                 let dashboard_service = DashboardService::new(repos.clone());
+                let setting_service = SettingService::new(repos.clone());
 
                 let state = AppState {
                     company_service,
@@ -67,6 +84,7 @@ pub fn run() {
                     product_service,
                     payment_service,
                     dashboard_service,
+                    setting_service,
                 };
 
                 handle.manage(state);
@@ -141,6 +159,12 @@ pub fn run() {
             delete_payments_by_customer_id_command,
             // dashboard comd
             get_dashboard_overview_command,
+            // setting cmd
+            get_settings_command,
+            update_settings_command,
+            verify_pin_command,
+            //export cmd
+            export_data_csv_command,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

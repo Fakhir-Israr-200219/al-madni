@@ -1,5 +1,4 @@
 import { useRef, ReactNode } from "react";
-import { Chart } from "chart.js";
 import {
   FaChartLine,
   FaExpand,
@@ -21,20 +20,26 @@ interface ChartCardProps {
   emptyMessage?: string;
   height?: number | string;
   enableResetZoom?: boolean;
+  onResetZoom?: () => void;
   onExpand?: () => void;
   isExpanded?: boolean;
-  // ✅ NEW: Focus (hero) mode
   onFocus?: () => void;
   isFocused?: boolean;
   focusedHeight?: number | string;
-  accent?: "orange" | "blue" | "green" | "purple";
+  // ✅ FIX: Dono themes (Orange wali aur Black & White wali) allow kar di
+  accent?: "orange" | "blue" | "green" | "purple" | "black" | "gray" | "light" | "dark";
 }
 
+// ✅ FIX: Saare colors yahan add kar diye
 const accentMap = {
   orange: "from-orange-50 to-orange-100 border-orange-200 text-orange-600",
   blue: "from-blue-50 to-blue-100 border-blue-200 text-blue-600",
   green: "from-emerald-50 to-emerald-100 border-emerald-200 text-emerald-600",
   purple: "from-purple-50 to-purple-100 border-purple-200 text-purple-600",
+  black: "from-gray-800 to-gray-900 border-gray-900 text-white",
+  gray: "from-gray-100 to-gray-200 border-gray-300 text-gray-700",
+  light: "from-gray-50 to-gray-100 border-gray-200 text-gray-500",
+  dark: "from-gray-700 to-gray-800 border-gray-800 text-white",
 };
 
 const ChartCard: React.FC<ChartCardProps> = ({
@@ -49,34 +54,33 @@ const ChartCard: React.FC<ChartCardProps> = ({
   emptyMessage = "No data available.",
   height = 300,
   enableResetZoom = true,
+  onResetZoom,
   onExpand,
   isExpanded = false,
   onFocus,
   isFocused = false,
   focusedHeight = 480,
-  accent = "orange",
+  accent = "orange", // ✅ Default orange kar diya
 }) => {
   const chartWrapperRef = useRef<HTMLDivElement>(null);
 
   const handleResetZoom = () => {
-    const canvas = chartWrapperRef.current?.querySelector("canvas");
-    if (canvas) {
-      const chart = Chart.getChart(canvas);
-      if (chart && "resetZoom" in chart) {
-        (chart as any).resetZoom();
-      }
+    if (onResetZoom) {
+      onResetZoom();
+      return;
     }
+    const resetEvent = new CustomEvent("apexcharts-reset-zoom");
+    chartWrapperRef.current?.dispatchEvent(resetEvent);
   };
 
-  // Use focused height when in focus mode
   const currentHeight = isFocused ? focusedHeight : height;
 
   return (
     <div
       className={`bg-white rounded-xl border shadow-xs overflow-hidden flex flex-col transition-all duration-300 ${
         isFocused
-          ? "border-orange-300 ring-2 ring-orange-100"
-          : "border-gray-100"
+          ? "border-gray-800 ring-2 ring-gray-200"
+          : "border-gray-200"
       }`}
     >
       {/* Header */}
@@ -106,22 +110,21 @@ const ChartCard: React.FC<ChartCardProps> = ({
             <button
               type="button"
               onClick={handleResetZoom}
-              className="p-1.5 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-all cursor-pointer"
+              className="p-1.5 rounded-md text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-all cursor-pointer"
               title="Reset zoom"
             >
               <FaRedo className="text-[10px]" />
             </button>
           )}
 
-          {/* ✅ NEW: Focus / Unfocus toggle */}
           {onFocus && !loading && !error && !empty && (
             <button
               type="button"
               onClick={onFocus}
               className={`p-1.5 rounded-md transition-all cursor-pointer ${
                 isFocused
-                  ? "text-orange-600 bg-orange-50 hover:bg-orange-100"
-                  : "text-gray-400 hover:text-gray-700 hover:bg-gray-100"
+                  ? "text-white bg-gray-800 hover:bg-gray-900"
+                  : "text-gray-400 hover:text-gray-900 hover:bg-gray-100"
               }`}
               title={isFocused ? "Close focus view" : "Focus chart (expand to top)"}
             >
@@ -137,7 +140,7 @@ const ChartCard: React.FC<ChartCardProps> = ({
             <button
               type="button"
               onClick={onExpand}
-              className="p-1.5 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-all cursor-pointer"
+              className="p-1.5 rounded-md text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-all cursor-pointer"
               title={isExpanded ? "Collapse" : "Expand"}
             >
               {isExpanded ? (
@@ -158,7 +161,7 @@ const ChartCard: React.FC<ChartCardProps> = ({
             className="flex items-center justify-center"
           >
             <div className="flex flex-col items-center gap-2 text-gray-400">
-              <div className="w-7 h-7 rounded-full border-2 border-gray-200 border-t-orange-500 animate-spin" />
+              <div className="w-7 h-7 rounded-full border-2 border-gray-200 border-t-gray-800 animate-spin" />
               <p className="text-[11px]">Loading chart...</p>
             </div>
           </div>

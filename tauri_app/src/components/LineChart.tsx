@@ -1,12 +1,11 @@
 import { useMemo } from "react";
-import { Line } from "react-chartjs-2";
-import type { ChartOptions, ChartData } from "chart.js";
-import "./chartSetup"; // global registration
+import ReactApexChart from "react-apexcharts";
+import type { ApexOptions } from "apexcharts";
 
 export interface LineSeries {
   label: string;
   data: number[];
-  color: string;
+  color?: string;
   fill?: boolean;
 }
 
@@ -22,114 +21,158 @@ interface LineChartProps {
 const LineChart: React.FC<LineChartProps> = ({
   labels,
   series,
-  height = 300,
+  height = 350,
   enableZoom = true,
   yPrefix = "Rs. ",
   showLegend = true,
 }) => {
-  const data: ChartData<"line"> = useMemo(
-    () => ({
-      labels,
-      datasets: series.map((s) => ({
-        label: s.label,
-        data: s.data,
-        borderColor: s.color,
-        backgroundColor: s.fill ? `${s.color}20` : "transparent",
-        borderWidth: 2,
-        pointRadius: 0,
-        pointHoverRadius: 4,
-        pointHoverBackgroundColor: s.color,
-        pointHoverBorderColor: "#fff",
-        pointHoverBorderWidth: 2,
-        tension: 0.35,
-        fill: s.fill ?? false,
-      })),
-    }),
-    [labels, series]
-  );
+  const chartSeries = useMemo(() => {
+    return series.map((s) => ({
+      name: s.label,
+      data: s.data.map((val, index) => {
+        let dateVal = labels[index];
+        const timestamp = isNaN(Date.parse(dateVal))
+          ? new Date(2025, 0, index + 1).getTime()
+          : new Date(dateVal).getTime();
+        return { x: timestamp, y: val };
+      }),
+    }));
+  }, [series, labels]);
 
-  const options: ChartOptions<"line"> = useMemo(
+  const chartColors = useMemo(() => {
+    return series.map((s) => s.color || "#000000");
+  }, [series]);
+
+  const options: ApexOptions = useMemo(
     () => ({
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: {
-        mode: "index",
-        intersect: false,
+      chart: {
+        type: "area",
+        height: height,
+        fontFamily: "Inter, sans-serif",
+        stacked: false,
+        zoom: {
+          type: "x",
+          enabled: enableZoom,
+          autoScaleYaxis: true,
+        },
+        toolbar: {
+          show: true,
+          autoSelected: "zoom",
+          tools: {
+            download: false,
+            selection: true,
+            zoom: true,
+            zoomin: true,
+            zoomout: true,
+            pan: true,
+            reset: true,
+          },
+        },
       },
-      plugins: {
-        legend: {
-          display: showLegend,
-          position: "top" as const,
-          align: "end" as const,
-          labels: {
-            boxWidth: 8,
-            boxHeight: 8,
-            usePointStyle: true,
-            pointStyle: "circle",
-            padding: 12,
-            font: { size: 11 },
-          },
-        },
-        tooltip: {
-          backgroundColor: "rgba(17, 24, 39, 0.95)",
-          titleColor: "#fff",
-          bodyColor: "#fff",
-          padding: 10,
-          cornerRadius: 8,
-          titleFont: { size: 11, weight: "bold" },
-          bodyFont: { size: 11 },
-          displayColors: true,
-          boxWidth: 8,
-          boxHeight: 8,
-          boxPadding: 4,
-          callbacks: {
-            label: (ctx) =>
-              `${ctx.dataset.label}: ${yPrefix}${Number(
-                ctx.parsed.y
-              ).toLocaleString()}`,
-          },
-        },
-        zoom: enableZoom
-          ? {
-              zoom: {
-                wheel: { enabled: true },
-                pinch: { enabled: true },
-                mode: "x" as const,
-              },
-              pan: {
-                enabled: true,
-                mode: "x" as const,
-              },
-              limits: {
-                x: { min: "original" as const, max: "original" as const },
-              },
-            }
-          : undefined,
+      colors: chartColors,
+      dataLabels: { enabled: false },
+      stroke: {
+        curve: "straight",
+        width: 2,
       },
-      scales: {
-        x: {
-          grid: { display: false },
-          ticks: {
-            font: { size: 10 },
-            maxRotation: 0,
-            autoSkipPadding: 20,
+      markers: {
+        size: 0,
+        hover: { size: 5 },
+      },
+      fill: {
+        type: "gradient",
+        gradient: {
+          shadeIntensity: 1,
+          inverseColors: false,
+          opacityFrom: 0.3,
+          opacityTo: 0,
+          stops: [0, 90, 100],
+        },
+      },
+      yaxis: {
+        labels: {
+          style: { colors: "#6b7280", fontSize: "12px" },
+          formatter: (val) => (val !== null ? `${yPrefix}${val.toLocaleString()}` : ""),
+        },
+      },
+      xaxis: {
+        type: "datetime",
+        labels: {
+          style: { colors: "#6b7280", fontSize: "12px" },
+          datetimeUTC: false,
+        },
+        axisBorder: { show: false },
+        axisTicks: { show: false },
+        crosshairs: {
+          show: true,
+          width: 1,
+          position: "back",
+          opacity: 0.9,
+          stroke: {
+            color: "#9ca3af",
+            width: 1,
+            dashArray: 3,
           },
         },
+      },
+      grid: {
+        borderColor: "#e5e7eb",
+        strokeDashArray: 4,
+        xaxis: { lines: { show: false } },
+        yaxis: { lines: { show: true } },
+        // ✅ Grid ko thoda upar shift kiya taake neeche legend fit ho sake
+        padding: {
+          bottom: 10,
+        }
+      },
+      
+      // ✅ LEGEND FIX
+      legend: {
+        show: showLegend,
+        position: "bottom",       
+        horizontalAlign: "center", 
+        showForSingleSeries: true,
+        maxHeight: 50,            // Thoda kam kiya taake box se bahar na jaye
+        onItemClick: {
+          toggleDataSeries: true,
+        },
+        onItemHover: {
+          highlightDataSeries: true,
+        },
+        markers: {
+          size: 6,
+          shape: "circle",
+          offsetX: -2,
+        },
+        itemMargin: {
+          horizontal: 10,
+          vertical: 5,
+        },
+        labels: {
+          colors: "#4b5563",
+          useSeriesColors: false,
+        },
+      },
+      tooltip: {
+        theme: "light",
+        shared: false,
+        x: { format: "dd MMM" },
         y: {
-          grid: { color: "#f3f4f6" },
-          ticks: {
-            font: { size: 10 },
-            callback: (v) => `${yPrefix}${Number(v).toLocaleString()}`,
-          },
+          formatter: (val) => (val !== null ? `${yPrefix}${val.toLocaleString()}` : ""),
         },
       },
     }),
-    [enableZoom, showLegend, yPrefix]
+    [enableZoom, height, showLegend, yPrefix, chartColors]
   );
 
   return (
-    <div style={{ height }} className="w-full relative">
-      <Line data={data} options={options} />
+    <div className="w-full h-full flex flex-col relative pb-2">
+      <ReactApexChart
+        options={options}
+        series={chartSeries}
+        type="area"
+        height="100%"
+      />
     </div>
   );
 };

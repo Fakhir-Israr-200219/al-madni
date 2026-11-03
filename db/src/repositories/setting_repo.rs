@@ -4,8 +4,7 @@ use sea_orm::{
 };
 use crate::dtos::setting::{SettingDto, SettingsResponseDto};
 use crate::entities::setting::{
-    ActiveModel, Column as SettingsColumn, Entity as Settings, Model as SettingsModel,
-};
+    ActiveModel, Column as SettingsColumn, Entity as Settings};
 
 pub struct SettingRepository {
     db: DatabaseConnection,

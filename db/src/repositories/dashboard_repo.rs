@@ -225,10 +225,6 @@ impl DashboardRepository {
         struct SumResult {
             total: Option<f64>,
         }
-        #[derive(Debug, FromQueryResult)]
-        struct CountResult {
-            total: Option<i64>,
-        }
 
         // 1. Current Available Stock
         let stock = Product::find()

@@ -13,12 +13,14 @@ import {
     CreatePaymentDto,
     UpdatePaymentDto,
 } from "../../app/Slices/paymentSlice";
+import { verifyPin } from "../../app/Slices/settingSlice";
 import { fetchAllInvoices } from "../../app/Slices/invoiceSlice";
 import { fetchAllCustomers } from "../../app/Slices/customerSlice";
 import { fetchAllEmployees } from "../../app/Slices/employeeSlice";
 import { showToast } from "../../app/Slices/toastSlice";
 import ConfirmDeleteModal from "../../components/ConfirmDeleteModal";
 import SearchableSelect from "../../components/SearchableSelect";
+import VerifyPinModal from "../../components/VerifyPinModal";
 import {
     FaArrowLeft,
     FaCheck,
@@ -53,6 +55,7 @@ const Payment_Create_Update: React.FC = () => {
     const { invoices } = useSelector((state: RootState) => state.invoice);
     const { customers } = useSelector((state: RootState) => state.customer);
     const { employees } = useSelector((state: RootState) => state.employee);
+    const { settings } = useSelector((state: RootState) => state.setting);
 
     // Form State
     const [invoiceId, setInvoiceId] = useState<number | "">("");
@@ -68,6 +71,11 @@ const Payment_Create_Update: React.FC = () => {
     const [touched, setTouched] = useState<boolean>(false);
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
+
+    // ✅ PIN Verification States
+    const [showPinModal, setShowPinModal] = useState(false);
+    const [isVerifying, setIsVerifying] = useState(false);
+    const [pinAction, setPinAction] = useState<"save" | "delete">("save"); // ✅ Kis kaam ke liye PIN khula hai
 
     // Load reference data + existing payment
     useEffect(() => {
@@ -96,13 +104,12 @@ const Payment_Create_Update: React.FC = () => {
 
     // Selected invoice → auto-fill customer + employee
     useEffect(() => {
-        if (isEdit) return; // edit mode mein change nahi
+        if (isEdit) return;
         if (invoiceId === "") return;
         const inv = invoices.find((i) => i.id === Number(invoiceId));
         if (inv) {
             setCustomerId(inv.customer_id ?? "");
             setEmployeeId(inv.employee_id);
-            // Auto-fill remaining due as amount (user edit kar sakta hai)
             const due = toNum(inv.due_amount);
             if (due > 0 && amount === "") {
                 setAmount(due);
@@ -121,14 +128,8 @@ const Payment_Create_Update: React.FC = () => {
             : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
         }`;
 
-    const handleSave = async (e?: FormEvent) => {
-        if (e) e.preventDefault();
-        setTouched(true);
-
-        if (invoiceId === "" || employeeId === "" || amount === "" || Number(amount) <= 0) {
-            return;
-        }
-
+    // ✅ Actual Save Logic
+    const executeSave = async () => {
         try {
             if (isEdit && id) {
                 const payload: UpdatePaymentDto = {
@@ -165,7 +166,8 @@ const Payment_Create_Update: React.FC = () => {
         }
     };
 
-    const handleDelete = async () => {
+    // ✅ Actual Delete Logic
+    const executeDelete = async () => {
         if (!id) return;
         setIsDeleting(true);
         try {
@@ -183,6 +185,74 @@ const Payment_Create_Update: React.FC = () => {
         } finally {
             setIsDeleting(false);
             setShowDeleteModal(false);
+        }
+    };
+
+    // ✅ Handle Save Intercept (Amount change PIN)
+    const handleSave = async (e?: FormEvent) => {
+        if (e) e.preventDefault();
+        setTouched(true);
+
+        if (invoiceId === "" || employeeId === "" || amount === "" || Number(amount) <= 0) {
+            return;
+        }
+
+        if (isEdit && selectedPayment) {
+            const originalAmount = toNum(selectedPayment.amount);
+            const currentAmount = Number(amount);
+            const hasPaymentPin = settings["payment_edit_pin"] && settings["payment_edit_pin"].trim() !== "";
+
+            if (originalAmount !== currentAmount && hasPaymentPin) {
+                setPinAction("save"); // ✅ Save ke liye PIN
+                setShowPinModal(true);
+                return;
+            }
+        }
+
+        executeSave();
+    };
+
+    // ✅ Handle Delete Intercept (Delete PIN)
+    const handleDeleteConfirm = async () => {
+        const hasPaymentPin = settings["payment_edit_pin"] && settings["payment_edit_pin"].trim() !== "";
+
+        // Close the confirm modal first
+        setShowDeleteModal(false);
+
+        if (hasPaymentPin) {
+            setPinAction("delete"); // ✅ Delete ke liye PIN
+            setShowPinModal(true);
+        } else {
+            // Agar PIN set nahi hy to direct delete
+            await executeDelete();
+        }
+    };
+
+    // ✅ PIN Verification Handler
+    const handleVerifyPin = async (pin: string) => {
+        setIsVerifying(true);
+        try {
+            const isValid = await dispatch(
+                verifyPin({ pinType: "payment_edit_pin", enteredPin: pin })
+            ).unwrap();
+
+            if (isValid) {
+                dispatch(showToast({ type: "success", message: "PIN verified successfully!" }));
+                setShowPinModal(false);
+                
+                // ✅ Decide which action to perform based on pinAction
+                if (pinAction === "delete") {
+                    await executeDelete();
+                } else {
+                    await executeSave();
+                }
+            } else {
+                dispatch(showToast({ type: "error", message: "Incorrect PIN. Please try again." }));
+            }
+        } catch (err: any) {
+            dispatch(showToast({ type: "error", message: err?.message || "PIN verification failed." }));
+        } finally {
+            setIsVerifying(false);
         }
     };
 
@@ -208,7 +278,6 @@ const Payment_Create_Update: React.FC = () => {
         dispatch(clearPaymentStatus());
     };
 
-    // Invoice lookup — label in select
     const invoiceOptions = invoices.map((i) => ({
         id: i.id,
         name: `${i.invoice_number} — ${i.customer_name || "Walk-in"} (Due: Rs. ${toNum(i.due_amount).toLocaleString()})`,
@@ -450,15 +519,23 @@ const Payment_Create_Update: React.FC = () => {
                 </div>
             </form>
 
-            {/* DELETE MODAL */}
+            {/* DELETE CONFIRM MODAL */}
             <ConfirmDeleteModal
                 isOpen={showDeleteModal}
                 onClose={() => setShowDeleteModal(false)}
-                onConfirm={handleDelete}
+                onConfirm={handleDeleteConfirm} // ✅ Changed to intercept
                 title="Delete Payment"
                 itemName={`Rs. ${toNum(amount).toLocaleString()}`}
                 message={`Are you sure you want to delete this payment of Rs. ${toNum(amount).toLocaleString()}? This action cannot be undone and will recalculate the invoice status.`}
                 isDeleting={isDeleting}
+            />
+
+            {/* ✅ PIN VERIFICATION MODAL */}
+            <VerifyPinModal
+                isOpen={showPinModal}
+                onClose={() => setShowPinModal(false)}
+                onVerify={handleVerifyPin}
+                isVerifying={isVerifying}
             />
         </div>
     );

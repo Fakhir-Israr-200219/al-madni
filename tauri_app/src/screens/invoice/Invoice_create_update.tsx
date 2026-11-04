@@ -19,7 +19,9 @@ import { fetchAllProducts } from "../../app/Slices/productSlice";
 import { fetchAllCustomers } from "../../app/Slices/customerSlice";
 import { fetchAllEmployees } from "../../app/Slices/employeeSlice";
 import { showToast } from "../../app/Slices/toastSlice";
+import { verifyPin } from "../../app/Slices/settingSlice"; // ✅ Import verifyPin
 import ConfirmDeleteModal from "../../components/ConfirmDeleteModal";
+import VerifyPinModal from "../../components/VerifyPinModal"; // ✅ Import Modal
 import {
   FaArrowLeft,
   FaCheck,
@@ -246,13 +248,12 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
                   }}
                   onMouseEnter={() => setHighlightIndex(idx)}
                   onClick={() => selectAndClose(p)}
-                  className={`w-full text-left px-2 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 cursor-pointer ${
-                    idx === highlightIndex
+                  className={`w-full text-left px-2 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 cursor-pointer ${idx === highlightIndex
                       ? "bg-orange-100 dark:bg-slate-700 text-orange-700 dark:text-orange-400 font-medium"
                       : p.id === value
                         ? "bg-orange-50/70 dark:bg-slate-800/50 text-orange-700 dark:text-orange-400 font-medium"
                         : "text-text-main hover:bg-orange-50 dark:hover:bg-slate-800"
-                  }`}
+                    }`}
                 >
                   <span className="truncate">{p.name}</span>
                   <span className="text-[10px] text-text-muted shrink-0">
@@ -305,6 +306,7 @@ const Invoice_Create_Update: React.FC = () => {
   const { invoicePayments } = useSelector(
     (state: RootState) => state.payment
   );
+  const { settings } = useSelector((state: RootState) => state.setting); // ✅ Settings for PIN
 
   const { products } = useSelector((state: RootState) => state.product);
   const { customers } = useSelector((state: RootState) => state.customer);
@@ -326,6 +328,12 @@ const Invoice_Create_Update: React.FC = () => {
     return new Date().toISOString().split("T")[0];
   });
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
+
+  // ✅ PIN Verification States
+  const [showPinModal, setShowPinModal] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [pinAction, setPinAction] = useState<"save" | "delete">("save");
+  const [triggerSaveAfterPin, setTriggerSaveAfterPin] = useState(false);
 
   const generateInvoiceNumber = useCallback(() => {
     if (isGenerating || isEdit) return;
@@ -392,10 +400,9 @@ const Invoice_Create_Update: React.FC = () => {
 
   // ✅ Theme Input Class
   const inputClass = (err?: boolean) =>
-    `w-full px-3.5 py-2 text-xs text-text-main bg-input-bg rounded-lg border transition-all duration-200 outline-none placeholder:text-text-muted ${
-      err
-        ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
-        : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+    `w-full px-3.5 py-2 text-xs text-text-main bg-input-bg rounded-lg border transition-all duration-200 outline-none placeholder:text-text-muted ${err
+      ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
+      : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
 
   const cellInputClass =
@@ -513,12 +520,8 @@ const Invoice_Create_Update: React.FC = () => {
       });
   }, [rows, computeLine]);
 
-  const handleSave = async (e?: FormEvent) => {
-    if (e) e.preventDefault();
-    setTouched(true);
-
-    if (!invoiceNumber.trim() || !employeeId) return;
-
+  // ✅ Execute Save Logic
+  const executeSave = async () => {
     try {
       const items = buildItemsPayload();
 
@@ -534,12 +537,18 @@ const Invoice_Create_Update: React.FC = () => {
         return;
       }
 
+      // ✅ Safety Check (Agar kisi wajah se employeeId null hua)
+      if (!employeeId) {
+        dispatch(showToast({ type: "error", message: "Employee is required." }));
+        return;
+      }
+
       if (isEdit && id) {
         const payload: UpdateInvoiceDto = {
           id: Number(id),
           invoice_number: invoiceNumber.trim(),
           customer_id: customerId,
-          employee_id: employeeId,
+          employee_id: Number(employeeId), // ✅ Yahan fix kiya
           total_amount: totals.totalAmount,
           discount_amount: totals.discountAmount || null,
           tax_amount: totals.tax || null,
@@ -557,7 +566,7 @@ const Invoice_Create_Update: React.FC = () => {
         const payload: CreateInvoiceDto = {
           invoice_number: invoiceNumber.trim(),
           customer_id: customerId,
-          employee_id: employeeId,
+          employee_id: Number(employeeId), // ✅ Yahan fix kiya
           total_amount: totals.totalAmount,
           discount_amount: totals.discountAmount || null,
           tax_amount: totals.tax || null,
@@ -584,7 +593,40 @@ const Invoice_Create_Update: React.FC = () => {
     }
   };
 
-  const handleDelete = async () => {
+  // ✅ Handle Save Intercept
+  const handleSave = async (e?: FormEvent) => {
+    if (e) e.preventDefault();
+    setTouched(true);
+
+    if (!invoiceNumber.trim() || !employeeId) return;
+
+    // ✅ Check if edit mode and has invoice pin
+    if (isEdit) {
+      const hasInvoicePin = settings["invoice_edit_pin"] && settings["invoice_edit_pin"].trim() !== "";
+      if (hasInvoicePin) {
+        setPinAction("save");
+        setShowPinModal(true);
+        return;
+      }
+    }
+
+    executeSave();
+  };
+
+  // ✅ Handle Delete Intercept
+  const handleDeleteConfirm = () => {
+    const hasInvoicePin = settings["invoice_edit_pin"] && settings["invoice_edit_pin"].trim() !== "";
+    setShowDeleteModal(false); // Close confirm modal first
+
+    if (hasInvoicePin) {
+      setPinAction("delete");
+      setShowPinModal(true);
+    } else {
+      executeDelete();
+    }
+  };
+
+  const executeDelete = async () => {
     if (!id) return;
     setIsDeleting(true);
     try {
@@ -603,7 +645,33 @@ const Invoice_Create_Update: React.FC = () => {
       );
     } finally {
       setIsDeleting(false);
-      setShowDeleteModal(false);
+    }
+  };
+
+  // ✅ PIN Verification Handler
+  const handleVerifyPin = async (pin: string) => {
+    setIsVerifying(true);
+    try {
+      const isValid = await dispatch(
+        verifyPin({ pinType: "invoice_edit_pin", enteredPin: pin })
+      ).unwrap();
+
+      if (isValid) {
+        dispatch(showToast({ type: "success", message: "PIN verified successfully!" }));
+        setShowPinModal(false);
+
+        if (pinAction === "delete") {
+          await executeDelete();
+        } else {
+          await executeSave();
+        }
+      } else {
+        dispatch(showToast({ type: "error", message: "Incorrect PIN. Please try again." }));
+      }
+    } catch (err: any) {
+      dispatch(showToast({ type: "error", message: err?.message || "PIN verification failed." }));
+    } finally {
+      setIsVerifying(false);
     }
   };
 
@@ -1049,13 +1117,12 @@ const Invoice_Create_Update: React.FC = () => {
               )}
 
               <div
-                className={`flex items-center justify-between pt-2 mt-1 border-t border-border-col ${
-                  totals.overpaid > 0
+                className={`flex items-center justify-between pt-2 mt-1 border-t border-border-col ${totals.overpaid > 0
                     ? "text-blue-600 dark:text-blue-400"
                     : totals.due > 0
                       ? "text-red-500 dark:text-red-400"
                       : "text-emerald-600 dark:text-emerald-400"
-                }`}
+                  }`}
               >
                 <span className="font-bold text-sm">
                   {totals.overpaid > 0
@@ -1077,11 +1144,19 @@ const Invoice_Create_Update: React.FC = () => {
       <ConfirmDeleteModal
         isOpen={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
-        onConfirm={handleDelete}
+        onConfirm={handleDeleteConfirm} // ✅ Intercept
         title="Delete Invoice"
         itemName={invoiceNumber}
         message={`Are you sure you want to delete invoice "${invoiceNumber}"? This action cannot be undone.`}
         isDeleting={isDeleting}
+      />
+
+      {/* ✅ PIN VERIFICATION MODAL */}
+      <VerifyPinModal
+        isOpen={showPinModal}
+        onClose={() => setShowPinModal(false)}
+        onVerify={handleVerifyPin}
+        isVerifying={isVerifying}
       />
     </div>
   );

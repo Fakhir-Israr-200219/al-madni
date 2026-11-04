@@ -12,8 +12,10 @@ import {
   PaymentResponseDto,
   PAYMENT_METHODS,
 } from "../app/Slices/paymentSlice";
+import { verifyPin } from "../app/Slices/settingSlice";
 import { showToast } from "../app/Slices/toastSlice";
 import ConfirmDeleteModal from "./ConfirmDeleteModal";
+import VerifyPinModal from "./VerifyPinModal";
 import {
   FaPlus,
   FaEdit,
@@ -78,6 +80,9 @@ interface RecordPaymentModalProps {
   employeeId: number | null;
   remainingDue: number;
   payment?: PaymentResponseDto | null;
+  onShowPin: (action: "save" | "delete") => void;
+  triggerSaveAfterPin: boolean;
+  onSaveSuccess: () => void;
 }
 
 // =====================================================
@@ -91,6 +96,9 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
   employeeId,
   remainingDue,
   payment = null,
+  onShowPin,
+  triggerSaveAfterPin,
+  onSaveSuccess,
 }) => {
   const dispatch = useDispatch<AppDispatch>();
   const { loading } = useSelector((state: RootState) => state.payment);
@@ -132,22 +140,63 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
     return () => window.removeEventListener("keydown", onKey);
   }, [isOpen, onClose]);
 
+  // ✅ Auto-Trigger Save after PIN verification
+  useEffect(() => {
+    if (triggerSaveAfterPin && isOpen) {
+      executeSave();
+      onSaveSuccess(); // Reset trigger
+    }
+  }, [triggerSaveAfterPin, isOpen]);
+
   if (!isOpen) return null;
 
-  const maxAllowed =
-    isEdit && payment
-      ? remainingDue + toNum(payment.amount)
-      : remainingDue;
+  const maxAllowed = isEdit && payment ? remainingDue + toNum(payment.amount) : remainingDue;
+  const exceedsDue = maxAllowed > 0 && amount !== "" && Number(amount) > maxAllowed + 0.005;
+  const amountErr = touched && (amount === "" || Number(amount) <= 0 || exceedsDue);
 
-  const exceedsDue =
-    maxAllowed > 0 &&
-    amount !== "" &&
-    Number(amount) > maxAllowed + 0.005;
+  // ✅ Actual Save Logic
+  // ✅ Actual Save Logic
+  const executeSave = async () => {
+    try {
+      if (isEdit && payment) {
+        const payload: UpdatePaymentDto = {
+          id: payment.id,
+          amount: Number(amount),
+          payment_method: paymentMethod,
+          payment_date: paymentDate,
+          note: note.trim() || null,
+        };
+        await dispatch(updatePayment(payload)).unwrap();
+        dispatch(showToast({ type: "success", message: "Payment updated!" }));
+      } else {
+        // ✅ Safety check: Agar employeeId null hai toh yahan aane hi na dein
+        if (!employeeId) {
+          dispatch(showToast({ type: "error", message: "Employee is required." }));
+          return;
+        }
 
-  const amountErr =
-    touched && (amount === "" || Number(amount) <= 0 || exceedsDue);
+        const payload: CreatePaymentDto = {
+          invoice_id: invoiceId,
+          customer_id: customerId,
+          employee_id: Number(employeeId), // ✅ Force number cast karein
+          amount: Number(amount),
+          payment_method: paymentMethod,
+          payment_date: paymentDate,
+          note: note.trim() || null,
+        };
+        await dispatch(recordPayment(payload)).unwrap();
+        dispatch(showToast({ type: "success", message: "Payment recorded!" }));
+      }
+      onClose();
+    } catch (err: any) {
+      dispatch(
+        showToast({ type: "error", message: err?.message || "Failed to save payment." })
+      );
+    }
+  };
 
-  const handleSave = async (e?: FormEvent) => {
+  // ✅ Handle Save Intercept (Always ask PIN for both Create & Update)
+  const handleSave = (e?: FormEvent) => {
     if (e) e.preventDefault();
     setTouched(true);
 
@@ -168,36 +217,8 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
       return;
     }
 
-    try {
-      if (isEdit && payment) {
-        const payload: UpdatePaymentDto = {
-          id: payment.id,
-          amount: Number(amount),
-          payment_method: paymentMethod,
-          payment_date: paymentDate,
-          note: note.trim() || null,
-        };
-        await dispatch(updatePayment(payload)).unwrap();
-        dispatch(showToast({ type: "success", message: "Payment updated!" }));
-      } else {
-        const payload: CreatePaymentDto = {
-          invoice_id: invoiceId,
-          customer_id: customerId,
-          employee_id: employeeId,
-          amount: Number(amount),
-          payment_method: paymentMethod,
-          payment_date: paymentDate,
-          note: note.trim() || null,
-        };
-        await dispatch(recordPayment(payload)).unwrap();
-        dispatch(showToast({ type: "success", message: "Payment recorded!" }));
-      }
-      onClose();
-    } catch (err: any) {
-      dispatch(
-        showToast({ type: "error", message: err?.message || "Failed to save payment." })
-      );
-    }
+    // ✅ Show PIN Modal for both Create and Update
+    onShowPin("save");
   };
 
   return (
@@ -245,9 +266,7 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               }
               onBlur={() => setTouched(true)}
               autoFocus
-              // ✅ Theme Input
-              className={`w-full px-3.5 py-2 text-xs text-text-main bg-input-bg rounded-lg border transition-all outline-none placeholder:text-text-muted ${
-                  amountErr
+              className={`w-full px-3.5 py-2 text-xs text-text-main bg-input-bg rounded-lg border transition-all outline-none placeholder:text-text-muted ${amountErr
                   ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
                   : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
                 }`}
@@ -364,11 +383,18 @@ const PaymentsCard: React.FC<PaymentsCardProps> = ({
   const { invoicePayments, loading } = useSelector(
     (state: RootState) => state.payment
   );
+  const { settings } = useSelector((state: RootState) => state.setting);
 
   const [showModal, setShowModal] = useState(false);
   const [editingPayment, setEditingPayment] = useState<PaymentResponseDto | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PaymentResponseDto | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // ✅ PIN Verification States
+  const [showPinModal, setShowPinModal] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [pinAction, setPinAction] = useState<"save" | "delete">("save");
+  const [triggerSaveAfterPin, setTriggerSaveAfterPin] = useState(false);
 
   // Fetch payments
   useEffect(() => {
@@ -401,7 +427,20 @@ const PaymentsCard: React.FC<PaymentsCardProps> = ({
     setShowModal(true);
   };
 
-  const handleDelete = async () => {
+  // ✅ DELETE Interception
+  const handleDeleteConfirm = () => {
+    const hasPaymentPin = settings["payment_edit_pin"] && settings["payment_edit_pin"].trim() !== "";
+    setDeleteTarget(null);
+
+    if (hasPaymentPin) {
+      setPinAction("delete");
+      setShowPinModal(true);
+    } else {
+      executeDelete();
+    }
+  };
+
+  const executeDelete = async () => {
     if (!deleteTarget) return;
     setIsDeleting(true);
     try {
@@ -419,9 +458,37 @@ const PaymentsCard: React.FC<PaymentsCardProps> = ({
     }
   };
 
+  // ✅ PIN Verification Handler
+  const handleVerifyPin = async (pin: string) => {
+    setIsVerifying(true);
+    try {
+      const isValid = await dispatch(
+        verifyPin({ pinType: "payment_edit_pin", enteredPin: pin })
+      ).unwrap();
+
+      if (isValid) {
+        dispatch(showToast({ type: "success", message: "PIN verified successfully!" }));
+        setShowPinModal(false);
+
+        if (pinAction === "delete") {
+          await executeDelete();
+        } else {
+          // Trigger save in modal
+          setTriggerSaveAfterPin(true);
+        }
+      } else {
+        dispatch(showToast({ type: "error", message: "Incorrect PIN. Please try again." }));
+      }
+    } catch (err: any) {
+      dispatch(showToast({ type: "error", message: err?.message || "PIN verification failed." }));
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
   return (
     <>
-      {/* ✅ Main Card - Theme Applied */}
+      {/* ✅ Main Card */}
       <div className="bg-card-bg rounded-xl border border-border-col shadow-xs overflow-hidden">
         {/* Header */}
         <div className="px-4 py-3 border-b border-border-col flex items-center justify-between gap-3">
@@ -446,28 +513,16 @@ const PaymentsCard: React.FC<PaymentsCardProps> = ({
         {/* Summary strip */}
         <div className="grid grid-cols-3 divide-x divide-border-col border-b border-border-col bg-main-bg/30">
           <div className="px-4 py-3">
-            <p className="text-[10px] font-semibold text-text-muted uppercase tracking-wider">
-              Total
-            </p>
-            <p className="text-sm font-bold text-text-main mt-0.5">
-              Rs. {summary.total.toLocaleString()}
-            </p>
+            <p className="text-[10px] font-semibold text-text-muted uppercase tracking-wider">Total</p>
+            <p className="text-sm font-bold text-text-main mt-0.5">Rs. {summary.total.toLocaleString()}</p>
           </div>
           <div className="px-4 py-3">
-            <p className="text-[10px] font-semibold text-emerald-500 uppercase tracking-wider">
-              Paid
-            </p>
-            <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
-              Rs. {summary.paid.toLocaleString()}
-            </p>
+            <p className="text-[10px] font-semibold text-emerald-500 uppercase tracking-wider">Paid</p>
+            <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">Rs. {summary.paid.toLocaleString()}</p>
           </div>
           <div className="px-4 py-3">
-            <p className="text-[10px] font-semibold text-red-500 uppercase tracking-wider">
-              Balance
-            </p>
-            <p className="text-sm font-bold text-red-500 dark:text-red-400 mt-0.5">
-              Rs. {summary.balance.toLocaleString()}
-            </p>
+            <p className="text-[10px] font-semibold text-red-500 uppercase tracking-wider">Balance</p>
+            <p className="text-sm font-bold text-red-500 dark:text-red-400 mt-0.5">Rs. {summary.balance.toLocaleString()}</p>
           </div>
         </div>
 
@@ -514,9 +569,7 @@ const PaymentsCard: React.FC<PaymentsCardProps> = ({
                     <div className="space-y-1">
                       <FaMoneyBillWave className="text-2xl text-text-muted/50 mx-auto" />
                       <p className="font-semibold text-text-main text-xs">No payments yet</p>
-                      <p className="text-[11px]">
-                        Click "Record Payment" to add the first instalment.
-                      </p>
+                      <p className="text-[11px]">Click "Record Payment" to add the first instalment.</p>
                     </div>
                   </td>
                 </tr>
@@ -531,18 +584,11 @@ const PaymentsCard: React.FC<PaymentsCardProps> = ({
                       Rs. {toNum(p.amount).toLocaleString()}
                     </td>
                     <td className="py-2 px-3">
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold capitalize border ${methodBadge(
-                          p.payment_method
-                        )}`}
-                      >
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold capitalize border ${methodBadge(p.payment_method)}`}>
                         {formatMethod(p.payment_method)}
                       </span>
                     </td>
-                    <td
-                      className="py-2 px-3 text-[11px] text-text-muted max-w-[180px] truncate"
-                      title={p.note || ""}
-                    >
+                    <td className="py-2 px-3 text-[11px] text-text-muted max-w-[180px] truncate" title={p.note || ""}>
                       {p.note || "—"}
                     </td>
                     <td className="py-2 px-3 text-right">
@@ -585,19 +631,31 @@ const PaymentsCard: React.FC<PaymentsCardProps> = ({
         employeeId={employeeId}
         remainingDue={summary.balance}
         payment={editingPayment}
+        onShowPin={(action) => {
+          setPinAction(action);
+          setShowPinModal(true);
+        }}
+        triggerSaveAfterPin={triggerSaveAfterPin}
+        onSaveSuccess={() => setTriggerSaveAfterPin(false)}
       />
 
       {/* Delete Confirm */}
       <ConfirmDeleteModal
         isOpen={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
-        onConfirm={handleDelete}
+        onConfirm={handleDeleteConfirm}
         title="Delete Payment"
         itemName={deleteTarget ? `Rs. ${toNum(deleteTarget.amount).toLocaleString()}` : ""}
-        message={`Are you sure you want to delete this payment of Rs. ${toNum(
-          deleteTarget?.amount
-        ).toLocaleString()}? Invoice status will be recalculated automatically.`}
+        message={`Are you sure you want to delete this payment of Rs. ${toNum(deleteTarget?.amount).toLocaleString()}? Invoice status will be recalculated automatically.`}
         isDeleting={isDeleting}
+      />
+
+      {/* ✅ PIN VERIFICATION MODAL */}
+      <VerifyPinModal
+        isOpen={showPinModal}
+        onClose={() => setShowPinModal(false)}
+        onVerify={handleVerifyPin}
+        isVerifying={isVerifying}
       />
     </>
   );

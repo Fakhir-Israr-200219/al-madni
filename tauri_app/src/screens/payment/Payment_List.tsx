@@ -10,11 +10,13 @@ import {
   PaymentResponseDto,
   PAYMENT_METHODS,
 } from "../../app/Slices/paymentSlice";
+import { verifyPin } from "../../app/Slices/settingSlice"; // ✅ Import verifyPin
 import { fetchAllCustomers } from "../../app/Slices/customerSlice";
 import { fetchAllEmployees } from "../../app/Slices/employeeSlice";
 import { fetchAllInvoices } from "../../app/Slices/invoiceSlice";
 import { showToast } from "../../app/Slices/toastSlice";
 import MultiSelect from "../../components/MultiSelect";
+import VerifyPinModal from "../../components/VerifyPinModal"; // ✅ Import Modal
 import {
   FaSearch,
   FaColumns,
@@ -31,7 +33,6 @@ import {
   FaFileInvoiceDollar,
   FaCalendarAlt,
   FaTrash,
-  FaFilter,
 } from "react-icons/fa";
 
 const toNum = (val: unknown): number => {
@@ -76,7 +77,7 @@ const Payment_List: React.FC = () => {
   );
   const { customers } = useSelector((state: RootState) => state.customer);
   const { employees } = useSelector((state: RootState) => state.employee);
-  const { invoices } = useSelector((state: RootState) => state.invoice);
+  const { settings } = useSelector((state: RootState) => state.setting); // ✅ Settings for PIN
 
   // Local States
   const [perPage, setPerPage] = useState<number>(20);
@@ -94,6 +95,11 @@ const Payment_List: React.FC = () => {
   const [filterMaxAmount, setFilterMaxAmount] = useState<string>("");
   const [filterDateFrom, setFilterDateFrom] = useState<string>("");
   const [filterDateTo, setFilterDateTo] = useState<string>("");
+
+  // ✅ PIN Verification States
+  const [showPinModal, setShowPinModal] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [paymentToDelete, setPaymentToDelete] = useState<PaymentResponseDto | null>(null);
 
   // Column Visibility
   const [visibleColumns, setVisibleColumns] = useState<ColumnVisibility>(() => {
@@ -195,14 +201,51 @@ const Payment_List: React.FC = () => {
     (filterDateFrom ? 1 : 0) +
     (filterDateTo ? 1 : 0);
 
-  /* ---------- Delete ---------- */
-  const handleDelete = async (p: PaymentResponseDto) => {
-    if (!window.confirm(`Delete payment #${p.id} of Rs. ${toNum(p.amount).toLocaleString()}?`)) return;
+  /* ---------- Delete Logic ---------- */
+  const executeDelete = async (p: PaymentResponseDto) => {
     try {
       await dispatch(deletePayment({ id: p.id, invoice_id: p.invoice_id })).unwrap();
       dispatch(showToast({ type: "success", message: "Payment deleted successfully." }));
     } catch (err: any) {
       dispatch(showToast({ type: "error", message: err?.message || "Failed to delete payment." }));
+    }
+  };
+
+  const handleDelete = (p: PaymentResponseDto) => {
+    const hasPaymentPin = settings["payment_edit_pin"] && settings["payment_edit_pin"].trim() !== "";
+
+    if (hasPaymentPin) {
+      setPaymentToDelete(p);
+      setShowPinModal(true);
+    } else {
+      if (window.confirm(`Delete payment #${p.id} of Rs. ${toNum(p.amount).toLocaleString()}?`)) {
+        executeDelete(p);
+      }
+    }
+  };
+
+  // ✅ PIN Verification Handler
+  const handleVerifyPin = async (pin: string) => {
+    setIsVerifying(true);
+    try {
+      const isValid = await dispatch(
+        verifyPin({ pinType: "payment_edit_pin", enteredPin: pin })
+      ).unwrap();
+
+      if (isValid) {
+        dispatch(showToast({ type: "success", message: "PIN verified. Deleting payment..." }));
+        setShowPinModal(false);
+        if (paymentToDelete) {
+          await executeDelete(paymentToDelete);
+        }
+        setPaymentToDelete(null);
+      } else {
+        dispatch(showToast({ type: "error", message: "Incorrect PIN. Please try again." }));
+      }
+    } catch (err: any) {
+      dispatch(showToast({ type: "error", message: err?.message || "PIN verification failed." }));
+    } finally {
+      setIsVerifying(false);
     }
   };
 
@@ -762,6 +805,17 @@ const Payment_List: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* ✅ PIN VERIFICATION MODAL */}
+      <VerifyPinModal
+        isOpen={showPinModal}
+        onClose={() => {
+          setShowPinModal(false);
+          setPaymentToDelete(null);
+        }}
+        onVerify={handleVerifyPin}
+        isVerifying={isVerifying}
+      />
     </div>
   );
 };

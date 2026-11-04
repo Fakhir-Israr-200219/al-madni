@@ -6,7 +6,7 @@ import { showToast } from "../../app/Slices/toastSlice";
 import { invoke } from "@tauri-apps/api/core";
 import {
   FaLock, FaStickyNote, FaMoon, FaSun, FaDownload,
-  FaSave, FaFileCsv, FaKey, FaCreditCard
+  FaSave, FaFileCsv, FaKey, FaCreditCard, FaEye, FaEyeSlash // ✅ Yeh add karein
 } from "react-icons/fa";
 
 const Settings = () => {
@@ -18,7 +18,9 @@ const Settings = () => {
   const [paymentPin, setPaymentPin] = useState("");
   const [invoiceNote, setInvoiceNote] = useState("");
   const [darkMode, setDarkMode] = useState(false);
-
+  // ✅ PIN Visibility States
+  const [showInvoicePin, setShowInvoicePin] = useState(false);
+  const [showPaymentPin, setShowPaymentPin] = useState(false);
   // Fetch settings on mount
   useEffect(() => {
     dispatch(fetchSettings());
@@ -45,9 +47,9 @@ const Settings = () => {
           { key: "dark_mode", value: darkMode ? "true" : "false" },
         ]
       })).unwrap();
-      
+
       dispatch(showToast({ type: "success", message: "Settings saved successfully!" }));
-      
+
       // Dark mode apply karo instantly
       if (darkMode) {
         document.documentElement.classList.add('dark');
@@ -101,32 +103,49 @@ const Settings = () => {
             <h2 className="text-sm font-bold text-text-main">Security PINs</h2>
           </div>
           <div className="p-4 space-y-4">
+            {/* Invoice PIN */}
             <div>
               <label className="block text-[11px] font-semibold text-text-muted mb-1">Invoice Edit PIN</label>
               <div className="relative">
                 <FaKey className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-xs" />
                 <input
-                  type="password"
+                  type={showInvoicePin ? "text" : "password"} // ✅ Type change
                   maxLength={4}
                   placeholder="e.g. 1234 (Leave blank for no PIN)"
                   value={invoicePin}
                   onChange={(e) => setInvoicePin(e.target.value.replace(/\D/g, ''))}
-                  className={`${inputClass} pl-8 font-mono tracking-widest`}
+                  className={`${inputClass} pl-8 pr-9 font-mono tracking-widest`} // ✅ pr-9 for right icon
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowInvoicePin(!showInvoicePin)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main transition-all cursor-pointer"
+                >
+                  {showInvoicePin ? <FaEyeSlash className="text-xs" /> : <FaEye className="text-xs" />}
+                </button>
               </div>
             </div>
+
+            {/* Payment PIN */}
             <div>
               <label className="block text-[11px] font-semibold text-text-muted mb-1">Payment Edit PIN</label>
               <div className="relative">
                 <FaCreditCard className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-xs" />
                 <input
-                  type="password"
+                  type={showPaymentPin ? "text" : "password"} // ✅ Type change
                   maxLength={4}
                   placeholder="e.g. 1234 (Leave blank for no PIN)"
                   value={paymentPin}
                   onChange={(e) => setPaymentPin(e.target.value.replace(/\D/g, ''))}
-                  className={`${inputClass} pl-8 font-mono tracking-widest`}
+                  className={`${inputClass} pl-8 pr-9 font-mono tracking-widest`} // ✅ pr-9 for right icon
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPaymentPin(!showPaymentPin)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main transition-all cursor-pointer"
+                >
+                  {showPaymentPin ? <FaEyeSlash className="text-xs" /> : <FaEye className="text-xs" />}
+                </button>
               </div>
             </div>
           </div>
@@ -149,7 +168,7 @@ const Settings = () => {
                 className={`${inputClass} resize-none`}
               />
             </div>
-            
+
             <div className="flex items-center justify-between pt-2 border-t border-border-col">
               <div className="flex items-center gap-2">
                 {darkMode ? <FaMoon className="text-text-main text-sm" /> : <FaSun className="text-orange-500 text-sm" />}

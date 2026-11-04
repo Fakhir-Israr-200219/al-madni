@@ -1,4 +1,6 @@
 import { forwardRef } from "react";
+import { useSelector } from "react-redux"; // ✅ Import useSelector
+import { RootState } from "../../app/store"; // ✅ Import RootState (apna path check kar lein)
 import { InvoiceWithItemsResponseDto } from "../../app/Slices/invoiceSlice";
 
 const toNum = (val: unknown): number => {
@@ -34,6 +36,12 @@ const InvoicePrintable = forwardRef<HTMLDivElement, InvoicePrintableProps>(
     const totalAmount = toNum(inv.total_amount);
     const discountAmount = toNum(inv.discount_amount);
     const taxAmount = toNum(inv.tax_amount);
+
+    // ✅ Redux se settings nikalein
+    const { settings } = useSelector((state: RootState) => state.setting);
+    
+    // ✅ Note set karein (agar settings mein hai toh woh, warna default)
+    const footerNote = settings["invoice_note"] || "Thank you for your business!";
 
     return (
       <div
@@ -168,8 +176,9 @@ const InvoicePrintable = forwardRef<HTMLDivElement, InvoicePrintableProps>(
 
         {/* ===== FOOTER ===== */}
         <div className="mt-12 pt-4 border-t border-gray-200 text-center">
-          <p className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">
-            Thank you for your business!
+          {/* ✅ Dynamic Note from Settings */}
+          <p className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold whitespace-pre-wrap">
+            {footerNote}
           </p>
           <p className="text-[9px] text-gray-300 mt-1">
             This is a computer-generated invoice and does not require a signature.

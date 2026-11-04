@@ -26,6 +26,7 @@ import {
 import { open } from '@tauri-apps/plugin-dialog';
 import { readFile } from '@tauri-apps/plugin-fs';
 import { invoke } from '@tauri-apps/api/core';
+import { convertFileSrc } from '@tauri-apps/api/core';
 
 const Company_create_update = () => {
   const navigate = useNavigate();
@@ -125,10 +126,9 @@ const Company_create_update = () => {
 
   // ✅ Theme Input Class
   const inputClass = (err?: boolean) =>
-    `w-full px-3.5 py-2 text-sm text-text-main bg-input-bg rounded-lg border transition-all duration-200 outline-none placeholder:text-text-muted ${
-      err
-        ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
-        : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+    `w-full px-3.5 py-2 text-sm text-text-main bg-input-bg rounded-lg border transition-all duration-200 outline-none placeholder:text-text-muted ${err
+      ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
+      : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
 
   // ============================================================
@@ -457,6 +457,7 @@ const Company_create_update = () => {
             </div>
 
             {/* Logo Upload */}
+            {/* Logo Upload Section */}
             <div className="md:col-span-2">
               <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
@@ -471,14 +472,22 @@ const Company_create_update = () => {
                 >
                   Choose Logo Image
                 </button>
-                {logoPreview && (
-                  <img src={logoPreview} alt="Preview" className="w-12 h-12 rounded object-cover border border-border-col" />
+
+                {/* ✅ Image Preview Logic Fix */}
+                {(logoPreview || uploadedLogoPath) && (
+                  <img
+                    src={
+                      logoPreview
+                        ? logoPreview
+                        : uploadedLogoPath
+                          ? convertFileSrc(uploadedLogoPath)
+                          : ""
+                    }
+                    alt="Preview"
+                    className="w-12 h-12 rounded object-cover border border-border-col"
+                  />
                 )}
-                {uploadedLogoPath && !logoPreview && (
-                  <span className="text-xs text-text-muted truncate max-w-[200px]">
-                    ✅ {uploadedLogoPath.split('/').pop() || uploadedLogoPath}
-                  </span>
-                )}
+
                 {(selectedLogoPath || uploadedLogoPath) && (
                   <button
                     type="button"
@@ -488,12 +497,14 @@ const Company_create_update = () => {
                       setLogoFileName("");
                       setUploadedLogoPath("");
                     }}
-                    className="text-xs text-red-500 hover:text-red-700"
+                    className="text-xs text-red-500 hover:text-red-700 cursor-pointer"
                   >
                     Remove
                   </button>
                 )}
               </div>
+
+              {/* ✅ Path ka text hata dein, ya sirf filename dikhayein */}
               {selectedLogoPath && (
                 <p className="text-[10px] text-text-muted mt-1">Selected: {logoFileName}</p>
               )}

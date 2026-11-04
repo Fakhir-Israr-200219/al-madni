@@ -30,7 +30,7 @@ import {
 } from "react-icons/fa";
 import { open } from '@tauri-apps/plugin-dialog';
 import { readFile } from '@tauri-apps/plugin-fs';
-import { invoke } from '@tauri-apps/api/core';
+import { invoke, convertFileSrc } from '@tauri-apps/api/core';
 
 const Product_create_update: React.FC = () => {
   const navigate = useNavigate();
@@ -110,10 +110,9 @@ const Product_create_update: React.FC = () => {
 
   // ✅ Theme Input Class
   const inputClass = (err?: boolean) =>
-    `w-full px-3.5 py-2 text-xs text-text-main bg-input-bg rounded-lg border transition-all duration-200 outline-none placeholder:text-text-muted ${
-      err
-        ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
-        : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+    `w-full px-3.5 py-2 text-xs text-text-main bg-input-bg rounded-lg border transition-all duration-200 outline-none placeholder:text-text-muted ${err
+      ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
+      : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
 
   const handleSave = async (e?: FormEvent) => {
@@ -121,8 +120,10 @@ const Product_create_update: React.FC = () => {
     setTouched(true);
 
     if (!name.trim() || costPrice === "" || sellingPrice === "") return;
+
     let imagePath = uploadedImagePath || imageUrl;
 
+    // ✅ Sirf ek baar upload karein
     if (selectedImagePath) {
       imagePath = await uploadProductImage(selectedImagePath, imageFileName);
     }
@@ -399,6 +400,7 @@ const Product_create_update: React.FC = () => {
               </div>
 
               {/* Image Upload */}
+              {/* Image Upload */}
               <div>
                 <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                   <span className="flex items-center gap-1.5">
@@ -413,14 +415,22 @@ const Product_create_update: React.FC = () => {
                   >
                     Choose Image
                   </button>
-                  {imagePreview && (
-                    <img src={imagePreview} alt="Preview" className="w-12 h-12 rounded object-cover border border-border-col" />
+
+                  {/* ✅ Fix yahan hai: Preview Logic */}
+                  {(imagePreview || uploadedImagePath) && (
+                    <img
+                      src={
+                        imagePreview
+                          ? imagePreview
+                          : uploadedImagePath
+                            ? convertFileSrc(uploadedImagePath)
+                            : ""
+                      }
+                      alt="Preview"
+                      className="w-12 h-12 rounded object-cover border border-border-col"
+                    />
                   )}
-                  {uploadedImagePath && !imagePreview && (
-                    <span className="text-xs text-text-muted truncate max-w-[200px]">
-                      ✅ {uploadedImagePath.split('/').pop()}
-                    </span>
-                  )}
+
                   {(selectedImagePath || uploadedImagePath) && (
                     <button
                       type="button"
@@ -430,7 +440,7 @@ const Product_create_update: React.FC = () => {
                         setImageFileName("");
                         setUploadedImagePath("");
                       }}
-                      className="text-xs text-red-500 hover:text-red-700"
+                      className="text-xs text-red-500 hover:text-red-700 cursor-pointer"
                     >
                       Remove
                     </button>

@@ -26,6 +26,9 @@ const LineChart: React.FC<LineChartProps> = ({
   yPrefix = "Rs. ",
   showLegend = true,
 }) => {
+  // ✅ Dark Mode Check
+  const isDark = document.documentElement.classList.contains("dark");
+
   const chartSeries = useMemo(() => {
     return series.map((s) => ({
       name: s.label,
@@ -50,6 +53,7 @@ const LineChart: React.FC<LineChartProps> = ({
         height: height,
         fontFamily: "Inter, sans-serif",
         stacked: false,
+        background: "transparent", // ✅ Chart background transparent taake card ka bg dikhe
         zoom: {
           type: "x",
           enabled: enableZoom,
@@ -91,14 +95,20 @@ const LineChart: React.FC<LineChartProps> = ({
       },
       yaxis: {
         labels: {
-          style: { colors: "#6b7280", fontSize: "12px" },
+          style: { 
+            colors: isDark ? "#94a3b8" : "#6b7280", // ✅ Dark mode axis color
+            fontSize: "12px" 
+          },
           formatter: (val) => (val !== null ? `${yPrefix}${val.toLocaleString()}` : ""),
         },
       },
       xaxis: {
         type: "datetime",
         labels: {
-          style: { colors: "#6b7280", fontSize: "12px" },
+          style: { 
+            colors: isDark ? "#94a3b8" : "#6b7280", // ✅ Dark mode axis color
+            fontSize: "12px" 
+          },
           datetimeUTC: false,
         },
         axisBorder: { show: false },
@@ -109,30 +119,28 @@ const LineChart: React.FC<LineChartProps> = ({
           position: "back",
           opacity: 0.9,
           stroke: {
-            color: "#9ca3af",
+            color: isDark ? "#475569" : "#9ca3af", // ✅ Dark mode crosshair color
             width: 1,
             dashArray: 3,
           },
         },
       },
       grid: {
-        borderColor: "#e5e7eb",
+        borderColor: isDark ? "#334155" : "#e5e7eb", // ✅ Dark mode grid lines
         strokeDashArray: 4,
         xaxis: { lines: { show: false } },
         yaxis: { lines: { show: true } },
-        // ✅ Grid ko thoda upar shift kiya taake neeche legend fit ho sake
         padding: {
           bottom: 10,
         }
       },
       
-      // ✅ LEGEND FIX
       legend: {
         show: showLegend,
         position: "bottom",       
         horizontalAlign: "center", 
         showForSingleSeries: true,
-        maxHeight: 50,            // Thoda kam kiya taake box se bahar na jaye
+        maxHeight: 50,            
         onItemClick: {
           toggleDataSeries: true,
         },
@@ -149,12 +157,12 @@ const LineChart: React.FC<LineChartProps> = ({
           vertical: 5,
         },
         labels: {
-          colors: "#4b5563",
+          colors: isDark ? "#cbd5e1" : "#4b5563", // ✅ Dark mode legend text
           useSeriesColors: false,
         },
       },
       tooltip: {
-        theme: "light",
+        theme: isDark ? "dark" : "light", // ✅ Dark mode tooltip
         shared: false,
         x: { format: "dd MMM" },
         y: {
@@ -162,7 +170,7 @@ const LineChart: React.FC<LineChartProps> = ({
         },
       },
     }),
-    [enableZoom, height, showLegend, yPrefix, chartColors]
+    [enableZoom, height, showLegend, yPrefix, chartColors, isDark]
   );
 
   return (

@@ -40,22 +40,23 @@ const toNum = (val: unknown): number => {
 const formatMethod = (m: string) =>
   m ? m.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "";
 
+// ✅ Theme Method Badges
 const methodBadge = (method: string) => {
   switch (method.toLowerCase()) {
     case "cash":
-      return "bg-emerald-50 text-emerald-700 border-emerald-200";
+      return "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-900/50";
     case "bank":
-      return "bg-blue-50 text-blue-700 border-blue-200";
+      return "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-900/50";
     case "card":
-      return "bg-purple-50 text-purple-700 border-purple-200";
+      return "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-900/20 dark:text-purple-400 dark:border-purple-900/50";
     case "easypaisa":
-      return "bg-green-50 text-green-700 border-green-200";
+      return "bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-900/50";
     case "jazzcash":
-      return "bg-red-50 text-red-700 border-red-200";
+      return "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-900/50";
     case "cheque":
-      return "bg-amber-50 text-amber-700 border-amber-200";
+      return "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-900/50";
     default:
-      return "bg-gray-100 text-gray-600 border-gray-200";
+      return "bg-gray-100 text-gray-600 border-gray-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700";
   }
 };
 
@@ -133,7 +134,6 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
 
   if (!isOpen) return null;
 
-  // ✅ NEW: max allowed amount (edit mode mein original amount add)
   const maxAllowed =
     isEdit && payment
       ? remainingDue + toNum(payment.amount)
@@ -142,7 +142,7 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
   const exceedsDue =
     maxAllowed > 0 &&
     amount !== "" &&
-    Number(amount) > maxAllowed + 0.005; // float tolerance
+    Number(amount) > maxAllowed + 0.005;
 
   const amountErr =
     touched && (amount === "" || Number(amount) <= 0 || exceedsDue);
@@ -153,7 +153,6 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
 
     if (amount === "" || Number(amount) <= 0) return;
 
-    // ✅ NEW: Overpayment block
     if (maxAllowed > 0 && Number(amount) > maxAllowed + 0.005) {
       dispatch(
         showToast({
@@ -205,21 +204,22 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
 
-      <div className="relative w-full max-w-md bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden">
+      {/* ✅ Modal Card - Theme Applied */}
+      <div className="relative w-full max-w-md bg-card-bg rounded-xl shadow-2xl border border-border-col overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
+        <div className="px-5 py-3 border-b border-border-col flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-bold text-gray-900">
+            <h3 className="text-sm font-bold text-text-main">
               {isEdit ? "Edit Payment" : "Record Payment"}
             </h3>
-            <p className="text-[11px] text-gray-400">
+            <p className="text-[11px] text-text-muted">
               {isEdit ? "Update the payment details." : "Enter payment received against this invoice."}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-all cursor-pointer"
+            className="p-1.5 rounded-lg text-text-muted hover:text-text-main hover:bg-gray-100 dark:hover:bg-slate-700 transition-all cursor-pointer"
           >
             <FaTimes className="text-xs" />
           </button>
@@ -228,9 +228,9 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
         <form onSubmit={handleSave} className="p-5 space-y-4">
           {/* Amount */}
           <div>
-            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
               <span className="flex items-center gap-1.5">
-                <FaMoneyBillWave className="text-gray-400" /> Amount{" "}
+                <FaMoneyBillWave className="text-text-muted" /> Amount{" "}
                 <span className="text-red-500">*</span>
               </span>
             </label>
@@ -238,16 +238,18 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               type="number"
               step="0.01"
               min="0.01"
-              max={maxAllowed > 0 ? maxAllowed : undefined}   // ✅ NEW: HTML max
+              max={maxAllowed > 0 ? maxAllowed : undefined}
               value={amount}
               onChange={(e) =>
                 setAmount(e.target.value === "" ? "" : Number(e.target.value))
               }
               onBlur={() => setTouched(true)}
               autoFocus
-              className={`w-full px-3.5 py-2 text-xs text-gray-800 bg-gray-50/50 rounded-lg border transition-all focus:bg-white outline-none ${amountErr
+              // ✅ Theme Input
+              className={`w-full px-3.5 py-2 text-xs text-text-main bg-input-bg rounded-lg border transition-all outline-none placeholder:text-text-muted ${
+                  amountErr
                   ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
-                  : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+                  : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
                 }`}
               placeholder="0.00"
             />
@@ -259,7 +261,7 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               </p>
             ) : (
               maxAllowed > 0 && (
-                <p className="mt-1 text-[10px] text-gray-400">
+                <p className="mt-1 text-[10px] text-text-muted">
                   {isEdit
                     ? `Max allowed: Rs. ${maxAllowed.toLocaleString()}`
                     : `Remaining due: Rs. ${maxAllowed.toLocaleString()}`}
@@ -271,13 +273,13 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
           {/* Method + Date */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                 Method
               </label>
               <select
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value)}
-                className="w-full px-3 py-2 text-xs text-gray-800 bg-gray-50/50 rounded-lg border border-gray-200 focus:bg-white focus:border-orange-500 focus:ring-2 focus:ring-orange-100 outline-none capitalize cursor-pointer"
+                className="w-full px-3 py-2 text-xs text-text-main bg-input-bg rounded-lg border border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100 outline-none capitalize cursor-pointer transition-all"
               >
                 {PAYMENT_METHODS.map((m) => (
                   <option key={m} value={m} className="capitalize">
@@ -288,16 +290,16 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
-                  <FaCalendarAlt className="text-gray-400" /> Date
+                  <FaCalendarAlt className="text-text-muted" /> Date
                 </span>
               </label>
               <input
                 type="date"
                 value={paymentDate}
                 onChange={(e) => setPaymentDate(e.target.value)}
-                className="w-full px-3 py-2 text-xs text-gray-800 bg-gray-50/50 rounded-lg border border-gray-200 focus:bg-white focus:border-orange-500 focus:ring-2 focus:ring-orange-100 outline-none cursor-pointer"
+                className="w-full px-3 py-2 text-xs text-text-main bg-input-bg rounded-lg border border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100 outline-none cursor-pointer transition-all"
                 style={{ colorScheme: "light" }}
               />
             </div>
@@ -305,27 +307,27 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
 
           {/* Note */}
           <div>
-            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
               <span className="flex items-center gap-1.5">
-                <FaStickyNote className="text-gray-400" /> Note
+                <FaStickyNote className="text-text-muted" /> Note
               </span>
             </label>
             <textarea
               rows={2}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="w-full px-3 py-2 text-xs text-gray-800 bg-gray-50/50 rounded-lg border border-gray-200 focus:bg-white focus:border-orange-500 focus:ring-2 focus:ring-orange-100 outline-none resize-none"
+              className="w-full px-3 py-2 text-xs text-text-main bg-input-bg rounded-lg border border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100 outline-none resize-none placeholder:text-text-muted transition-all"
               placeholder="Optional — advance, cheque #, reference..."
             />
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-border-col">
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 bg-white hover:bg-gray-50 text-xs font-semibold transition-all disabled:opacity-50 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-border-col text-text-main bg-card-bg hover:bg-gray-100 dark:hover:bg-slate-700 text-xs font-semibold transition-all disabled:opacity-50 cursor-pointer"
             >
               Cancel
             </button>
@@ -419,14 +421,15 @@ const PaymentsCard: React.FC<PaymentsCardProps> = ({
 
   return (
     <>
-      <div className="bg-white rounded-xl border border-gray-100 shadow-xs overflow-hidden">
+      {/* ✅ Main Card - Theme Applied */}
+      <div className="bg-card-bg rounded-xl border border-border-col shadow-xs overflow-hidden">
         {/* Header */}
-        <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3">
+        <div className="px-4 py-3 border-b border-border-col flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-text-main flex items-center gap-2">
               <FaCreditCard className="text-orange-500 text-xs" /> Payments
             </h2>
-            <p className="text-[11px] text-gray-400">
+            <p className="text-[11px] text-text-muted">
               Instalments recorded against this invoice.
             </p>
           </div>
@@ -441,12 +444,12 @@ const PaymentsCard: React.FC<PaymentsCardProps> = ({
         </div>
 
         {/* Summary strip */}
-        <div className="grid grid-cols-3 divide-x divide-gray-100 border-b border-gray-100 bg-gray-50/40">
+        <div className="grid grid-cols-3 divide-x divide-border-col border-b border-border-col bg-main-bg/30">
           <div className="px-4 py-3">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
+            <p className="text-[10px] font-semibold text-text-muted uppercase tracking-wider">
               Total
             </p>
-            <p className="text-sm font-bold text-gray-900 mt-0.5">
+            <p className="text-sm font-bold text-text-main mt-0.5">
               Rs. {summary.total.toLocaleString()}
             </p>
           </div>
@@ -454,7 +457,7 @@ const PaymentsCard: React.FC<PaymentsCardProps> = ({
             <p className="text-[10px] font-semibold text-emerald-500 uppercase tracking-wider">
               Paid
             </p>
-            <p className="text-sm font-bold text-emerald-600 mt-0.5">
+            <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
               Rs. {summary.paid.toLocaleString()}
             </p>
           </div>
@@ -462,23 +465,23 @@ const PaymentsCard: React.FC<PaymentsCardProps> = ({
             <p className="text-[10px] font-semibold text-red-500 uppercase tracking-wider">
               Balance
             </p>
-            <p className="text-sm font-bold text-red-500 mt-0.5">
+            <p className="text-sm font-bold text-red-500 dark:text-red-400 mt-0.5">
               Rs. {summary.balance.toLocaleString()}
             </p>
           </div>
         </div>
 
         {/* Status row */}
-        <div className="px-4 py-2 border-b border-gray-100 flex items-center justify-between bg-white">
-          <span className="text-[11px] text-gray-500">
+        <div className="px-4 py-2 border-b border-border-col flex items-center justify-between bg-card-bg">
+          <span className="text-[11px] text-text-muted">
             {invoicePayments.length} payment{invoicePayments.length !== 1 && "s"} recorded
           </span>
           {summary.status === "paid" ? (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-900/50">
               <FaCheckCircle className="text-[9px]" /> PAID
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-900/50">
               <FaExclamationTriangle className="text-[9px]" /> PARTIAL
             </span>
           )}
@@ -488,7 +491,7 @@ const PaymentsCard: React.FC<PaymentsCardProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-gray-50/60 border-b border-gray-100 text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
+              <tr className="bg-main-bg/50 border-b border-border-col text-[10px] font-semibold text-text-muted uppercase tracking-wider">
                 <th className="py-2 px-3 w-12">#</th>
                 <th className="py-2 px-3 w-32">Date</th>
                 <th className="py-2 px-3 w-32">Amount</th>
@@ -497,20 +500,20 @@ const PaymentsCard: React.FC<PaymentsCardProps> = ({
                 <th className="py-2 px-3 w-24 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 text-xs text-gray-700">
+            <tbody className="divide-y divide-border-col text-xs text-text-main">
               {loading && invoicePayments.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-6 text-center text-gray-400">
+                  <td colSpan={6} className="py-6 text-center text-text-muted">
                     <FaSpinner className="inline animate-spin mr-2 text-xs" />
                     Loading payments...
                   </td>
                 </tr>
               ) : invoicePayments.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-gray-400">
+                  <td colSpan={6} className="py-8 text-center text-text-muted">
                     <div className="space-y-1">
-                      <FaMoneyBillWave className="text-2xl text-gray-300 mx-auto" />
-                      <p className="font-semibold text-gray-700 text-xs">No payments yet</p>
+                      <FaMoneyBillWave className="text-2xl text-text-muted/50 mx-auto" />
+                      <p className="font-semibold text-text-main text-xs">No payments yet</p>
                       <p className="text-[11px]">
                         Click "Record Payment" to add the first instalment.
                       </p>
@@ -519,12 +522,12 @@ const PaymentsCard: React.FC<PaymentsCardProps> = ({
                 </tr>
               ) : (
                 invoicePayments.map((p, idx) => (
-                  <tr key={p.id} className="hover:bg-gray-50/60 transition-colors">
-                    <td className="py-2 px-3 text-gray-400">{idx + 1}</td>
-                    <td className="py-2 px-3 text-[11px] text-gray-600">
+                  <tr key={p.id} className="hover:bg-gray-100 dark:hover:bg-slate-700/50 transition-colors">
+                    <td className="py-2 px-3 text-text-muted">{idx + 1}</td>
+                    <td className="py-2 px-3 text-[11px] text-text-muted">
                       {new Date(p.payment_date).toLocaleDateString()}
                     </td>
-                    <td className="py-2 px-3 font-semibold text-gray-900">
+                    <td className="py-2 px-3 font-semibold text-text-main">
                       Rs. {toNum(p.amount).toLocaleString()}
                     </td>
                     <td className="py-2 px-3">
@@ -537,7 +540,7 @@ const PaymentsCard: React.FC<PaymentsCardProps> = ({
                       </span>
                     </td>
                     <td
-                      className="py-2 px-3 text-[11px] text-gray-500 max-w-[180px] truncate"
+                      className="py-2 px-3 text-[11px] text-text-muted max-w-[180px] truncate"
                       title={p.note || ""}
                     >
                       {p.note || "—"}
@@ -547,7 +550,7 @@ const PaymentsCard: React.FC<PaymentsCardProps> = ({
                         <button
                           type="button"
                           onClick={() => openEdit(p)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-orange-600 bg-orange-50 hover:bg-orange-100 transition-all cursor-pointer text-[10px] font-semibold"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-orange-600 bg-orange-50 hover:bg-orange-100 transition-all cursor-pointer text-[10px] font-semibold dark:bg-orange-900/20 dark:text-orange-400 dark:hover:bg-orange-900/40"
                           title="Edit Payment"
                         >
                           <FaEdit className="text-[9px]" /> Edit
@@ -555,7 +558,7 @@ const PaymentsCard: React.FC<PaymentsCardProps> = ({
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(p)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-red-600 bg-red-50 hover:bg-red-100 transition-all cursor-pointer text-[10px] font-semibold"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-red-600 bg-red-50 hover:bg-red-100 transition-all cursor-pointer text-[10px] font-semibold dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/40"
                           title="Delete Payment"
                         >
                           <FaTrash className="text-[9px]" />

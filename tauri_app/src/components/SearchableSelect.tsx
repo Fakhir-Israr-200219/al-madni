@@ -10,15 +10,15 @@ interface Option {
 interface SearchableSelectProps {
   label: string;
   options: Option[];
-  value: number | ""; // ✅ "" instead of null
-  onChange: (value: number | "") => void; // ✅ "" instead of null
+  value: number | ""; 
+  onChange: (value: number | "") => void; 
   placeholder?: string;
   required?: boolean;
   error?: boolean;
   errorMessage?: string;
   icon?: React.ReactNode;
   parentName?: string;
-  emptyMessage?: string; // ✅ Custom message when no options
+  emptyMessage?: string; 
 }
 
 const SearchableSelect: React.FC<SearchableSelectProps> = ({
@@ -109,7 +109,7 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
 
   const handleClear = (e: React.MouseEvent) => {
     e.stopPropagation();
-    onChange(""); // ✅ Empty string instead of null
+    onChange(""); 
     setIsOpen(false);
     setSearchTerm("");
     setHighlightedIndex(-1);
@@ -117,13 +117,12 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
   };
 
   const hasOptions = options.length > 0;
-
-  // ✅ Check if parent is required and options are empty
   const showParentMessage = !hasOptions && parentName;
 
   return (
     <div className="flex flex-col gap-1 w-full" ref={wrapperRef}>
-      <label className="text-[11px] font-semibold text-gray-600 flex items-center gap-1.5">
+      {/* ✅ Label Color */}
+      <label className="text-[11px] font-semibold text-text-muted flex items-center gap-1.5">
         {icon}
         {label}
         {required && <span className="text-red-500">*</span>}
@@ -132,14 +131,14 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
       <div className="relative">
         <div
           className={`
-            w-full px-3.5 py-2 text-sm text-gray-800 bg-gray-50/50 rounded-lg border 
+            w-full px-3.5 py-2 text-sm bg-input-bg rounded-lg border 
             transition-all duration-200 cursor-pointer
             flex items-center justify-between gap-2
             ${error && !value
               ? "border-red-400 focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-100"
-              : "border-gray-200 focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-100"
+              : "border-border-col focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-100"
             }
-            ${!hasOptions ? "bg-gray-100/50 cursor-not-allowed" : ""}
+            ${!hasOptions ? "opacity-60 cursor-not-allowed" : ""}
           `}
           onClick={() => {
             if (hasOptions) {
@@ -159,33 +158,34 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
               onChange={(e) => setSearchTerm(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={`Search ${label.toLowerCase()}...`}
-              className="flex-1 bg-transparent outline-none text-sm text-gray-800"
+              // ✅ Input Text & Placeholder Color
+              className="flex-1 bg-transparent outline-none text-sm text-text-main placeholder:text-text-muted"
               autoFocus
             />
           ) : (
-            <span className={`flex-1 truncate ${!value ? "text-gray-400" : "text-gray-800"}`}>
+            // ✅ Selected Text Color
+            <span className={`flex-1 truncate ${!value ? "text-text-muted" : "text-text-main"}`}>
               {selectedOption?.name || placeholder || `Select ${label}`}
             </span>
           )}
 
           <div className="flex items-center gap-1 shrink-0">
             {!hasOptions ? (
-              <span className="text-[10px] text-gray-400 font-medium">No options</span>
+              <span className="text-[10px] text-text-muted font-medium">No options</span>
             ) : (
               <>
                 {value && (
                   <button
                     type="button"
                     onClick={handleClear}
-                    className="text-gray-400 hover:text-red-500 transition-all p-0.5"
+                    className="text-text-muted hover:text-red-500 transition-all p-0.5"
                     title="Clear selection"
                   >
                     <FaTimes className="text-[10px]" />
                   </button>
                 )}
                 <FaChevronDown
-                  className={`text-[10px] text-gray-400 transition-transform ${isOpen ? "rotate-180" : ""
-                    }`}
+                  className={`text-[10px] text-text-muted transition-transform ${isOpen ? "rotate-180" : ""}`}
                 />
               </>
             )}
@@ -196,10 +196,11 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
         {isOpen && hasOptions && (
           <div
             ref={listRef}
-            className="absolute top-full left-0 right-0 mt-1 z-50 bg-white rounded-lg shadow-lg border border-gray-100 max-h-56 overflow-y-auto py-1"
+            // ✅ Dropdown Background & Border
+            className="absolute top-full left-0 right-0 mt-1 z-50 bg-card-bg rounded-lg shadow-lg border border-border-col max-h-56 overflow-y-auto py-1"
           >
             {filteredOptions.length === 0 ? (
-              <p className="px-3 py-2 text-xs text-gray-400">
+              <p className="px-3 py-2 text-xs text-text-muted">
                 No {label.toLowerCase()} found.
               </p>
             ) : (
@@ -212,10 +213,10 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
                   className={`
                     w-full text-left px-3 py-2 text-sm transition-all
                     ${index === highlightedIndex
-                      ? "bg-orange-50 text-orange-700"
-                      : "text-gray-700 hover:bg-gray-50"
+                      ? "bg-orange-50 dark:bg-slate-700 text-orange-700 dark:text-orange-400"
+                      : "text-text-main hover:bg-gray-100 dark:hover:bg-slate-800"
                     }
-                    ${option.id === value ? "bg-orange-50/50 text-orange-700 font-medium" : ""}
+                    ${option.id === value ? "bg-orange-50/50 dark:bg-slate-800/50 text-orange-700 dark:text-orange-400 font-medium" : ""}
                   `}
                 >
                   {option.name}
@@ -226,21 +227,18 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
         )}
       </div>
 
-      {/* ✅ Error Message */}
       {error && !value && !showParentMessage && (
         <p className="mt-1 text-xs text-red-500 font-medium">
           {errorMessage}
         </p>
       )}
 
-      {/* ✅ Parent Required Message - "Please create a company first" */}
       {showParentMessage && (
         <p className="mt-1 text-xs text-orange-500 font-medium">
           ⚠️ Please create a {parentName} first.
         </p>
       )}
 
-      {/* ✅ Empty Message - "Company not available" */}
       {!hasOptions && !parentName && (
         <p className="mt-1 text-xs text-orange-500 font-medium">
           {emptyMessage}

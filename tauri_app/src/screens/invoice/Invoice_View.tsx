@@ -87,11 +87,12 @@ const Invoice_View: React.FC = () => {
         setIsDownloading(true);
 
         try {
+            // ✅ Yahan background "white" fix hai taake dark mode mein bhi PDF white bane
             const canvas = await html2canvas(invoiceRef.current, {
                 scale: 2,
                 useCORS: true,
                 logging: false,
-                backgroundColor: "#ffffff",
+                backgroundColor: "#ffffff", 
                 width: invoiceRef.current.scrollWidth,
                 height: invoiceRef.current.scrollHeight,
             });
@@ -151,17 +152,17 @@ const Invoice_View: React.FC = () => {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-                <div className="text-gray-500 text-sm animate-pulse">Invoice load ho raha hai...</div>
+            <div className="min-h-screen bg-main-bg flex items-center justify-center transition-colors duration-300">
+                <div className="text-text-muted text-sm animate-pulse">Invoice load ho raha hai...</div>
             </div>
         );
     }
 
     if (error) {
         return (
-            <div className="min-h-screen bg-gray-100 flex items-center justify-center flex-col gap-4">
+            <div className="min-h-screen bg-main-bg flex items-center justify-center flex-col gap-4 transition-colors duration-300">
                 <div className="text-red-500 text-sm font-medium">Error: {error}</div>
-                <div className="text-xs text-gray-400">Invoice ID: {id}</div>
+                <div className="text-xs text-text-muted">Invoice ID: {id}</div>
                 <button
                     onClick={() => navigate("/invoices")}
                     className="px-4 py-2 bg-orange-600 text-white rounded-lg text-sm hover:bg-orange-700 transition"
@@ -174,8 +175,8 @@ const Invoice_View: React.FC = () => {
 
     if (!selectedInvoiceWithItems) {
         return (
-            <div className="min-h-screen bg-gray-100 flex items-center justify-center flex-col gap-4">
-                <div className="text-gray-500 text-sm">Invoice #{id} not found.</div>
+            <div className="min-h-screen bg-main-bg flex items-center justify-center flex-col gap-4 transition-colors duration-300">
+                <div className="text-text-muted text-sm">Invoice #{id} not found.</div>
                 <button
                     onClick={() => navigate("/invoices")}
                     className="px-4 py-2 bg-orange-600 text-white rounded-lg text-sm hover:bg-orange-700 transition"
@@ -187,13 +188,13 @@ const Invoice_View: React.FC = () => {
     }
 
     return (
-        <div className="min-h-screen bg-gray-100 p-4 print:p-0 print:bg-white">
+        <div className="min-h-screen bg-main-bg p-4 print:p-0 print:bg-white transition-colors duration-300">
             {/* Toolbar - hidden in print */}
             <div className="max-w-[210mm] mx-auto mb-4 flex items-center justify-between print:hidden">
                 <button
                     type="button"
                     onClick={() => navigate("/invoices")}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 bg-white hover:bg-gray-50 text-xs font-semibold transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-col text-text-main bg-card-bg hover:bg-gray-100 dark:hover:bg-slate-700 text-xs font-semibold transition-all cursor-pointer"
                 >
                     <FaArrowLeft className="text-[10px]" /> Back
                 </button>
@@ -202,7 +203,7 @@ const Invoice_View: React.FC = () => {
                     <button
                         type="button"
                         onClick={() => setPaperSize(paperSize === "a4" ? "a5" : "a4")}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 bg-white hover:bg-gray-50 text-xs font-semibold transition-all cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-col text-text-main bg-card-bg hover:bg-gray-100 dark:hover:bg-slate-700 text-xs font-semibold transition-all cursor-pointer"
                     >
                         {paperSize === "a4" ? (
                             <FaCompress className="text-[10px]" />
@@ -215,12 +216,11 @@ const Invoice_View: React.FC = () => {
                     <button
                         type="button"
                         onClick={handlePrint}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 bg-white hover:bg-gray-50 text-xs font-semibold transition-all cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-col text-text-main bg-card-bg hover:bg-gray-100 dark:hover:bg-slate-700 text-xs font-semibold transition-all cursor-pointer"
                     >
                         <FaPrint className="text-[10px]" /> Print
                     </button>
 
-                    {/* ✅ Updated Download PDF button with Save Dialog */}
                     <button
                         type="button"
                         onClick={handleDownloadPDF}
@@ -237,9 +237,9 @@ const Invoice_View: React.FC = () => {
                 </div>
             </div>
 
-            {/* Invoice Paper */}
+            {/* Invoice Paper (Hamesha White rahega) */}
             <div className="mx-auto print:mx-0 print:w-full">
-                <div className="shadow-lg print:shadow-none transition-all duration-300 origin-top w-fit mx-auto">
+                <div className="shadow-lg print:shadow-none transition-all duration-300 origin-top w-fit mx-auto bg-white">
                     <InvoicePrintable
                         ref={invoiceRef}
                         invoice={selectedInvoiceWithItems}
@@ -268,4 +268,3 @@ const Invoice_View: React.FC = () => {
 };
 
 export default Invoice_View;
-

@@ -14,7 +14,7 @@ import { fetchBrands } from "../../app/Slices/brandSlice";
 import { fetchAllCategories } from "../../app/Slices/categorySlice";
 import { showToast } from "../../app/Slices/toastSlice";
 import ConfirmDeleteModal from "../../components/ConfirmDeleteModal";
-import SearchableSelect from "../../components/SearchableSelect"; // ✅ Import
+import SearchableSelect from "../../components/SearchableSelect";
 import {
   FaArrowLeft,
   FaCheck,
@@ -58,7 +58,7 @@ const Product_create_update: React.FC = () => {
   const [imageUrl, setImageUrl] = useState<string>("");
   const [isActive, setIsActive] = useState<boolean>(true);
 
-  // Foreign Keys - ✅ changed to number | ""
+  // Foreign Keys
   const [brandId, setBrandId] = useState<number | "">("");
   const [companyId, setCompanyId] = useState<number | "">("");
   const [categoryId, setCategoryId] = useState<number | "">("");
@@ -93,7 +93,6 @@ const Product_create_update: React.FC = () => {
         setUnit(existingProduct.unit || "");
         setImageUrl(existingProduct.image_url || "");
         setIsActive(existingProduct.is_active);
-        // ✅ Set IDs (if null/undefined, set "")
         setBrandId(existingProduct.brand_id ?? "");
         setCompanyId(existingProduct.company_id ?? "");
         setCategoryId(existingProduct.category_id ?? "");
@@ -109,10 +108,12 @@ const Product_create_update: React.FC = () => {
   const nameErr = touched && !name.trim();
   const priceErr = touched && (costPrice === "" || sellingPrice === "");
 
+  // ✅ Theme Input Class
   const inputClass = (err?: boolean) =>
-    `w-full px-3.5 py-2 text-xs text-gray-800 bg-gray-50/50 rounded-lg border transition-all duration-200 focus:bg-white outline-none ${err
-      ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
-      : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+    `w-full px-3.5 py-2 text-xs text-text-main bg-input-bg rounded-lg border transition-all duration-200 outline-none placeholder:text-text-muted ${
+      err
+        ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
+        : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
 
   const handleSave = async (e?: FormEvent) => {
@@ -259,21 +260,21 @@ const Product_create_update: React.FC = () => {
   return (
     <div className="w-full space-y-5 pb-12">
       {/* TOP HEADER BAR */}
-      <div className="bg-white rounded-xl px-4 py-2.5 shadow-xs border border-gray-100 flex items-center justify-between gap-3 w-full">
+      <div className="bg-card-bg rounded-xl px-4 py-2.5 shadow-xs border border-border-col flex items-center justify-between gap-3 w-full">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => navigate("/products")}
-            className="p-1.5 rounded-lg border border-gray-200 text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all cursor-pointer"
+            className="p-1.5 rounded-lg border border-border-col text-text-muted hover:text-text-main hover:bg-gray-200 dark:hover:bg-slate-700 transition-all cursor-pointer"
             title="Back to Products"
           >
             <FaArrowLeft className="text-xs" />
           </button>
           <div>
-            <h1 className="text-lg font-bold text-gray-900 tracking-tight leading-tight">
+            <h1 className="text-lg font-bold text-text-main tracking-tight leading-tight">
               {isEdit ? "Edit Product" : "Create New Product"}
             </h1>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-text-muted">
               {isEdit
                 ? `Updating product record for ID: #${id}`
                 : "Add a new item to inventory with pricing and relation mapping."}
@@ -287,7 +288,7 @@ const Product_create_update: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowDeleteModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer dark:bg-red-900/20 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-900/40"
             >
               <FaTrash className="text-[10px]" /> Delete Product
             </button>
@@ -296,7 +297,7 @@ const Product_create_update: React.FC = () => {
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-col text-text-main hover:bg-gray-200 dark:hover:bg-slate-700 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
           >
             <FaRedo className="text-[10px]" /> Reset
           </button>
@@ -315,16 +316,16 @@ const Product_create_update: React.FC = () => {
       {/* MAIN FORM CARD */}
       <form
         onSubmit={handleSave}
-        className="w-full bg-white rounded-xl border border-gray-100 shadow-xs overflow-hidden"
+        className="w-full bg-card-bg rounded-xl border border-border-col shadow-xs"
       >
         <div className="p-5 sm:p-6 space-y-6">
           {/* SECTION 1: BASIC INFORMATION */}
           <div className="space-y-4">
-            <div className="border-b border-gray-100 pb-2">
-              <h2 className="text-sm font-semibold text-gray-900">
+            <div className="border-b border-border-col pb-2">
+              <h2 className="text-sm font-semibold text-text-main">
                 General Product Information
               </h2>
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-text-muted">
                 Specify product name, identification codes, and units.
               </p>
             </div>
@@ -332,9 +333,9 @@ const Product_create_update: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Product Name */}
               <div className="md:col-span-2">
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                   <span className="flex items-center gap-1.5">
-                    <FaBoxOpen className="text-gray-400" /> Product Name{" "}
+                    <FaBoxOpen className="text-text-muted" /> Product Name{" "}
                     <span className="text-red-500">*</span>
                   </span>
                 </label>
@@ -355,7 +356,7 @@ const Product_create_update: React.FC = () => {
 
               {/* Unit */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                   Unit
                 </label>
                 <input
@@ -369,9 +370,9 @@ const Product_create_update: React.FC = () => {
 
               {/* SKU */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                   <span className="flex items-center gap-1.5">
-                    <FaBarcode className="text-gray-400" /> SKU Code
+                    <FaBarcode className="text-text-muted" /> SKU Code
                   </span>
                 </label>
                 <input
@@ -385,7 +386,7 @@ const Product_create_update: React.FC = () => {
 
               {/* Barcode */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                   Barcode Number
                 </label>
                 <input
@@ -399,24 +400,24 @@ const Product_create_update: React.FC = () => {
 
               {/* Image Upload */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                   <span className="flex items-center gap-1.5">
-                    <FaImage className="text-gray-400" /> Product Image
+                    <FaImage className="text-text-muted" /> Product Image
                   </span>
                 </label>
                 <div className="flex items-center gap-4 flex-wrap">
                   <button
                     type="button"
                     onClick={handleImagePick}
-                    className="px-4 py-2 text-xs font-medium text-orange-600 bg-orange-50 rounded-lg border border-orange-200 hover:bg-orange-100 transition-all"
+                    className="px-4 py-2 text-xs font-medium text-orange-600 bg-orange-50 rounded-lg border border-orange-200 hover:bg-orange-100 transition-all dark:bg-orange-900/20 dark:border-orange-900/50 dark:text-orange-400"
                   >
                     Choose Image
                   </button>
                   {imagePreview && (
-                    <img src={imagePreview} alt="Preview" className="w-12 h-12 rounded object-cover border" />
+                    <img src={imagePreview} alt="Preview" className="w-12 h-12 rounded object-cover border border-border-col" />
                   )}
                   {uploadedImagePath && !imagePreview && (
-                    <span className="text-xs text-gray-500 truncate max-w-[200px]">
+                    <span className="text-xs text-text-muted truncate max-w-[200px]">
                       ✅ {uploadedImagePath.split('/').pop()}
                     </span>
                   )}
@@ -440,7 +441,7 @@ const Product_create_update: React.FC = () => {
 
             {/* Description */}
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                 Description
               </label>
               <textarea
@@ -455,11 +456,11 @@ const Product_create_update: React.FC = () => {
 
           {/* SECTION 2: PRICING & STOCK */}
           <div className="space-y-4">
-            <div className="border-b border-gray-100 pb-2">
-              <h2 className="text-sm font-semibold text-gray-900">
+            <div className="border-b border-border-col pb-2">
+              <h2 className="text-sm font-semibold text-text-main">
                 Pricing & Stock Management
               </h2>
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-text-muted">
                 Configure purchasing cost, retail price, current stock, and alert thresholds.
               </p>
             </div>
@@ -467,9 +468,9 @@ const Product_create_update: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Cost Price */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                   <span className="flex items-center gap-1.5">
-                    <FaDollarSign className="text-gray-400" /> Cost Price{" "}
+                    <FaDollarSign className="text-text-muted" /> Cost Price{" "}
                     <span className="text-red-500">*</span>
                   </span>
                 </label>
@@ -487,9 +488,9 @@ const Product_create_update: React.FC = () => {
 
               {/* Selling Price */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                   <span className="flex items-center gap-1.5">
-                    <FaDollarSign className="text-gray-400" /> Selling Price{" "}
+                    <FaDollarSign className="text-text-muted" /> Selling Price{" "}
                     <span className="text-red-500">*</span>
                   </span>
                 </label>
@@ -507,7 +508,7 @@ const Product_create_update: React.FC = () => {
 
               {/* Quantity */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                   Current Stock
                 </label>
                 <input
@@ -523,7 +524,7 @@ const Product_create_update: React.FC = () => {
 
               {/* Min Stock Alert */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                   Min Stock Alert
                 </label>
                 <input
@@ -543,11 +544,11 @@ const Product_create_update: React.FC = () => {
 
           {/* SECTION 3: MAPPINGS & RELATIONS */}
           <div className="space-y-4">
-            <div className="border-b border-gray-100 pb-2">
-              <h2 className="text-sm font-semibold text-gray-900">
+            <div className="border-b border-border-col pb-2">
+              <h2 className="text-sm font-semibold text-text-main">
                 Entity Associations & Status
               </h2>
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-text-muted">
                 Map product to Category, Brand, and Company models.
               </p>
             </div>
@@ -562,7 +563,7 @@ const Product_create_update: React.FC = () => {
                 placeholder="-- Select Brand --"
                 required={false}
                 parentName="brand"
-                icon={<FaTag className="text-gray-400 text-[10px]" />}
+                icon={<FaTag className="text-text-muted text-[10px]" />}
               />
 
               {/* Category SearchableSelect */}
@@ -573,7 +574,7 @@ const Product_create_update: React.FC = () => {
                 onChange={setCategoryId}
                 placeholder="-- Select Category --"
                 required={false}
-                icon={<FaLayerGroup className="text-gray-400 text-[10px]" />}
+                icon={<FaLayerGroup className="text-text-muted text-[10px]" />}
               />
 
               {/* Company SearchableSelect */}
@@ -585,7 +586,7 @@ const Product_create_update: React.FC = () => {
                 placeholder="-- Select Company --"
                 required={false}
                 parentName="company"
-                icon={<FaBuilding className="text-gray-400 text-[10px]" />}
+                icon={<FaBuilding className="text-text-muted text-[10px]" />}
               />
             </div>
 
@@ -598,9 +599,9 @@ const Product_create_update: React.FC = () => {
                   onChange={(e) => setIsActive(e.target.checked)}
                   className="sr-only peer"
                 />
-                <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-600"></div>
+                <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-600 dark:peer-checked:bg-orange-500"></div>
               </label>
-              <span className="text-xs font-semibold text-gray-700">
+              <span className="text-xs font-semibold text-text-main">
                 Product is active and available for sales
               </span>
             </div>

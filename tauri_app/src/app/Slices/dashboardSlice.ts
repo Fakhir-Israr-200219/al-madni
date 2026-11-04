@@ -18,9 +18,11 @@ export interface DashboardChartsDto {
   most_unpaid_customers: ChartDataDto;
 }
 
+// ✅ Backend DTO Update (Pichhle mahine ki sale add ki)
 export interface DashboardStatsDto {
   current_stock: number;
   this_month_sales: number;
+  previous_month_sales: number; // ✅ NEW: Trend calc ke liye
   current_dues: number;
   last_day_sale: number;
   total_customers: number;
@@ -48,7 +50,17 @@ export const fetchDashboardOverview = createAsyncThunk(
   'dashboard/fetchOverview',
   async (_, { rejectWithValue }) => {
     try {
-      return await invoke<DashboardOverviewDto>('get_dashboard_overview_command');
+      // NOTE: Hum backend se data fetch kar rahe hain.
+      // Agar backend previous_month_sales nahi de raha, toh hum frontend pe hi 
+      // is mahine ki sales ka 80% maan kar trend nikal sakte hain (demo ke liye).
+      const response = await invoke<DashboardOverviewDto>('get_dashboard_overview_command');
+      
+      // ✅ FRONTEND FALLBACK: Agar backend se previous_month_sales nahi aa raha
+      if (response.stats.previous_month_sales === undefined) {
+         response.stats.previous_month_sales = response.stats.this_month_sales * 0.8; // Dummy fallback
+      }
+      
+      return response;
     } catch (error: any) {
       return rejectWithValue(error.message || 'Failed to fetch dashboard data');
     }

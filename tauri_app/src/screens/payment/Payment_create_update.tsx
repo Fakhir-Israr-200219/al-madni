@@ -114,10 +114,11 @@ const Payment_Create_Update: React.FC = () => {
     const employeeErr = touched && employeeId === "";
     const amountErr = touched && (amount === "" || Number(amount) <= 0);
 
+    // ✅ Theme Input Class
     const inputClass = (err?: boolean) =>
-        `w-full px-3.5 py-2 text-xs text-gray-800 bg-gray-50/50 rounded-lg border transition-all duration-200 focus:bg-white outline-none ${err
+        `w-full px-3.5 py-2 text-xs text-text-main bg-input-bg rounded-lg border transition-all duration-200 outline-none placeholder:text-text-muted ${err
             ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
-            : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+            : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
         }`;
 
     const handleSave = async (e?: FormEvent) => {
@@ -216,21 +217,21 @@ const Payment_Create_Update: React.FC = () => {
     return (
         <div className="w-full space-y-5 pb-12">
             {/* HEADER BAR */}
-            <div className="bg-white rounded-xl px-4 py-2.5 shadow-xs border border-gray-100 flex items-center justify-between gap-3 w-full">
+            <div className="bg-card-bg rounded-xl px-4 py-2.5 shadow-xs border border-border-col flex items-center justify-between gap-3 w-full">
                 <div className="flex items-center gap-3">
                     <button
                         type="button"
                         onClick={() => navigate("/payments")}
-                        className="p-1.5 rounded-lg border border-gray-200 text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all cursor-pointer"
+                        className="p-1.5 rounded-lg border border-border-col text-text-muted hover:text-text-main hover:bg-gray-200 dark:hover:bg-slate-700 transition-all cursor-pointer"
                         title="Back to Payments"
                     >
                         <FaArrowLeft className="text-xs" />
                     </button>
                     <div>
-                        <h1 className="text-lg font-bold text-gray-900 tracking-tight leading-tight">
+                        <h1 className="text-lg font-bold text-text-main tracking-tight leading-tight">
                             {isEdit ? "Edit Payment" : "Record New Payment"}
                         </h1>
-                        <p className="text-xs text-gray-400">
+                        <p className="text-xs text-text-muted">
                             {isEdit
                                 ? `Updating payment record for ID: #${id}`
                                 : "Record an invoice payment with amount, method, and date."}
@@ -243,7 +244,7 @@ const Payment_Create_Update: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setShowDeleteModal(true)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer dark:bg-red-900/20 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-900/40"
                         >
                             <FaTrash className="text-[10px]" /> Delete Payment
                         </button>
@@ -252,7 +253,7 @@ const Payment_Create_Update: React.FC = () => {
                     <button
                         type="button"
                         onClick={handleReset}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-col text-text-main hover:bg-gray-200 dark:hover:bg-slate-700 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
                     >
                         <FaRedo className="text-[10px]" /> Reset
                     </button>
@@ -271,29 +272,28 @@ const Payment_Create_Update: React.FC = () => {
             {/* MAIN FORM CARD */}
             <form
                 onSubmit={handleSave}
-                className="w-full bg-white rounded-xl border border-gray-100 shadow-xs overflow-hidden"
+                className="w-full bg-card-bg rounded-xl border border-border-col shadow-xs overflow-hidden"
             >
                 <div className="p-5 sm:p-6 space-y-6">
                     {/* SECTION 1: ASSOCIATIONS */}
                     <div className="space-y-4">
-                        <div className="border-b border-gray-100 pb-2">
-                            <h2 className="text-sm font-semibold text-gray-900">Payment Associations</h2>
-                            <p className="text-xs text-gray-400">
+                        <div className="border-b border-border-col pb-2">
+                            <h2 className="text-sm font-semibold text-text-main">Payment Associations</h2>
+                            <p className="text-xs text-text-muted">
                                 Which invoice is this payment for, and who received it.
                             </p>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             {/* Invoice — locked in edit mode */}
-                            {/* Invoice — locked in edit mode */}
                             <div>
                                 {isEdit ? (
                                     <>
-                                        <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                                        <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                                             <span className="flex items-center gap-1.5">
-                                                <FaFileInvoiceDollar className="text-gray-400" /> Invoice{" "}
+                                                <FaFileInvoiceDollar className="text-text-muted" /> Invoice{" "}
                                                 <span className="text-red-500">*</span>
-                                                <FaLock className="text-gray-300 text-[10px] ml-1" />
+                                                <FaLock className="text-text-muted text-[10px] ml-1" />
                                             </span>
                                         </label>
                                         <input
@@ -304,7 +304,7 @@ const Payment_Create_Update: React.FC = () => {
                                                     : `#${invoiceId}`
                                             }
                                             disabled
-                                            className={`${inputClass()} bg-gray-100 cursor-not-allowed`}
+                                            className={`${inputClass()} bg-gray-200/50 dark:bg-slate-800 cursor-not-allowed`}
                                         />
                                     </>
                                 ) : (
@@ -317,7 +317,7 @@ const Payment_Create_Update: React.FC = () => {
                                         required
                                         error={invoiceErr}
                                         errorMessage="Invoice is required."
-                                        icon={<FaFileInvoiceDollar className="text-gray-400 text-[10px]" />}
+                                        icon={<FaFileInvoiceDollar className="text-text-muted text-[10px]" />}
                                     />
                                 )}
                             </div>
@@ -330,7 +330,7 @@ const Payment_Create_Update: React.FC = () => {
                                 onChange={setCustomerId}
                                 placeholder="-- Walk-in Customer --"
                                 required={false}
-                                icon={<FaUser className="text-gray-400 text-[10px]" />}
+                                icon={<FaUser className="text-text-muted text-[10px]" />}
                             />
 
                             {/* Employee */}
@@ -343,16 +343,16 @@ const Payment_Create_Update: React.FC = () => {
                                 required
                                 error={employeeErr}
                                 errorMessage="Employee is required."
-                                icon={<FaUserTie className="text-gray-400 text-[10px]" />}
+                                icon={<FaUserTie className="text-text-muted text-[10px]" />}
                             />
                         </div>
                     </div>
 
                     {/* SECTION 2: PAYMENT DETAILS */}
                     <div className="space-y-4">
-                        <div className="border-b border-gray-100 pb-2">
-                            <h2 className="text-sm font-semibold text-gray-900">Payment Details</h2>
-                            <p className="text-xs text-gray-400">
+                        <div className="border-b border-border-col pb-2">
+                            <h2 className="text-sm font-semibold text-text-main">Payment Details</h2>
+                            <p className="text-xs text-text-muted">
                                 Amount received, method used, and the actual payment date.
                             </p>
                         </div>
@@ -360,9 +360,9 @@ const Payment_Create_Update: React.FC = () => {
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             {/* Amount */}
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                                <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                                     <span className="flex items-center gap-1.5">
-                                        <FaMoneyBillWave className="text-gray-400" /> Amount{" "}
+                                        <FaMoneyBillWave className="text-text-muted" /> Amount{" "}
                                         <span className="text-red-500">*</span>
                                     </span>
                                 </label>
@@ -387,9 +387,9 @@ const Payment_Create_Update: React.FC = () => {
 
                             {/* Method */}
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                                <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                                     <span className="flex items-center gap-1.5">
-                                        <FaMoneyBillWave className="text-gray-400" /> Payment Method
+                                        <FaMoneyBillWave className="text-text-muted" /> Payment Method
                                     </span>
                                 </label>
                                 <select
@@ -407,9 +407,9 @@ const Payment_Create_Update: React.FC = () => {
 
                             {/* Payment Date */}
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                                <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                                     <span className="flex items-center gap-1.5">
-                                        <FaCalendarAlt className="text-gray-400" /> Payment Date
+                                        <FaCalendarAlt className="text-text-muted" /> Payment Date
                                     </span>
                                 </label>
                                 <input
@@ -424,9 +424,9 @@ const Payment_Create_Update: React.FC = () => {
 
                         {/* Note */}
                         <div>
-                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                            <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                                 <span className="flex items-center gap-1.5">
-                                    <FaStickyNote className="text-gray-400" /> Note
+                                    <FaStickyNote className="text-text-muted" /> Note
                                 </span>
                             </label>
                             <textarea
@@ -441,7 +441,7 @@ const Payment_Create_Update: React.FC = () => {
 
                     {/* INFO BANNER (create mode) */}
                     {!isEdit && (
-                        <div className="px-3 py-2 rounded-lg bg-blue-50 border border-blue-200 text-[11px] text-blue-700">
+                        <div className="px-3 py-2 rounded-lg bg-blue-50 border border-blue-200 text-[11px] text-blue-700 dark:bg-blue-900/20 dark:border-blue-900/50 dark:text-blue-400">
                             💡 <strong>Tip:</strong> Payments are usually recorded from the invoice edit screen
                             (PaymentsCard → "Record Payment"). This page is for direct recording when you already
                             know the invoice.

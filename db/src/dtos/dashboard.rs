@@ -1,6 +1,5 @@
 use serde::{Deserialize, Serialize};
 
-// Chart ke liye (Jo pehle se hai)
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct ChartDataDto {
     pub labels: Vec<String>,
@@ -19,17 +18,16 @@ pub struct DashboardChartsDto {
     pub most_unpaid_customers: ChartDataDto,
 }
 
-// ✅ Naya: Cards ke liye Stats
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct DashboardStatsDto {
     pub current_stock: f64,
     pub this_month_sales: f64,
+    pub previous_month_sales: f64, // ✅ NEW: Trend calculate karne ke liye
     pub current_dues: f64,
     pub last_day_sale: f64,
     pub total_customers: i64,
 }
 
-// ✅ Naya: Dono ko combine karne ke liye
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct DashboardOverviewDto {
     pub stats: DashboardStatsDto,

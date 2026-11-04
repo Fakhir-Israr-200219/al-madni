@@ -8,8 +8,8 @@ import {
   deleteCategory,
   fetchAllCategories,
 } from "../../app/Slices/categorySlice";
-import { showToast } from "../../app/Slices/toastSlice"; // Adjust path as needed
-import ConfirmDeleteModal from "../../components/ConfirmDeleteModal"; // Adjust path
+import { showToast } from "../../app/Slices/toastSlice";
+import ConfirmDeleteModal from "../../components/ConfirmDeleteModal";
 import {
   FaArrowLeft,
   FaCheck,
@@ -52,6 +52,14 @@ const CategoryCreateUpdate = () => {
 
   const nameErr = touched && !name.trim();
 
+  // ✅ Theme Input Class
+  const inputClass = (err?: boolean) =>
+    `w-full px-3.5 py-2 text-xs text-text-main bg-input-bg rounded-lg border transition-all duration-200 outline-none placeholder:text-text-muted ${
+      err
+        ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
+        : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+    }`;
+
   // Save / Update Handler
   const handleSave = async (e?: FormEvent) => {
     if (e) e.preventDefault();
@@ -92,7 +100,6 @@ const CategoryCreateUpdate = () => {
         );
       }
 
-      // Instant Navigation (Toast global layout me render hoga)
       navigate("/categories");
     } catch (err: any) {
       dispatch(
@@ -119,7 +126,6 @@ const CategoryCreateUpdate = () => {
         })
       );
 
-      // Instant Navigation
       navigate("/categories");
     } catch (err: any) {
       dispatch(
@@ -144,20 +150,20 @@ const CategoryCreateUpdate = () => {
   return (
     <div className="w-full space-y-5 pb-12 relative">
       {/* TOP HEADER BAR */}
-      <div className="bg-white rounded-xl px-4 py-2.5 shadow-xs border border-gray-100 flex items-center justify-between gap-3 w-full">
+      <div className="bg-card-bg rounded-xl px-4 py-2.5 shadow-xs border border-border-col flex items-center justify-between gap-3 w-full">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => navigate("/categories")}
-            className="p-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-all cursor-pointer"
+            className="p-1.5 rounded-lg border border-border-col text-text-muted hover:text-text-main hover:bg-gray-200 dark:hover:bg-slate-700 transition-all cursor-pointer"
           >
             <FaArrowLeft className="text-xs" />
           </button>
           <div>
-            <h1 className="text-lg font-bold text-gray-900 tracking-tight leading-tight">
+            <h1 className="text-lg font-bold text-text-main tracking-tight leading-tight">
               {isEdit ? "Edit Category" : "Create New Category"}
             </h1>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-text-muted">
               {isEdit
                 ? `Updating category ID: #${id}`
                 : "Add a new inventory category"}
@@ -171,7 +177,7 @@ const CategoryCreateUpdate = () => {
             <button
               type="button"
               onClick={() => setShowDeleteModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 text-xs font-semibold cursor-pointer transition-all"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 text-xs font-semibold cursor-pointer transition-all dark:bg-red-900/20 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-900/40"
             >
               <FaTrash className="text-[10px]" /> Delete
             </button>
@@ -180,7 +186,7 @@ const CategoryCreateUpdate = () => {
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-col text-text-main hover:bg-gray-200 dark:hover:bg-slate-700 text-xs font-semibold cursor-pointer transition-all"
           >
             <FaRedo className="text-[10px]" /> Reset
           </button>
@@ -199,21 +205,19 @@ const CategoryCreateUpdate = () => {
       {/* FORM CARD */}
       <form
         onSubmit={handleSave}
-        className="w-full bg-white rounded-xl border border-gray-100 shadow-xs p-5 space-y-5"
+        className="w-full bg-card-bg rounded-xl border border-border-col shadow-xs p-5 space-y-5"
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {/* Category Name */}
           <div>
-            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
               Category Name <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className={`w-full px-3 py-2 text-xs rounded-lg border outline-none transition-all ${
-                nameErr ? "border-red-400" : "border-gray-200 focus:border-orange-500"
-              }`}
+              className={inputClass(nameErr)}
               placeholder="e.g. Beverages"
             />
             {nameErr && (
@@ -223,9 +227,9 @@ const CategoryCreateUpdate = () => {
 
           {/* Active Status */}
           <div>
-            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
               <span className="flex items-center gap-1.5">
-                <FaToggleOn className="text-gray-400" /> Status
+                <FaToggleOn className="text-text-muted" /> Status
               </span>
             </label>
             <div className="flex items-center gap-3 pt-1">
@@ -236,9 +240,9 @@ const CategoryCreateUpdate = () => {
                   onChange={(e) => setIsActive(e.target.checked)}
                   className="sr-only peer"
                 />
-                <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-600"></div>
+                <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-600 dark:peer-checked:bg-orange-500"></div>
               </label>
-              <span className="text-xs font-semibold text-gray-700">
+              <span className="text-xs font-semibold text-text-main">
                 {isActive ? "Active" : "Inactive"}
               </span>
             </div>
@@ -246,14 +250,14 @@ const CategoryCreateUpdate = () => {
 
           {/* Description */}
           <div className="md:col-span-2">
-            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
               Description
             </label>
             <textarea
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 focus:border-orange-500 outline-none transition-all"
+              className={`${inputClass()} resize-none`}
               placeholder="Category details..."
             />
           </div>

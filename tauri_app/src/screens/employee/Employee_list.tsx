@@ -178,15 +178,18 @@ const Employee_List = () => {
     URL.revokeObjectURL(url);
   }, [filteredEmployees]);
 
+  // ✅ Theme Input Class
+  const inputClass = "w-full pl-8 pr-7 py-1.5 bg-input-bg border border-border-col rounded-lg text-xs text-text-main placeholder:text-text-muted outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all";
+
   return (
     <div className="space-y-3 p-1 w-full mx-auto">
       {/* 1. HEADER BAR */}
-      <div className="bg-white rounded-xl px-4 py-2.5 shadow-xs border border-gray-100 flex items-center justify-between gap-3 w-full">
+      <div className="bg-card-bg rounded-xl px-4 py-2.5 shadow-xs border border-border-col flex items-center justify-between gap-3 w-full">
         <div>
-          <h1 className="text-lg font-bold text-gray-900 tracking-tight leading-tight">
+          <h1 className="text-lg font-bold text-text-main tracking-tight leading-tight">
             Employee Directory
           </h1>
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-text-muted">
             Manage staff profiles, role allocations, POS PIN codes, and system access.
           </p>
         </div>
@@ -200,28 +203,26 @@ const Employee_List = () => {
       </div>
 
       {/* 2. FILTER CARD (Structured 3-Column Grid) */}
-      <div className="bg-white rounded-xl p-3 shadow-xs border border-gray-100 space-y-3 w-full">
+      <div className="bg-card-bg rounded-xl p-3 shadow-xs border border-border-col space-y-3 w-full">
         {/* ROW 1: General Filters */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
           {/* Field 1: Search Text */}
           <div className="flex flex-col gap-1 w-full">
-            <label className="text-[11px] font-semibold text-gray-600">
-              Search Text:
-            </label>
+            <label className="text-[11px] font-semibold text-text-muted">Search Text:</label>
             <div className="relative w-full">
-              <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+              <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-xs" />
               <input
                 type="text"
                 placeholder="Name, Email, Phone..."
                 value={search}
                 onChange={(e) => handleSearchChange(e.target.value)}
-                className="w-full pl-8 pr-7 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 placeholder-gray-400 outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all"
+                className={inputClass}
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => handleSearchChange("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main cursor-pointer"
                 >
                   <FaTimes className="text-[10px]" />
                 </button>
@@ -231,16 +232,14 @@ const Employee_List = () => {
 
           {/* Field 2: Role Filter */}
           <div className="flex flex-col gap-1 w-full">
-            <label className="text-[11px] font-semibold text-gray-600">
-              Role Filter:
-            </label>
+            <label className="text-[11px] font-semibold text-text-muted">Role Filter:</label>
             <select
               value={selectedRoleId}
               onChange={(e) => {
                 setSelectedRoleId(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 font-medium outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all cursor-pointer"
+              className="w-full px-2.5 py-1.5 bg-input-bg border border-border-col rounded-lg text-xs text-text-main font-medium outline-none focus:border-orange-500 transition-all cursor-pointer"
             >
               <option value="">All Roles</option>
               {roles.map((r) => (
@@ -253,16 +252,14 @@ const Employee_List = () => {
 
           {/* Field 3: Status Filter */}
           <div className="flex flex-col gap-1 w-full">
-            <label className="text-[11px] font-semibold text-gray-600">
-              Status Filter:
-            </label>
+            <label className="text-[11px] font-semibold text-text-muted">Status Filter:</label>
             <select
               value={selectedStatus}
               onChange={(e) => {
                 setSelectedStatus(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 font-medium outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all cursor-pointer"
+              className="w-full px-2.5 py-1.5 bg-input-bg border border-border-col rounded-lg text-xs text-text-main font-medium outline-none focus:border-orange-500 transition-all cursor-pointer"
             >
               <option value="">All Statuses</option>
               <option value="active">Active Only</option>
@@ -272,19 +269,17 @@ const Employee_List = () => {
         </div>
 
         {/* ROW 2: Employee ID Filter */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full pt-1 border-t border-gray-100">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full pt-1 border-t border-border-col">
           <form onSubmit={handleSearchById} className="flex flex-col gap-1 w-full">
-            <label className="text-[11px] font-semibold text-gray-600">
-              Employee ID:
-            </label>
+            <label className="text-[11px] font-semibold text-text-muted">Employee ID:</label>
             <div className="relative w-full">
-              <FaHashtag className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+              <FaHashtag className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-xs" />
               <input
                 type="number"
                 placeholder="e.g. 101"
                 value={searchId}
                 onChange={(e) => setSearchId(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-800 placeholder-gray-400 outline-none focus:bg-white focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all"
+                className={inputClass}
               />
             </div>
           </form>
@@ -294,7 +289,7 @@ const Employee_List = () => {
         </div>
 
         {/* ROW 3: Action Buttons */}
-        <div className="pt-2 border-t border-gray-100 flex items-center justify-end gap-2 w-full">
+        <div className="pt-2 border-t border-border-col flex items-center justify-end gap-2 w-full">
           <button
             type="button"
             onClick={() => {
@@ -305,7 +300,7 @@ const Employee_List = () => {
               setSearchedEmployee(null);
               setCurrentPage(1);
             }}
-            className="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 bg-gray-50 hover:bg-gray-100 active:bg-gray-200 transition-all text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+            className="px-3 py-1.5 rounded-lg border border-border-col text-text-muted bg-main-bg hover:bg-gray-200 dark:hover:bg-slate-700 active:bg-gray-300 transition-all text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
           >
             <FaTimes className="text-[10px]" /> Reset All
           </button>
@@ -317,7 +312,7 @@ const Employee_List = () => {
                 setSearchedEmployee(null);
                 setSearchId("");
               }}
-              className="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 transition-all text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 transition-all text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer dark:bg-red-900/20 dark:border-red-900/50 dark:text-red-400"
             >
               <FaTimes className="text-[10px]" /> Clear ID Result
             </button>
@@ -326,7 +321,7 @@ const Employee_List = () => {
           <button
             type="button"
             onClick={handleSearchById}
-            className="px-4 py-1.5 bg-gray-900 text-white rounded-lg text-xs font-semibold hover:bg-gray-800 active:scale-95 transition-all shrink-0 shadow-xs cursor-pointer"
+            className="px-4 py-1.5 bg-gray-900 dark:bg-slate-700 text-white rounded-lg text-xs font-semibold hover:bg-gray-800 dark:hover:bg-slate-600 active:scale-95 transition-all shrink-0 shadow-xs cursor-pointer"
           >
             Find by ID
           </button>
@@ -334,13 +329,13 @@ const Employee_List = () => {
       </div>
 
       {/* 3. DATA GRID */}
-      <div className="bg-white rounded-xl shadow-xs border border-gray-100 overflow-hidden w-full">
+      <div className="bg-card-bg rounded-xl shadow-xs border border-border-col overflow-hidden w-full">
         {/* TOP TOOLBAR */}
-        <div className="px-4 py-2 bg-gray-50/60 border-b border-gray-100 flex items-center justify-between text-xs text-gray-500">
+        <div className="px-4 py-2 bg-main-bg/50 border-b border-border-col flex items-center justify-between text-xs text-text-muted">
           <div className="flex items-center gap-2">
             <span>
-              Showing <strong className="text-gray-800">{paginatedEmployees.length}</strong> of{" "}
-              <strong className="text-gray-800">{filteredEmployees.length}</strong> entries
+              Showing <strong className="text-text-main">{paginatedEmployees.length}</strong> of{" "}
+              <strong className="text-text-main">{filteredEmployees.length}</strong> entries
             </span>
             {loading && (
               <span className="text-orange-600 font-medium text-[11px] animate-pulse">
@@ -353,17 +348,17 @@ const Employee_List = () => {
             <button
               type="button"
               onClick={handleExportCSV}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 active:scale-95 text-xs font-semibold transition-all shadow-2xs cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border-col text-text-main bg-card-bg hover:bg-gray-100 dark:hover:bg-slate-700 active:scale-95 text-xs font-semibold transition-all shadow-2xs cursor-pointer"
               title="Export to CSV"
             >
-              <FaDownload className="text-[10px] text-gray-500" /> Export
+              <FaDownload className="text-[10px] text-text-muted" /> Export
             </button>
 
             {/* Columns Dropdown */}
             <div className="relative">
               <button
                 onClick={() => setShowColumns(!showColumns)}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-gray-200 text-gray-700 bg-white text-xs font-semibold hover:bg-gray-50 transition-all shadow-2xs cursor-pointer"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border-col text-text-main bg-card-bg text-xs font-semibold hover:bg-gray-100 dark:hover:bg-slate-700 transition-all shadow-2xs cursor-pointer"
               >
                 <FaColumns className="text-[10px]" /> Columns{" "}
                 <FaChevronDown className="text-[8px] opacity-60" />
@@ -375,14 +370,14 @@ const Employee_List = () => {
                     className="fixed inset-0 z-10"
                     onClick={() => setShowColumns(false)}
                   />
-                  <div className="absolute right-0 top-8 z-20 bg-white rounded-xl shadow-lg border border-gray-100 p-2 w-44 space-y-1">
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-2 py-0.5">
+                  <div className="absolute right-0 top-8 z-20 bg-card-bg rounded-xl shadow-lg border border-border-col p-2 w-44 space-y-1">
+                    <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider px-2 py-0.5">
                       Toggle Columns
                     </p>
                     {Object.keys(visibleColumns).map((col) => (
                       <label
                         key={col}
-                        className="flex items-center justify-between px-2 py-1 rounded-lg hover:bg-gray-50 text-xs text-gray-700 cursor-pointer capitalize font-medium"
+                        className="flex items-center justify-between px-2 py-1 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 text-xs text-text-main cursor-pointer capitalize font-medium"
                       >
                         {col.replace("_", " ")}
                         <input
@@ -404,7 +399,7 @@ const Employee_List = () => {
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="bg-gray-50/40 border-b border-gray-100 text-gray-500 text-[10px] font-bold uppercase tracking-wider">
+              <tr className="bg-main-bg/50 border-b border-border-col text-text-muted text-[10px] font-bold uppercase tracking-wider">
                 {visibleColumns.id && <th className="px-4 py-2.5">ID</th>}
                 {visibleColumns.name && <th className="px-4 py-2.5">Employee</th>}
                 {visibleColumns.email && <th className="px-4 py-2.5">Email</th>}
@@ -416,15 +411,15 @@ const Employee_List = () => {
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-gray-100 text-xs text-gray-700">
+            <tbody className="divide-y divide-border-col text-xs text-text-main">
               {paginatedEmployees.map((emp) => (
                 <tr
                   key={emp.id}
-                  className="hover:bg-orange-50/20 transition-colors group"
+                  className="hover:bg-orange-50/20 dark:hover:bg-slate-700/50 transition-colors group"
                 >
                   {/* ID */}
                   {visibleColumns.id && (
-                    <td className="px-4 py-2.5 font-mono font-semibold text-gray-500">
+                    <td className="px-4 py-2.5 font-mono font-semibold text-text-muted">
                       #{emp.id}
                     </td>
                   )}
@@ -432,7 +427,7 @@ const Employee_List = () => {
                   {/* NAME */}
                   {visibleColumns.name && (
                     <td className="px-4 py-2.5">
-                      <div className="font-semibold text-gray-900 text-xs flex items-center gap-1.5">
+                      <div className="font-semibold text-text-main text-xs flex items-center gap-1.5">
                         <FaUserTie className="text-orange-500 text-xs" />
                         {emp.name}
                       </div>
@@ -441,28 +436,28 @@ const Employee_List = () => {
 
                   {/* EMAIL */}
                   {visibleColumns.email && (
-                    <td className="px-4 py-2.5 text-gray-600">
+                    <td className="px-4 py-2.5 text-text-main">
                       {emp.email ? (
                         <span className="flex items-center gap-1">
-                          <FaEnvelope className="text-[10px] text-gray-400" />
+                          <FaEnvelope className="text-[10px] text-text-muted" />
                           {emp.email}
                         </span>
                       ) : (
-                        <span className="text-gray-400 italic">N/A</span>
+                        <span className="text-text-muted italic">N/A</span>
                       )}
                     </td>
                   )}
 
                   {/* PHONE */}
                   {visibleColumns.phone && (
-                    <td className="px-4 py-2.5 text-gray-600">
+                    <td className="px-4 py-2.5 text-text-main">
                       {emp.phone ? (
                         <span className="flex items-center gap-1">
-                          <FaPhone className="text-[10px] text-gray-400" />
+                          <FaPhone className="text-[10px] text-text-muted" />
                           {emp.phone}
                         </span>
                       ) : (
-                        <span className="text-gray-400 italic">N/A</span>
+                        <span className="text-text-muted italic">N/A</span>
                       )}
                     </td>
                   )}
@@ -470,7 +465,7 @@ const Employee_List = () => {
                   {/* ROLE */}
                   {visibleColumns.role && (
                     <td className="px-4 py-2.5">
-                      <span className="px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 font-medium text-[11px] border border-gray-200">
+                      <span className="px-2 py-0.5 rounded-md bg-main-bg border border-border-col text-text-main font-medium text-[11px]">
                         {emp.role_name || "Unassigned"}
                       </span>
                     </td>
@@ -480,12 +475,12 @@ const Employee_List = () => {
                   {visibleColumns.pin_code && (
                     <td className="px-4 py-2.5 font-mono">
                       {emp.pin_code ? (
-                        <span className="inline-flex items-center gap-1 text-gray-700 font-medium">
+                        <span className="inline-flex items-center gap-1 text-text-main font-medium">
                           <FaKey className="text-[10px] text-orange-400" />
                           {emp.pin_code}
                         </span>
                       ) : (
-                        <span className="text-gray-400 italic">None</span>
+                        <span className="text-text-muted italic">None</span>
                       )}
                     </td>
                   )}
@@ -494,11 +489,11 @@ const Employee_List = () => {
                   {visibleColumns.status && (
                     <td className="px-4 py-2.5">
                       {emp.is_active ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium text-[11px] border border-emerald-200">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium text-[11px] border border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-900/50">
                           <FaCheckCircle className="text-[10px]" /> Active
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 font-medium text-[11px] border border-gray-200">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 font-medium text-[11px] border border-gray-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">
                           <FaTimesCircle className="text-[10px]" /> Inactive
                         </span>
                       )}
@@ -511,7 +506,7 @@ const Employee_List = () => {
                       <div className="flex items-center justify-end">
                         <button
                           onClick={() => navigate(`/employees/edit/${emp.id}`)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-orange-600 bg-orange-50 hover:bg-orange-100 text-[11px] font-semibold transition-all cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-orange-600 bg-orange-50 hover:bg-orange-100 text-[11px] font-semibold transition-all cursor-pointer dark:bg-orange-900/20 dark:text-orange-400 dark:hover:bg-orange-900/40"
                         >
                           <FaEdit className="text-xs" /> Update
                         </button>
@@ -526,11 +521,11 @@ const Employee_List = () => {
                 <tr>
                   <td
                     colSpan={Object.values(visibleColumns).filter(Boolean).length}
-                    className="text-center py-10 text-gray-400"
+                    className="text-center py-10 text-text-muted"
                   >
                     <div className="max-w-xs mx-auto space-y-1">
                       <div className="text-2xl">👤</div>
-                      <p className="font-semibold text-gray-700 text-xs">No employees found</p>
+                      <p className="font-semibold text-text-main text-xs">No employees found</p>
                       <p className="text-[11px]">
                         Try adjusting search terms or clearing current filters.
                       </p>
@@ -543,8 +538,8 @@ const Employee_List = () => {
         </div>
 
         {/* 4. FOOTER & PAGINATION */}
-        <div className="px-4 py-2.5 border-t border-gray-100 flex items-center justify-between flex-wrap gap-2 bg-gray-50/30">
-          <div className="flex items-center gap-1.5 text-xs text-gray-500">
+        <div className="px-4 py-2.5 border-t border-border-col flex items-center justify-between flex-wrap gap-2 bg-main-bg/30">
+          <div className="flex items-center gap-1.5 text-xs text-text-muted">
             <span>Rows per page:</span>
             <select
               value={perPage}
@@ -552,7 +547,7 @@ const Employee_List = () => {
                 setPerPage(Number(e.target.value));
                 setCurrentPage(1);
               }}
-              className="px-2 py-1 border border-gray-200 rounded bg-white text-xs text-gray-700 font-medium outline-none focus:border-orange-500 cursor-pointer"
+              className="px-2 py-1 border border-border-col rounded bg-card-bg text-xs text-text-main font-medium outline-none focus:border-orange-500 cursor-pointer"
             >
               {[10, 20, 30, 50].map((n) => (
                 <option key={n} value={n}>
@@ -563,14 +558,14 @@ const Employee_List = () => {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <span className="text-xs text-gray-500 mr-1">
+            <span className="text-xs text-text-muted mr-1">
               Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong>
             </span>
 
             <button
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="p-1.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+              className="p-1.5 rounded border border-border-col bg-card-bg hover:bg-gray-100 dark:hover:bg-slate-700 text-text-main disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
             >
               <FaChevronLeft className="text-[10px]" />
             </button>
@@ -578,7 +573,7 @@ const Employee_List = () => {
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className="p-1.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+              className="p-1.5 rounded border border-border-col bg-card-bg hover:bg-gray-100 dark:hover:bg-slate-700 text-text-main disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
             >
               <FaChevronRight className="text-[10px]" />
             </button>

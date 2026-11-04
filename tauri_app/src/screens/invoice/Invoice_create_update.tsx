@@ -230,10 +230,10 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
               width: Math.max(coords.width, 288),
               zIndex: 9999,
             }}
-            className="max-h-56 overflow-y-auto bg-white rounded-lg shadow-lg border border-gray-100 p-1"
+            className="max-h-56 overflow-y-auto bg-card-bg rounded-lg shadow-lg border border-border-col p-1"
           >
             {filtered.length === 0 ? (
-              <p className="px-2 py-2 text-[11px] text-gray-400">
+              <p className="px-2 py-2 text-[11px] text-text-muted">
                 No products found.
               </p>
             ) : (
@@ -246,15 +246,16 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
                   }}
                   onMouseEnter={() => setHighlightIndex(idx)}
                   onClick={() => selectAndClose(p)}
-                  className={`w-full text-left px-2 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 cursor-pointer ${idx === highlightIndex
-                      ? "bg-orange-100 text-orange-700 font-medium"
+                  className={`w-full text-left px-2 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 cursor-pointer ${
+                    idx === highlightIndex
+                      ? "bg-orange-100 dark:bg-slate-700 text-orange-700 dark:text-orange-400 font-medium"
                       : p.id === value
-                        ? "bg-orange-50/70 text-orange-700 font-medium"
-                        : "text-gray-700 hover:bg-orange-50"
-                    }`}
+                        ? "bg-orange-50/70 dark:bg-slate-800/50 text-orange-700 dark:text-orange-400 font-medium"
+                        : "text-text-main hover:bg-orange-50 dark:hover:bg-slate-800"
+                  }`}
                 >
                   <span className="truncate">{p.name}</span>
-                  <span className="text-[10px] text-gray-400 shrink-0">
+                  <span className="text-[10px] text-text-muted shrink-0">
                     Rs. {toNum(p.selling_price).toLocaleString()}
                   </span>
                 </button>
@@ -276,15 +277,15 @@ const SectionHeader: React.FC<{
   subtitle: string;
   accent?: string;
 }> = ({ icon, title, subtitle, accent = "text-orange-600" }) => (
-  <div className="flex items-start gap-3 pb-3 mb-4 border-b border-gray-100">
+  <div className="flex items-start gap-3 pb-3 mb-4 border-b border-border-col">
     <div
-      className={`w-8 h-8 rounded-lg bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 flex items-center justify-center shrink-0 ${accent}`}
+      className={`w-8 h-8 rounded-lg bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 dark:from-orange-900/20 dark:to-orange-800/20 dark:border-orange-900/50 flex items-center justify-center shrink-0 ${accent}`}
     >
       {icon}
     </div>
     <div className="flex-1 min-w-0">
-      <h2 className="text-sm font-bold text-gray-900">{title}</h2>
-      <p className="text-[11px] text-gray-400">{subtitle}</p>
+      <h2 className="text-sm font-bold text-text-main">{title}</h2>
+      <p className="text-[11px] text-text-muted">{subtitle}</p>
     </div>
   </div>
 );
@@ -389,14 +390,16 @@ const Invoice_Create_Update: React.FC = () => {
   const nameErr = touched && !invoiceNumber.trim();
   const employeeErr = touched && !employeeId;
 
+  // ✅ Theme Input Class
   const inputClass = (err?: boolean) =>
-    `w-full px-3.5 py-2 text-xs text-gray-800 bg-gray-50/50 rounded-lg border transition-all duration-200 focus:bg-white outline-none ${err
-      ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
-      : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+    `w-full px-3.5 py-2 text-xs text-text-main bg-input-bg rounded-lg border transition-all duration-200 outline-none placeholder:text-text-muted ${
+      err
+        ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
+        : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
 
   const cellInputClass =
-    "w-full px-2 py-1.5 text-xs text-gray-800 bg-transparent outline-none focus:bg-orange-50/60 rounded-md transition-all";
+    "w-full px-2 py-1.5 text-xs text-text-main bg-transparent outline-none focus:bg-orange-50/60 dark:focus:bg-slate-700 rounded-md transition-all";
 
   const addRow = useCallback(() => {
     setRows((prev) => [...prev, makeEmptyRow()]);
@@ -638,34 +641,34 @@ const Invoice_Create_Update: React.FC = () => {
   const statusBadge = (s: string) => {
     switch (s) {
       case "paid":
-        return "bg-emerald-50 text-emerald-700 border-emerald-200";
+        return "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-900/50";
       case "partial":
-        return "bg-amber-50 text-amber-700 border-amber-200";
+        return "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-900/50";
       case "cancelled":
-        return "bg-red-50 text-red-700 border-red-200";
+        return "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-900/50";
       default:
-        return "bg-gray-100 text-gray-600 border-gray-200";
+        return "bg-gray-100 text-gray-600 border-gray-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700";
     }
   };
 
   return (
     <div className="w-full space-y-4 pb-12">
       {/* ==================== TOP HEADER BAR ==================== */}
-      <div className="bg-white rounded-xl px-4 py-3 shadow-xs border border-gray-100 flex items-center justify-between gap-3 w-full">
+      <div className="bg-card-bg rounded-xl px-4 py-3 shadow-xs border border-border-col flex items-center justify-between gap-3 w-full">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => navigate("/invoices")}
-            className="p-2 rounded-lg border border-gray-200 text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all cursor-pointer"
+            className="p-2 rounded-lg border border-border-col text-text-muted hover:text-text-main hover:bg-gray-200 dark:hover:bg-slate-700 transition-all cursor-pointer"
             title="Back to Invoices"
           >
             <FaArrowLeft className="text-xs" />
           </button>
           <div>
-            <h1 className="text-lg font-bold text-gray-900 tracking-tight leading-tight">
+            <h1 className="text-lg font-bold text-text-main tracking-tight leading-tight">
               {isEdit ? "Edit Invoice" : "Create New Invoice"}
             </h1>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-text-muted">
               {isEdit
                 ? `Updating invoice record for ID: #${id}`
                 : "Add line items, customer, and payment details for a new sale."}
@@ -678,7 +681,7 @@ const Invoice_Create_Update: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowDeleteModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer dark:bg-red-900/20 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-900/40"
             >
               <FaTrash className="text-[10px]" /> Delete
             </button>
@@ -687,7 +690,7 @@ const Invoice_Create_Update: React.FC = () => {
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-col text-text-main hover:bg-gray-200 dark:hover:bg-slate-700 text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
           >
             <FaRedo className="text-[10px]" /> Reset
           </button>
@@ -704,24 +707,22 @@ const Invoice_Create_Update: React.FC = () => {
       </div>
 
       {/* ==================== SECTION 1: INVOICE DETAILS ==================== */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-xs overflow-hidden">
+      <div className="bg-card-bg rounded-xl border border-border-col shadow-xs overflow-hidden">
         <div className="p-5 sm:p-6">
-          <div className="flex items-start justify-between gap-3 pb-3 mb-5 border-b border-gray-100">
+          <div className="flex items-start justify-between gap-3 pb-3 mb-5 border-b border-border-col">
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 flex items-center justify-center shrink-0 text-orange-600">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-900/50 flex items-center justify-center shrink-0 text-orange-600 dark:text-orange-400">
                 <FaFileInvoiceDollar className="text-xs" />
               </div>
               <div>
-                <h2 className="text-sm font-bold text-gray-900">Invoice Details</h2>
-                <p className="text-[11px] text-gray-400">
+                <h2 className="text-sm font-bold text-text-main">Invoice Details</h2>
+                <p className="text-[11px] text-text-muted">
                   Basic information about the invoice.
                 </p>
               </div>
             </div>
             <span
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${statusBadge(
-                status
-              )}`}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${statusBadge(status)}`}
             >
               {status}
             </span>
@@ -729,9 +730,9 @@ const Invoice_Create_Update: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
-                  <FaFileInvoiceDollar className="text-gray-400" /> Invoice Number{" "}
+                  <FaFileInvoiceDollar className="text-text-muted" /> Invoice Number{" "}
                   <span className="text-red-500">*</span>
                 </span>
               </label>
@@ -760,7 +761,7 @@ const Invoice_Create_Update: React.FC = () => {
               required={true}
               error={employeeErr}
               errorMessage="Please select an employee."
-              icon={<FaUserTie className="text-gray-400 text-[10px]" />}
+              icon={<FaUserTie className="text-text-muted text-[10px]" />}
             />
 
             <SearchableSelect
@@ -770,13 +771,13 @@ const Invoice_Create_Update: React.FC = () => {
               onChange={(val) => setCustomerId(val === "" ? null : val)}
               placeholder="-- Select Customer --"
               required={false}
-              icon={<FaUser className="text-gray-400 text-[10px]" />}
+              icon={<FaUser className="text-text-muted text-[10px]" />}
             />
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
-                  <FaToggleOn className="text-gray-400" /> Status
+                  <FaToggleOn className="text-text-muted" /> Status
                 </span>
               </label>
               <select
@@ -793,9 +794,9 @@ const Invoice_Create_Update: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
-                  <FaCalendarAlt className="text-gray-400" /> Invoice Date
+                  <FaCalendarAlt className="text-text-muted" /> Invoice Date
                 </span>
               </label>
               <input
@@ -811,16 +812,16 @@ const Invoice_Create_Update: React.FC = () => {
       </div>
 
       {/* ==================== SECTION 2: LINE ITEMS ==================== */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-xs overflow-hidden">
+      <div className="bg-card-bg rounded-xl border border-border-col shadow-xs overflow-hidden">
         <div className="p-5 sm:p-6">
-          <div className="flex items-start justify-between gap-3 pb-3 mb-4 border-b border-gray-100">
+          <div className="flex items-start justify-between gap-3 pb-3 mb-4 border-b border-border-col">
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 flex items-center justify-center shrink-0 text-orange-600">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-900/50 flex items-center justify-center shrink-0 text-orange-600 dark:text-orange-400">
                 <FaListAlt className="text-xs" />
               </div>
               <div>
-                <h2 className="text-sm font-bold text-gray-900">Line Items</h2>
-                <p className="text-[11px] text-gray-400">
+                <h2 className="text-sm font-bold text-text-main">Line Items</h2>
+                <p className="text-[11px] text-text-muted">
                   Products, quantities, and discounts for this invoice.
                 </p>
               </div>
@@ -828,17 +829,17 @@ const Invoice_Create_Update: React.FC = () => {
             <button
               type="button"
               onClick={addRow}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 text-xs font-semibold shadow-2xs transition-all active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-col text-text-main bg-card-bg hover:bg-gray-100 dark:hover:bg-slate-700 text-xs font-semibold shadow-2xs transition-all active:scale-95 cursor-pointer"
             >
               <FaPlus className="text-[10px]" /> Add Row
             </button>
           </div>
 
-          <div className="border border-gray-200 rounded-xl overflow-hidden">
+          <div className="border border-border-col rounded-xl overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-gray-50/70 border-b border-gray-200 text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
+                  <tr className="bg-main-bg/50 border-b border-border-col text-[10px] font-semibold text-text-muted uppercase tracking-wider">
                     <th className="py-2.5 px-3 w-10">#</th>
                     <th className="py-2.5 px-3 min-w-[220px]">Product</th>
                     <th className="py-2.5 px-3 w-24">Qty</th>
@@ -849,13 +850,10 @@ const Invoice_Create_Update: React.FC = () => {
                     <th className="py-2.5 px-3 w-10"></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-border-col">
                   {rows.length === 0 ? (
                     <tr>
-                      <td
-                        colSpan={8}
-                        className="py-8 text-center text-gray-400 text-xs"
-                      >
+                      <td colSpan={8} className="py-8 text-center text-text-muted text-xs">
                         No line items yet. Click "Add Row" to start adding products.
                       </td>
                     </tr>
@@ -863,24 +861,17 @@ const Invoice_Create_Update: React.FC = () => {
                     rows.map((row, idx) => {
                       const { subtotal } = computeLine(row);
                       const usedElsewhere = rows
-                        .filter(
-                          (r) => r.key !== row.key && r.product_id !== null
-                        )
+                        .filter((r) => r.key !== row.key && r.product_id !== null)
                         .map((r) => r.product_id as number);
                       return (
-                        <tr
-                          key={row.key}
-                          className="text-xs text-gray-700 hover:bg-gray-50/60"
-                        >
-                          <td className="py-1 px-3 text-gray-400">{idx + 1}</td>
+                        <tr key={row.key} className="text-xs text-text-main hover:bg-orange-50/20 dark:hover:bg-slate-700/50">
+                          <td className="py-1 px-3 text-text-muted">{idx + 1}</td>
                           <td className="py-1 px-2">
                             <ProductPicker
                               products={products}
                               value={row.product_id}
                               excludeIds={usedElsewhere}
-                              onSelect={(prod) =>
-                                updateRow(row.key, "product_id", prod.id)
-                              }
+                              onSelect={(prod) => updateRow(row.key, "product_id", prod.id)}
                               inputClassName={cellInputClass}
                             />
                           </td>
@@ -890,13 +881,7 @@ const Invoice_Create_Update: React.FC = () => {
                               min={1}
                               value={row.quantity}
                               onChange={(e) =>
-                                updateRow(
-                                  row.key,
-                                  "quantity",
-                                  e.target.value === ""
-                                    ? ""
-                                    : Number(e.target.value)
-                                )
+                                updateRow(row.key, "quantity", e.target.value === "" ? "" : Number(e.target.value))
                               }
                               className={cellInputClass}
                             />
@@ -907,13 +892,7 @@ const Invoice_Create_Update: React.FC = () => {
                               step="0.01"
                               value={row.unit_price}
                               onChange={(e) =>
-                                updateRow(
-                                  row.key,
-                                  "unit_price",
-                                  e.target.value === ""
-                                    ? ""
-                                    : Number(e.target.value)
-                                )
+                                updateRow(row.key, "unit_price", e.target.value === "" ? "" : Number(e.target.value))
                               }
                               className={cellInputClass}
                             />
@@ -925,13 +904,7 @@ const Invoice_Create_Update: React.FC = () => {
                               placeholder="—"
                               value={row.discount_percentage}
                               onChange={(e) =>
-                                updateRow(
-                                  row.key,
-                                  "discount_percentage",
-                                  e.target.value === ""
-                                    ? ""
-                                    : Number(e.target.value)
-                                )
+                                updateRow(row.key, "discount_percentage", e.target.value === "" ? "" : Number(e.target.value))
                               }
                               disabled={row.manual_discount !== ""}
                               className={`${cellInputClass} disabled:opacity-40`}
@@ -944,19 +917,13 @@ const Invoice_Create_Update: React.FC = () => {
                               placeholder="—"
                               value={row.manual_discount}
                               onChange={(e) =>
-                                updateRow(
-                                  row.key,
-                                  "manual_discount",
-                                  e.target.value === ""
-                                    ? ""
-                                    : Number(e.target.value)
-                                )
+                                updateRow(row.key, "manual_discount", e.target.value === "" ? "" : Number(e.target.value))
                               }
                               disabled={row.discount_percentage !== ""}
                               className={`${cellInputClass} disabled:opacity-40`}
                             />
                           </td>
-                          <td className="py-1 px-3 text-right font-semibold text-gray-900">
+                          <td className="py-1 px-3 text-right font-semibold text-text-main">
                             Rs. {subtotal.toLocaleString()}
                           </td>
                           <td className="py-1 px-2 text-center">
@@ -964,7 +931,7 @@ const Invoice_Create_Update: React.FC = () => {
                               type="button"
                               onClick={() => removeRow(row.key)}
                               title="Remove row"
-                              className="text-gray-400 hover:text-red-600 transition-all cursor-pointer"
+                              className="text-text-muted hover:text-red-600 transition-all cursor-pointer"
                             >
                               <FaTimes className="text-[11px]" />
                             </button>
@@ -980,7 +947,7 @@ const Invoice_Create_Update: React.FC = () => {
             <button
               type="button"
               onClick={addRow}
-              className="w-full py-2.5 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-gray-500 hover:text-orange-600 hover:bg-orange-50/50 border-t border-gray-100 transition-all cursor-pointer"
+              className="w-full py-2.5 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-text-muted hover:text-orange-600 hover:bg-orange-50/50 dark:hover:bg-slate-700 border-t border-border-col transition-all cursor-pointer"
             >
               <FaBoxOpen className="text-[10px]" /> Add Another Line Item
             </button>
@@ -990,7 +957,7 @@ const Invoice_Create_Update: React.FC = () => {
 
       {/* ==================== SECTION 3: PAYMENTS (edit only) ==================== */}
       {isEdit && id && (
-        <div className="bg-white rounded-xl border border-gray-100 shadow-xs overflow-hidden">
+        <div className="bg-card-bg rounded-xl border border-border-col shadow-xs overflow-hidden">
           <div className="p-5 sm:p-6">
             <PaymentsCard
               invoiceId={Number(id)}
@@ -1003,7 +970,7 @@ const Invoice_Create_Update: React.FC = () => {
       )}
 
       {/* ==================== SECTION 4: TOTALS ==================== */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-xs overflow-hidden">
+      <div className="bg-card-bg rounded-xl border border-border-col shadow-xs overflow-hidden">
         <div className="p-5 sm:p-6">
           <SectionHeader
             icon={<FaCalculator className="text-xs" />}
@@ -1015,35 +982,27 @@ const Invoice_Create_Update: React.FC = () => {
             {/* Left: Adjustments */}
             <div className="lg:col-span-2 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                   Extra Discount (Rs.)
                 </label>
                 <input
                   type="number"
                   step="0.01"
                   value={extraDiscount}
-                  onChange={(e) =>
-                    setExtraDiscount(
-                      e.target.value === "" ? "" : Number(e.target.value)
-                    )
-                  }
+                  onChange={(e) => setExtraDiscount(e.target.value === "" ? "" : Number(e.target.value))}
                   className={inputClass()}
                   placeholder="0.00"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                   Tax Amount (Rs.)
                 </label>
                 <input
                   type="number"
                   step="0.01"
                   value={taxAmount}
-                  onChange={(e) =>
-                    setTaxAmount(
-                      e.target.value === "" ? "" : Number(e.target.value)
-                    )
-                  }
+                  onChange={(e) => setTaxAmount(e.target.value === "" ? "" : Number(e.target.value))}
                   className={inputClass()}
                   placeholder="0.00"
                 />
@@ -1051,53 +1010,52 @@ const Invoice_Create_Update: React.FC = () => {
             </div>
 
             {/* Right: Summary */}
-            <div className="lg:col-span-3 bg-gradient-to-br from-gray-50 to-white rounded-xl border border-gray-200 p-5 space-y-2 text-xs">
-              <div className="flex items-center justify-between text-gray-600">
+            <div className="lg:col-span-3 bg-main-bg/30 rounded-xl border border-border-col p-5 space-y-2 text-xs">
+              <div className="flex items-center justify-between text-text-muted">
                 <span>Items Subtotal</span>
-                <span className="font-semibold text-gray-800">
+                <span className="font-semibold text-text-main">
                   Rs. {totals.totalAmount.toLocaleString()}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-gray-600">
+              <div className="flex items-center justify-between text-text-muted">
                 <span>Total Discount</span>
                 <span className="font-semibold text-red-500">
                   − Rs. {totals.discountAmount.toLocaleString()}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-gray-600">
+              <div className="flex items-center justify-between text-text-muted">
                 <span>Tax</span>
-                <span className="font-semibold text-gray-800">
+                <span className="font-semibold text-text-main">
                   + Rs. {totals.tax.toLocaleString()}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between pt-3 mt-1 border-t-2 border-gray-300">
-                <span className="font-bold text-gray-900 text-sm">
-                  Grand Total
-                </span>
-                <span className="font-bold text-gray-900 text-sm">
+              <div className="flex items-center justify-between pt-3 mt-1 border-t-2 border-border-col">
+                <span className="font-bold text-text-main text-sm">Grand Total</span>
+                <span className="font-bold text-text-main text-sm">
                   Rs. {totals.grandTotal.toLocaleString()}
                 </span>
               </div>
 
               {totals.paidAmount > 0 && (
-                <div className="flex items-center justify-between pt-2 mt-1 border-t border-gray-200">
-                  <span className="text-emerald-600 font-medium flex items-center gap-1">
+                <div className="flex items-center justify-between pt-2 mt-1 border-t border-border-col">
+                  <span className="text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
                     <FaMoneyBillWave className="text-[10px]" /> Paid
                   </span>
-                  <span className="font-bold text-emerald-600">
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400">
                     − Rs. {totals.paidAmount.toLocaleString()}
                   </span>
                 </div>
               )}
 
               <div
-                className={`flex items-center justify-between pt-2 mt-1 border-t border-gray-200 ${totals.overpaid > 0
-                    ? "text-blue-600"
+                className={`flex items-center justify-between pt-2 mt-1 border-t border-border-col ${
+                  totals.overpaid > 0
+                    ? "text-blue-600 dark:text-blue-400"
                     : totals.due > 0
-                      ? "text-red-500"
-                      : "text-emerald-600"
-                  }`}
+                      ? "text-red-500 dark:text-red-400"
+                      : "text-emerald-600 dark:text-emerald-400"
+                }`}
               >
                 <span className="font-bold text-sm">
                   {totals.overpaid > 0
@@ -1107,11 +1065,7 @@ const Invoice_Create_Update: React.FC = () => {
                       : "✓ Fully Paid"}
                 </span>
                 <span className="font-bold text-sm">
-                  Rs.{" "}
-                  {(totals.overpaid > 0
-                    ? totals.overpaid
-                    : totals.due
-                  ).toLocaleString()}
+                  Rs. {(totals.overpaid > 0 ? totals.overpaid : totals.due).toLocaleString()}
                 </span>
               </div>
             </div>

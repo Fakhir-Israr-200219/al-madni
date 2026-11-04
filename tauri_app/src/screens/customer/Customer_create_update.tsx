@@ -61,6 +61,7 @@ const Customer_create_update = () => {
   // Delete Confirmation Modal State
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  
   // Fetch initial data on Mount
   useEffect(() => {
     dispatch(fetchAllCustomers(undefined));
@@ -111,10 +112,12 @@ const Customer_create_update = () => {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const emailErr = touched && email.trim() !== "" && !emailRegex.test(email.trim());
 
+  // ✅ Theme Input Class
   const inputClass = (err?: boolean) =>
-    `w-full px-3.5 py-2 text-xs text-gray-800 bg-gray-50/50 rounded-lg border transition-all duration-200 focus:bg-white outline-none ${err
+    `w-full px-3.5 py-2 text-xs text-text-main bg-input-bg rounded-lg border transition-all duration-200 outline-none placeholder:text-text-muted ${
+      err
       ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
-      : "border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+      : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
 
   // SAVE / UPDATE
@@ -170,7 +173,6 @@ const Customer_create_update = () => {
         );
       }
 
-      // Direct Navigation without extra delay
       navigate("/customers");
     } catch (error: any) {
       console.error("Failed to save customer:", error);
@@ -231,21 +233,21 @@ const Customer_create_update = () => {
   return (
     <div className="w-full space-y-5 pb-12">
       {/* TOP HEADER BAR */}
-      <div className="bg-white rounded-xl px-4 py-2.5 shadow-xs border border-gray-100 flex items-center justify-between gap-3 w-full">
+      <div className="bg-card-bg rounded-xl px-4 py-2.5 shadow-xs border border-border-col flex items-center justify-between gap-3 w-full">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => navigate("/customers")}
-            className="p-1.5 rounded-lg border border-gray-200 text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-all cursor-pointer"
+            className="p-1.5 rounded-lg border border-border-col text-text-muted hover:text-text-main hover:bg-gray-200 dark:hover:bg-slate-700 transition-all cursor-pointer"
             title="Back to Customers"
           >
             <FaArrowLeft className="text-xs" />
           </button>
           <div>
-            <h1 className="text-lg font-bold text-gray-900 tracking-tight leading-tight">
+            <h1 className="text-lg font-bold text-text-main tracking-tight leading-tight">
               {isEdit ? "Edit Customer" : "Create New Customer"}
             </h1>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-text-muted">
               {isEdit
                 ? `Updating profile details for ID: #${id}`
                 : "Add a new customer profile to your database"}
@@ -259,7 +261,7 @@ const Customer_create_update = () => {
             type="button"
             onClick={handleReset}
             disabled={isSubmitting}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold shadow-xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-col text-text-main hover:bg-gray-200 dark:hover:bg-slate-700 text-xs font-semibold shadow-xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
           >
             <FaRedo className="text-[10px]" /> Reset
           </button>
@@ -270,7 +272,7 @@ const Customer_create_update = () => {
               type="button"
               disabled={isSubmitting}
               onClick={() => setShowDeleteModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold shadow-xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold shadow-xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer dark:bg-red-900/20 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-900/40"
             >
               <FaTrashAlt className="text-[10px]" /> Delete
             </button>
@@ -295,14 +297,14 @@ const Customer_create_update = () => {
       {/* MAIN FORM CARD */}
       <form
         onSubmit={handleSave}
-        className="w-full bg-white rounded-xl border border-gray-100 shadow-xs overflow-hidden"
+        className="w-full bg-card-bg rounded-xl border border-border-col shadow-xs overflow-hidden"
       >
         <div className="p-5 sm:p-6 space-y-5">
-          <div className="border-b border-gray-100 pb-3">
-            <h2 className="text-sm font-semibold text-gray-900">
+          <div className="border-b border-border-col pb-3">
+            <h2 className="text-sm font-semibold text-text-main">
               Customer Profile & Contact Info
             </h2>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-text-muted">
               Enter primary identity and contact details.
             </p>
           </div>
@@ -310,9 +312,9 @@ const Customer_create_update = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* Name */}
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
-                  <FaUser className="text-gray-400" /> Full Name{" "}
+                  <FaUser className="text-text-muted" /> Full Name{" "}
                   <span className="text-red-500">*</span>
                 </span>
               </label>
@@ -341,14 +343,14 @@ const Customer_create_update = () => {
               required={true}
               error={employeeErr}
               errorMessage="Please select an employee."
-              icon={<FaUserTie className="text-gray-400 text-[10px]" />}
+              icon={<FaUserTie className="text-text-muted text-[10px]" />}
             />
 
             {/* Phone */}
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
-                  <FaPhone className="text-gray-400" /> Phone Number
+                  <FaPhone className="text-text-muted" /> Phone Number
                 </span>
               </label>
               <input
@@ -362,9 +364,9 @@ const Customer_create_update = () => {
 
             {/* WhatsApp */}
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
-                  <FaWhatsapp className="text-gray-400" /> WhatsApp Number
+                  <FaWhatsapp className="text-text-muted" /> WhatsApp Number
                 </span>
               </label>
               <input
@@ -378,9 +380,9 @@ const Customer_create_update = () => {
 
             {/* Email */}
             <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
-                  <FaEnvelope className="text-gray-400" /> Email Address
+                  <FaEnvelope className="text-text-muted" /> Email Address
                 </span>
               </label>
               <input
@@ -399,8 +401,8 @@ const Customer_create_update = () => {
             </div>
           </div>
 
-          <div className="border-b border-gray-100 pt-3 pb-3">
-            <h2 className="text-sm font-semibold text-gray-900">
+          <div className="border-b border-border-col pt-3 pb-3">
+            <h2 className="text-sm font-semibold text-text-main">
               Address & Location Details
             </h2>
           </div>
@@ -408,9 +410,9 @@ const Customer_create_update = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* Street Address */}
             <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
-                  <FaMapMarkerAlt className="text-gray-400" /> Street Address
+                  <FaMapMarkerAlt className="text-text-muted" /> Street Address
                 </span>
               </label>
               <input
@@ -424,9 +426,9 @@ const Customer_create_update = () => {
 
             {/* Area */}
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
-                  <FaMapMarkerAlt className="text-gray-400" /> Area / Suburb
+                  <FaMapMarkerAlt className="text-text-muted" /> Area / Suburb
                 </span>
               </label>
               <input
@@ -440,9 +442,9 @@ const Customer_create_update = () => {
 
             {/* City */}
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
-                  <FaCity className="text-gray-400" /> City
+                  <FaCity className="text-text-muted" /> City
                 </span>
               </label>
               <input
@@ -456,9 +458,9 @@ const Customer_create_update = () => {
 
             {/* Postal Code */}
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
-                  <FaHashtag className="text-gray-400" /> Postal Code
+                  <FaHashtag className="text-text-muted" /> Postal Code
                 </span>
               </label>
               <input
@@ -472,9 +474,9 @@ const Customer_create_update = () => {
 
             {/* Account Status Switch */}
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
-                  <FaToggleOn className="text-gray-400" /> Account Status
+                  <FaToggleOn className="text-text-muted" /> Account Status
                 </span>
               </label>
               <div className="flex items-center gap-3 pt-2">
@@ -485,9 +487,9 @@ const Customer_create_update = () => {
                     onChange={(e) => setIsActive(e.target.checked)}
                     className="sr-only peer"
                   />
-                  <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-600"></div>
+                  <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-600 dark:peer-checked:bg-orange-500"></div>
                 </label>
-                <span className="text-xs font-semibold text-gray-700">
+                <span className="text-xs font-semibold text-text-main">
                   {isActive ? "Active" : "Inactive"}
                 </span>
               </div>

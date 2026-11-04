@@ -4,7 +4,7 @@ use sea_orm::{
     prelude::*,
 };
 
-use crate::dtos::dashboard::ChartDataDto;
+use crate::dtos::dashboard::{ChartDataDto};
 use crate::entities::brand::Column as BrandColumn;
 use crate::entities::category::Column as CategoryColumn;
 use crate::entities::company::Column as CompanyColumn;
@@ -18,7 +18,9 @@ use crate::entities::invoice::{
 use crate::entities::invoice_item::{
     Column as ItemColumn, Entity as InvoiceItem, Relation as ItemRelation,
 };
-use crate::entities::product::{Column as ProductColumn, Entity as Product, Relation as ProductRelation};
+use crate::entities::product::{
+    Column as ProductColumn, Entity as Product, Relation as ProductRelation,
+};
 use chrono::{Datelike, Duration, Utc};
 // Struct jo query result ko map karega
 #[derive(Debug, FromQueryResult)]
@@ -217,14 +219,31 @@ impl DashboardRepository {
         })
     }
     // ✅ Get Dashboard Stats (Cards ke liye)
-    pub async fn get_dashboard_stats(
-        &self,
-    ) -> Result<crate::dtos::dashboard::DashboardStatsDto, DbErr> {
-        // Helper structs
+    // db/src/repositories/dashboard_repo.rs
+
+    // ... baaki imports
+
+    
+    pub async fn get_dashboard_stats(&self) -> Result<crate::dtos::dashboard::DashboardStatsDto, DbErr> {
         #[derive(Debug, FromQueryResult)]
-        struct SumResult {
-            total: Option<f64>,
-        }
+        struct SumResult { total: Option<f64> }
+
+        let now = Utc::now();
+        
+        // --- Current Month Dates ---
+        let start_of_month = chrono::NaiveDate::from_ymd_opt(now.year(), now.month(), 1)
+            .unwrap()
+            .and_hms_opt(0, 0, 0)
+            .unwrap();
+
+        // --- Previous Month Dates ---
+        let prev_month_date = if now.month() == 1 {
+            chrono::NaiveDate::from_ymd_opt(now.year() - 1, 12, 1).unwrap()
+        } else {
+            chrono::NaiveDate::from_ymd_opt(now.year(), now.month() - 1, 1).unwrap()
+        };
+        let start_of_prev_month = prev_month_date.and_hms_opt(0, 0, 0).unwrap();
+        let end_of_prev_month = start_of_month; // Current month ka start = pichhle month ka end
 
         // 1. Current Available Stock
         let stock = Product::find()
@@ -234,10 +253,9 @@ impl DashboardRepository {
             .one(&self.db)
             .await?
             .unwrap_or(SumResult { total: Some(0.0) })
-            .total
-            .unwrap_or(0.0);
+            .total.unwrap_or(0.0);
 
-        // 2. Current Dues (Total Due Amount)
+        // 2. Current Dues
         let dues = Invoice::find()
             .select_only()
             .column_as(InvoiceColumn::DueAmount.sum().cast_as("REAL"), "total")
@@ -245,16 +263,9 @@ impl DashboardRepository {
             .one(&self.db)
             .await?
             .unwrap_or(SumResult { total: Some(0.0) })
-            .total
-            .unwrap_or(0.0);
+            .total.unwrap_or(0.0);
 
-        // 3. This Month Sales (Current Month)
-        let now = Utc::now();
-        let start_of_month = chrono::NaiveDate::from_ymd_opt(now.year(), now.month(), 1)
-            .unwrap()
-            .and_hms_opt(0, 0, 0)
-            .unwrap();
-
+        // 3. This Month Sales
         let month_sales = Invoice::find()
             .select_only()
             .column_as(InvoiceColumn::GrandTotal.sum().cast_as("REAL"), "total")
@@ -263,16 +274,23 @@ impl DashboardRepository {
             .one(&self.db)
             .await?
             .unwrap_or(SumResult { total: Some(0.0) })
-            .total
-            .unwrap_or(0.0);
+            .total.unwrap_or(0.0);
 
-        // 4. Last Day Sale (Yesterday)
-        let yesterday_start = (now - Duration::days(1))
-            .date_naive()
-            .and_hms_opt(0, 0, 0)
-            .unwrap();
+        // 4. ✅ NEW: Previous Month Sales (Trend ke liye)
+        let prev_month_sales = Invoice::find()
+            .select_only()
+            .column_as(InvoiceColumn::GrandTotal.sum().cast_as("REAL"), "total")
+            .filter(InvoiceColumn::CreatedAt.gte(start_of_prev_month))
+            .filter(InvoiceColumn::CreatedAt.lt(end_of_prev_month))
+            .into_model::<SumResult>()
+            .one(&self.db)
+            .await?
+            .unwrap_or(SumResult { total: Some(0.0) })
+            .total.unwrap_or(0.0);
+
+        // 5. Last Day Sale
+        let yesterday_start = (now - Duration::days(1)).date_naive().and_hms_opt(0, 0, 0).unwrap();
         let yesterday_end = now.date_naive().and_hms_opt(0, 0, 0).unwrap();
-
         let last_day_sale = Invoice::find()
             .select_only()
             .column_as(InvoiceColumn::GrandTotal.sum().cast_as("REAL"), "total")
@@ -282,15 +300,15 @@ impl DashboardRepository {
             .one(&self.db)
             .await?
             .unwrap_or(SumResult { total: Some(0.0) })
-            .total
-            .unwrap_or(0.0);
+            .total.unwrap_or(0.0);
 
-        // 5. Total Customers
+        // 6. Total Customers
         let total_customers = Customer::find().count(&self.db).await? as i64;
 
         Ok(crate::dtos::dashboard::DashboardStatsDto {
             current_stock: stock,
             this_month_sales: month_sales,
+            previous_month_sales: prev_month_sales, // ✅ NEW
             current_dues: dues,
             last_day_sale,
             total_customers,

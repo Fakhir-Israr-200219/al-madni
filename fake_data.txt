@@ -1,0 +1,449 @@
+--============================   company   ===========================
+INSERT INTO company (name, email, phone, address, city, logo_url, is_active, created_at)
+SELECT 
+    'Tech Company ' || id,
+    'info' || id || '@techstore.com',
+    '0300' || printf('%07d', id),
+    'Main Boulevard Street ' || id,
+    CASE (id % 4) 
+        WHEN 0 THEN 'Karachi' 
+        WHEN 1 THEN 'Lahore' 
+        WHEN 2 THEN 'Islamabad' 
+        ELSE 'Faisalabad' 
+    END,
+    NULL,
+    1,
+    datetime('now')
+FROM (
+    WITH RECURSIVE cnt(id) AS (
+        SELECT 1 UNION ALL SELECT id + 1 FROM cnt WHERE id < 100
+    )
+    SELECT id FROM cnt
+);
+
+
+INSERT INTO category (name, description, is_active, created_at)
+SELECT 
+    'Category ' || id,
+    'Description for category number ' || id,
+    1,
+    datetime('now')
+FROM (
+    WITH RECURSIVE cnt(id) AS (
+        SELECT 1 UNION ALL SELECT id + 1 FROM cnt WHERE id < 50
+    )
+    SELECT id FROM cnt
+);
+
+--============================   brand   ===========================
+INSERT INTO brand (name, description, is_active, company_id, created_at)
+SELECT 
+    'Brand ' || id,
+    'Description for brand number ' || id,
+    1,
+    (ABS(RANDOM()) % 100) + 1, -- Randomly 1 se 100 company_id select karega
+    datetime('now')
+FROM (
+    WITH RECURSIVE cnt(id) AS (
+        SELECT 1 UNION ALL SELECT id + 1 FROM cnt WHERE id < 100
+    )
+    SELECT id FROM cnt
+);
+
+
+--============================   role   ===========================
+INSERT INTO role (name, description, is_active, created_at, updated_at)
+SELECT 
+    CASE id 
+        WHEN 1 THEN 'Administrator'
+        WHEN 2 THEN 'Super Admin'
+        WHEN 3 THEN 'Project Manager'
+        WHEN 4 THEN 'Software Engineer'
+        WHEN 5 THEN 'Frontend Developer'
+        WHEN 6 THEN 'Backend Developer'
+        WHEN 7 THEN 'Full Stack Developer'
+        WHEN 8 THEN 'UI/UX Designer'
+        WHEN 9 THEN 'QA Engineer'
+        WHEN 10 THEN 'DevOps Engineer'
+        WHEN 11 THEN 'HR Manager'
+        WHEN 12 THEN 'HR Executive'
+        WHEN 13 THEN 'Accountant'
+        WHEN 14 THEN 'Finance Manager'
+        WHEN 15 THEN 'Sales Executive'
+        WHEN 16 THEN 'Marketing Specialist'
+        WHEN 17 THEN 'Customer Support'
+        WHEN 18 THEN 'Content Writer'
+        WHEN 19 THEN 'Team Lead'
+        ELSE 'Intern'
+    END,
+    CASE id 
+        WHEN 1 THEN 'Full system access and control'
+        WHEN 2 THEN 'Absolute system control'
+        WHEN 3 THEN 'Manages projects and teams'
+        WHEN 4 THEN 'Develops core software systems'
+        WHEN 5 THEN 'Builds user interfaces'
+        WHEN 6 THEN 'Manages server logic and databases'
+        WHEN 7 THEN 'Handles both frontend and backend'
+        WHEN 8 THEN 'Designs product experiences'
+        WHEN 9 THEN 'Ensures software quality'
+        WHEN 10 THEN 'Manages deployment pipelines'
+        WHEN 11 THEN 'Manages human resources'
+        WHEN 12 THEN 'Assists in recruitment and HR tasks'
+        WHEN 13 THEN 'Handles company accounts'
+        WHEN 14 THEN 'Oversees financial operations'
+        WHEN 15 THEN 'Drives sales and client acquisition'
+        WHEN 16 THEN 'Executes marketing campaigns'
+        WHEN 17 THEN 'Provides customer assistance'
+        WHEN 18 THEN 'Creates content and copy'
+        WHEN 19 THEN 'Leads development teams'
+        ELSE 'Learning and assisting'
+    END,
+    1,
+    datetime('now'),
+    NULL
+FROM (
+    WITH RECURSIVE cnt(id) AS (
+        SELECT 1 UNION ALL SELECT id + 1 FROM cnt WHERE id < 20
+    )
+    SELECT id FROM cnt
+);
+
+
+--============================   employee   ===========================
+INSERT INTO employee (name, email, phone, role_id, pin_code, is_active, created_at, updated_at)
+SELECT 
+    -- 200 unique employee names generator
+    CASE (id % 20)
+        WHEN 0 THEN 'Ali Khan'
+        WHEN 1 THEN 'Ahmed Raza'
+        WHEN 2 THEN 'Muhammad Bilal'
+        WHEN 3 THEN 'Usman Farooq'
+        WHEN 4 THEN 'Zainab Bibi'
+        WHEN 5 THEN 'Ayesha Siddiqui'
+        WHEN 6 THEN 'Fatima Noor'
+        WHEN 7 THEN 'Hassan Ali'
+        WHEN 8 THEN 'Hamza Sheikh'
+        WHEN 9 THEN 'Bilal Ahmed'
+        WHEN 10 THEN 'Saad Abdullah'
+        WHEN 11 THEN 'Mariam Jamil'
+        WHEN 12 THEN 'Sana Malik'
+        WHEN 13 THEN 'Omar Farooq'
+        WHEN 14 THEN 'Daniyal Khan'
+        WHEN 15 THEN 'Kanza Batool'
+        WHEN 16 THEN 'Talha Rehan'
+        WHEN 17 THEN 'Zeeshan Haider'
+        WHEN 18 THEN 'Rabia Basri'
+        ELSE 'Kashif Mehmood'
+    END || ' ' || id,
+    
+    -- Unique Email
+    'employee' || id || '@techstore.com',
+    
+    -- Phone Number
+    '03' || printf('%09d', 100000000 + id),
+    
+    -- Role ID (1 se 20 ke beech random distribution)
+    ((id % 20) + 1),
+    
+    -- 4-digit Pin Code
+    printf('%04d', (id * 37) % 10000),
+    
+    -- is_active (95% active, 5% inactive)
+    CASE WHEN (id % 20 = 0) THEN 0 ELSE 1 END,
+    
+    datetime('now'),
+    NULL
+FROM (
+    WITH RECURSIVE cnt(id) AS (
+        SELECT 1 UNION ALL SELECT id + 1 FROM cnt WHERE id < 200
+    )
+    SELECT id FROM cnt
+);
+
+--============================   customer   ===========================
+INSERT INTO customer (name, phone, whatsapp_number, email, address, area, city, postal_code, employee_id, is_active, created_at, updated_at)
+SELECT 
+    -- 300 unique customer names
+    CASE (id % 15)
+        WHEN 0 THEN 'Ali Traders '
+        WHEN 1 THEN 'Al-Madina Store '
+        WHEN 2 THEN 'Hussain General Store '
+        WHEN 3 THEN 'Bilal Supermarket '
+        WHEN 4 THEN 'Rehman Brothers '
+        WHEN 5 THEN 'Malik Enterprises '
+        WHEN 6 THEN 'Qureshi Shoppe '
+        WHEN 7 THEN 'Siddiqui & Co. '
+        WHEN 8 THEN 'Farooq Store '
+        WHEN 9 THEN 'Zainab Provision '
+        WHEN 10 THEN 'Hamza Traders '
+        WHEN 11 THEN 'Usman Wholesale '
+        WHEN 12 THEN 'Ahmed Mart '
+        WHEN 13 THEN 'Dar Emporium '
+        ELSE 'Kashmir Store '
+    END || id,
+    
+    -- Phone Number
+    '03' || printf('%09d', 200000000 + id),
+    
+    -- WhatsApp Number (Same or similar)
+    '03' || printf('%09d', 200000000 + id),
+    
+    -- Email
+    'customer' || id || '@retail.com',
+    
+    -- Address
+    'Shop #' || id || ', Main Commercial Area',
+    
+    -- Area / Locality
+    CASE (id % 5)
+        WHEN 0 THEN 'Clifton'
+        WHEN 1 THEN 'Gulshan-e-Iqbal'
+        WHEN 2 THEN 'DHA Phase 6'
+        WHEN 3 THEN 'North Nazimabad'
+        ELSE 'Tariq Road'
+    END,
+    
+    -- City
+    CASE (id % 3)
+        WHEN 0 THEN 'Karachi'
+        WHEN 1 THEN 'Lahore'
+        ELSE 'Islamabad'
+    END,
+    
+    -- Postal Code
+    printf('%05d', 74000 + (id % 500)),
+    
+    -- Employee ID (1 se 200 ke beech distribute hoga jo employee table se link karega)
+    ((id % 200) + 1),
+    
+    -- is_active (90% active, 10% inactive)
+    CASE WHEN (id % 10 = 0) THEN 0 ELSE 1 END,
+    
+    datetime('now'),
+    NULL
+FROM (
+    WITH RECURSIVE cnt(id) AS (
+        SELECT 1 UNION ALL SELECT id + 1 FROM cnt WHERE id < 300
+    )
+    SELECT id FROM cnt
+);
+
+--============================   product   ===========================
+INSERT INTO product (
+    name, sku, barcode, description, cost_price, selling_price, 
+    quantity, min_stock_alert, unit, image_url, is_active, 
+    created_at, updated_at, brand_id, company_id, category_id
+)
+SELECT 
+    -- Product Name
+    CASE (id % 15)
+        WHEN 0 THEN 'Wireless Gaming Mouse '
+        WHEN 1 THEN 'Mechanical Keyboard '
+        WHEN 2 THEN 'LED Smart TV 32"'
+        WHEN 3 THEN 'Fast USB-C Charger '
+        WHEN 4 THEN 'Bluetooth Earbuds '
+        WHEN 5 THEN 'Portable Power Bank '
+        WHEN 6 THEN 'HD Webcam 1080p '
+        WHEN 7 THEN 'Ergonomic Office Chair '
+        WHEN 8 THEN 'RGB Desk Mat '
+        WHEN 9 THEN 'External SSD 1TB '
+        WHEN 10 THEN 'Type-C Hub Adapter '
+        WHEN 11 THEN 'Smart Watch Series '
+        WHEN 12 THEN 'Gaming Headset 7.1 '
+        WHEN 13 THEN 'Laptop Cooling Pad '
+        ELSE 'Wi-Fi Range Extender '
+    END || id,
+    
+    -- SKU
+    'SKU-' || printf('%05d', id),
+    
+    -- Barcode
+    '890' || printf('%09d', 100000000 + id),
+    
+    -- Description
+    'High quality tech product with durable performance and warranty.',
+    
+    -- Cost Price (Random between 1,000 and 60,000)
+    ROUND(1000 + ((id * 73) % 59000), 2),
+    
+    -- Selling Price (Roughly 35% higher than cost price)
+    ROUND((1000 + ((id * 73) % 59000)) * 1.35, 2),
+    
+    -- Quantity (Stock level)
+    5 + (id % 145),
+    
+    -- Min Stock Alert
+    10,
+    
+    -- Unit
+    'pcs',
+    
+    -- Image URL
+    NULL,
+    
+    -- is_active (95% active)
+    CASE WHEN (id % 20 = 0) THEN 0 ELSE 1 END,
+    
+    datetime('now'),
+    NULL,
+    
+    -- Brand ID (1 to 20)
+    ((id % 20) + 1),
+    
+    -- Company ID (1 to 100)
+    ((id % 100) + 1),
+    
+    -- Category ID (1 to 10)
+    ((id % 10) + 1)
+FROM (
+    WITH RECURSIVE cnt(id) AS (
+        SELECT 1 UNION ALL SELECT id + 1 FROM cnt WHERE id < 1000
+    )
+    SELECT id FROM cnt
+);
+
+
+--============================   invoice   ===========================
+INSERT INTO invoice (
+    invoice_number, customer_id, employee_id, total_amount, 
+    discount_amount, tax_amount, grand_total, due_amount, 
+    status, created_at, updated_at
+)
+SELECT 
+    -- Unique Invoice Number (e.g., INV-00001)
+    'INV-' || printf('%05d', id),
+    
+    -- Customer ID (1 to 300)
+    ((id % 300) + 1),
+    
+    -- Employee ID (1 to 200)
+    ((id % 200) + 1),
+    
+    -- Total Amount (Random between 5,000 and 150,000)
+    ROUND(5000 + ((id * 37) % 145000), 2),
+    
+    -- Discount Amount (Roughly 5% of total)
+    ROUND((5000 + ((id * 37) % 145000)) * 0.05, 2),
+    
+    -- Tax Amount (Roughly 10% of total)
+    ROUND((5000 + ((id * 37) % 145000)) * 0.10, 2),
+    
+    -- Grand Total = Total - Discount + Tax
+    ROUND(
+        (5000 + ((id * 37) % 145000)) - 
+        ((5000 + ((id * 37) % 145000)) * 0.05) + 
+        ((5000 + ((id * 37) % 145000)) * 0.10), 
+    2),
+    
+    -- Due Amount (Some paid, some partially due)
+    CASE 
+        WHEN id % 3 = 0 THEN 0.00 -- Fully paid
+        WHEN id % 3 = 1 THEN ROUND(((5000 + ((id * 37) % 145000)) * 1.05) * 0.5, 2) -- Half due
+        ELSE ROUND((5000 + ((id * 37) % 145000)) * 1.05, 2) -- Fully due
+    END,
+    
+    -- Status
+    CASE 
+        WHEN id % 3 = 0 THEN 'PAID'
+        WHEN id % 3 = 1 THEN 'PARTIAL'
+        ELSE 'PENDING'
+    END,
+    
+    datetime('now', '-' || (id % 180) || ' days'), -- Spread across last 6 months
+    NULL
+FROM (
+    WITH RECURSIVE cnt(id) AS (
+        SELECT 1 UNION ALL SELECT id + 1 FROM cnt WHERE id < 3000
+    )
+    SELECT id FROM cnt
+);
+
+
+--============================   invoice_item   ===========================
+INSERT INTO invoice_item (
+    invoice_id, product_id, quantity, unit_price, 
+    discount_percentage, manual_discount, total_discount, subtotal
+)
+SELECT 
+    -- Invoice ID (Har invoice ke liye 2 items distribute hongi: 3000 invoices * 2 = 6000 items)
+    ((id - 1) / 2) + 1,
+    
+    -- Product ID (1 to 1000)
+    ((id * 37) % 1000) + 1,
+    
+    -- Quantity (1 to 5)
+    1 + (id % 5),
+    
+    -- Unit Price (Random price between 1,500 and 25,000)
+    ROUND(1500 + ((id * 53) % 23500), 2),
+    
+    -- Discount Percentage (0% or 5% or 10%)
+    CASE (id % 3)
+        WHEN 0 THEN 0.00
+        WHEN 1 THEN 5.00
+        ELSE 10.00
+    END,
+    
+    -- Manual Discount (0.00)
+    0.00,
+    
+    -- Total Discount = (Quantity * Unit Price) * (Discount Percentage / 100)
+    ROUND(( (1 + (id % 5)) * (1500 + ((id * 53) % 23500)) ) * (CASE (id % 3) WHEN 0 THEN 0.00 WHEN 1 THEN 0.05 ELSE 0.10 END), 2),
+    
+    -- Subtotal = (Quantity * Unit Price) - Total Discount
+    ROUND(
+        ((1 + (id % 5)) * (1500 + ((id * 53) % 23500))) - 
+        ( ( (1 + (id % 5)) * (1500 + ((id * 53) % 23500)) ) * (CASE (id % 3) WHEN 0 THEN 0.00 WHEN 1 THEN 0.05 ELSE 0.10 END) ),
+    2)
+FROM (
+    WITH RECURSIVE cnt(id) AS (
+        SELECT 1 UNION ALL SELECT id + 1 FROM cnt WHERE id < 6000
+    )
+    SELECT id FROM cnt
+);
+
+
+--============================   payments   ===========================
+INSERT INTO payment (
+    invoice_id, customer_id, employee_id, amount, 
+    payment_method, payment_date, note, created_at, updated_at
+)
+SELECT 
+    -- Invoice ID (1 to 3000 invoices mein se map hongi)
+    ((id * 7) % 3000) + 1,
+    
+    -- Customer ID (1 to 300)
+    ((id * 13) % 300) + 1,
+    
+    -- Employee ID (1 to 200)
+    ((id * 11) % 200) + 1,
+    
+    -- Amount (Realistic payment amounts between 2,500 and 75,000)
+    ROUND(2500 + ((id * 43) % 72500), 2),
+    
+    -- Payment Method (Cash, Bank Transfer, JazzCash/EasyPaisa, Credit Card)
+    CASE (id % 4)
+        WHEN 0 THEN 'Cash'
+        WHEN 1 THEN 'Bank Transfer'
+        WHEN 2 THEN 'Mobile Wallet (JazzCash/EasyPaisa)'
+        ELSE 'Credit Card'
+    END,
+    
+    -- Payment Date (Formatted as YYYY-MM-DD spread across last 6 months)
+    date('now', '-' || ((id % 150)) || ' days'),
+    
+    -- Note / Description
+    CASE (id % 3)
+        WHEN 0 THEN 'Payment received in full.'
+        WHEN 1 THEN 'Advance partial payment against invoice.'
+        ELSE 'Cleared via online transfer.'
+    END,
+    
+    datetime('now', '-' || ((id % 150)) || ' days'),
+    NULL
+FROM (
+    WITH RECURSIVE cnt(id) AS (
+        SELECT 1 UNION ALL SELECT id + 1 FROM cnt WHERE id < 2500
+    )
+    SELECT id FROM cnt
+);

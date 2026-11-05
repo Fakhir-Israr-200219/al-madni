@@ -25,6 +25,23 @@ body {
   color: var(--color-text-main);
   transition: background-color 0.3s, color 0.3s;
 }
+@media print {
+  /* Sirf invoice wala area dikhe, baaki poora app hide ho jaye */
+  body * {
+    visibility: hidden;
+  }
+  .print-invoice-wrapper, .print-invoice-wrapper * {
+    visibility: visible;
+  }
+  .print-invoice-wrapper {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+}
 
 .sidebar-transition {
   transition: all 300ms cubic-bezier(0.4, 0, 0.2, 1);

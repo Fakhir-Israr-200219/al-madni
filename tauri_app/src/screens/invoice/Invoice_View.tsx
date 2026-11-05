@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
 import { useParams, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "../../app/store";
@@ -12,13 +12,12 @@ import InvoicePrintable, { PaperSize } from "./InvoicePrintable";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeFile } from "@tauri-apps/plugin-fs";
 
-
 const sanitizeForFilename = (val: string) =>
     val.trim().replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "Invoice";
 
 const buildInvoiceFileName = (invoice: any) => {
     const namePart = sanitizeForFilename(invoice.customer_name || "Walkin");
-    const datePart = new Date(invoice.created_at).toISOString().slice(0, 10); // YYYY-MM-DD
+    const datePart = new Date(invoice.created_at).toISOString().slice(0, 10);
     return `${namePart}-${datePart}.pdf`;
 };
 
@@ -37,8 +36,10 @@ const Invoice_View: React.FC = () => {
     const [paperSize, setPaperSize] = useState<PaperSize>("a4");
     const [isDownloading, setIsDownloading] = useState<boolean>(false);
     const autoDownload = searchParams.get("download") === "true";
+
     const location = useLocation();
     const cameFromEdit = location.state?.fromEdit === true;
+
     // Fetch invoice when component mounts
     useEffect(() => {
         if (id) {
@@ -59,36 +60,24 @@ const Invoice_View: React.FC = () => {
         };
     }, [dispatch, id, products.length]);
 
-    // Auto-pick a sensible default paper size once the invoice loads (user can still toggle)
+    // Auto-pick a sensible default paper size once the invoice loads
     useEffect(() => {
         if (selectedInvoiceWithItems) {
             setPaperSize(selectedInvoiceWithItems.items.length > 8 ? "a4" : "a5");
         }
     }, [selectedInvoiceWithItems]);
 
-    // Auto-download PDF when invoice loads and download=true
-    useEffect(() => {
-        if (!loading && selectedInvoiceWithItems && autoDownload) {
-            const timer = setTimeout(() => {
-                handleDownloadPDF();
-            }, 1500);
-            return () => clearTimeout(timer);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [loading, selectedInvoiceWithItems, autoDownload]);
-
     const handlePrint = () => {
         window.print();
     };
 
-    const handleDownloadPDF = async () => {
+    const handleDownloadPDF = useCallback(async () => {
         if (!invoiceRef.current || !selectedInvoiceWithItems) return;
         if (isDownloading) return;
 
         setIsDownloading(true);
 
         try {
-            // ✅ Yahan background "white" fix hai taake dark mode mein bhi PDF white bane
             const canvas = await html2canvas(invoiceRef.current, {
                 scale: 2,
                 useCORS: true,
@@ -121,10 +110,8 @@ const Invoice_View: React.FC = () => {
                 heightLeft -= pdf.internal.pageSize.getHeight();
             }
 
-            // ✅ Build file name: customerName-YYYY-MM-DD.pdf
             const defaultName = buildInvoiceFileName(selectedInvoiceWithItems);
 
-            // ✅ Native "Save As" dialog
             const filePath = await save({
                 defaultPath: defaultName,
                 filters: [{ name: "PDF", extensions: ["pdf"] }],
@@ -140,7 +127,6 @@ const Invoice_View: React.FC = () => {
                     })
                 );
             } else {
-                // User cancelled the dialog
                 dispatch(showToast({ type: "success", message: "Save cancelled." }));
             }
         } catch (err) {
@@ -149,7 +135,17 @@ const Invoice_View: React.FC = () => {
         } finally {
             setIsDownloading(false);
         }
-    };
+    }, [selectedInvoiceWithItems, isDownloading, paperSize, dispatch]);
+
+    // Auto-download PDF when invoice loads and download=true
+    useEffect(() => {
+        if (!loading && selectedInvoiceWithItems && autoDownload) {
+            const timer = setTimeout(() => {
+                handleDownloadPDF();
+            }, 1500);
+            return () => clearTimeout(timer);
+        }
+    }, [loading, selectedInvoiceWithItems, autoDownload, handleDownloadPDF]);
 
     if (loading) {
         return (
@@ -207,11 +203,9 @@ const Invoice_View: React.FC = () => {
                 <button
                     type="button"
                     onClick={() => {
-                        // ✅ Agar edit page se aaye hain, toh wapis edit page par jayenge
                         if (cameFromEdit && id) {
                             navigate(`/invoices/edit/${id}`);
                         } else {
-                            // Warna list page par jayenge
                             navigate("/invoices");
                         }
                     }}
@@ -260,7 +254,8 @@ const Invoice_View: React.FC = () => {
 
             {/* Invoice Paper (Hamesha White rahega) */}
             <div className="mx-auto print:mx-0 print:w-full">
-                <div className="shadow-lg print:shadow-none transition-all duration-300 origin-top w-fit mx-auto bg-white">
+                {/* ✅ print-invoice-wrapper class add ki hai */}
+                <div className="print-invoice-wrapper shadow-lg print:shadow-none transition-all duration-300 origin-top w-fit mx-auto bg-white">
                     <InvoicePrintable
                         ref={invoiceRef}
                         invoice={selectedInvoiceWithItems}
@@ -269,16 +264,16 @@ const Invoice_View: React.FC = () => {
                     />
                 </div>
             </div>
-
-            {/* Print-specific styles */}
+            {/* ✅ Print-specific CSS to force single page and remove margins */}
             <style>{`
                 @media print {
                     @page {
                         size: ${paperSize};
-                        margin: 0;
+                        margin: 0; /* ✅ Yeh sab se zaroori hai */
                     }
                     body {
-                        background: white;
+                        margin: 0;
+                        padding: 0;
                         -webkit-print-color-adjust: exact;
                         print-color-adjust: exact;
                     }

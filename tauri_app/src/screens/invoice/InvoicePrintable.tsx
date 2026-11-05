@@ -17,8 +17,8 @@ interface InvoicePrintableProps {
 }
 
 const paperClasses: Record<PaperSize, string> = {
-  a4: "w-[210mm] min-h-[297mm]",
-  a5: "w-[148mm] min-h-[210mm]",
+  a4: "w-[210mm] min-h-[296mm]", // 297mm se thoda kam
+  a5: "w-[148mm] min-h-[209mm]", // 210mm se thoda kam
 };
 
 const statusColors: Record<string, string> = {
@@ -39,7 +39,7 @@ const InvoicePrintable = forwardRef<HTMLDivElement, InvoicePrintableProps>(
 
     // ✅ Redux se settings nikalein
     const { settings } = useSelector((state: RootState) => state.setting);
-    
+
     // ✅ Note set karein (agar settings mein hai toh woh, warna default)
     const footerNote = settings["invoice_note"] || "Thank you for your business!";
 
@@ -56,9 +56,8 @@ const InvoicePrintable = forwardRef<HTMLDivElement, InvoicePrintableProps>(
           </div>
           <div className="text-right space-y-1">
             <span
-              className={`inline-block px-3 py-1 rounded-md text-[11px] font-bold uppercase tracking-wide border ${
-                statusColors[inv.status] || "bg-gray-100 text-gray-600 border-gray-200"
-              }`}
+              className={`inline-block px-3 py-1 rounded-md text-[11px] font-bold uppercase tracking-wide border ${statusColors[inv.status] || "bg-gray-100 text-gray-600 border-gray-200"
+                }`}
             >
               {inv.status}
             </span>
@@ -85,7 +84,7 @@ const InvoicePrintable = forwardRef<HTMLDivElement, InvoicePrintableProps>(
             <p className="text-gray-700">
               <span className="font-semibold text-gray-900">Employee:</span> {inv.employee_name || "—"}
             </p>
-            
+
             <p className="text-gray-700">
               <span className="font-semibold text-gray-900">Invoice ID:</span> #{inv.id}
             </p>
@@ -120,8 +119,8 @@ const InvoicePrintable = forwardRef<HTMLDivElement, InvoicePrintableProps>(
                   const discText = item.discount_percentage
                     ? `${toNum(item.discount_percentage)}%`
                     : item.manual_discount
-                    ? `Rs. ${toNum(item.manual_discount).toLocaleString()}`
-                    : "—";
+                      ? `Rs. ${toNum(item.manual_discount).toLocaleString()}`
+                      : "—";
 
                   return (
                     <tr key={item.id} className="text-gray-800">
@@ -166,7 +165,7 @@ const InvoicePrintable = forwardRef<HTMLDivElement, InvoicePrintableProps>(
             <div className="flex justify-between text-base font-black text-gray-900 border-t border-gray-200 pt-2 mt-2">
               <span>Grand Total</span>
               <span>Rs. {grandTotal.toLocaleString()}</span>
-            </div>          
+            </div>
             <div className={`flex justify-between font-bold ${dueAmount > 0 ? "text-red-500" : "text-gray-700"}`}>
               <span>{dueAmount > 0 ? "Due Amount" : "Change / Overpaid"}</span>
               <span>Rs. {Math.abs(dueAmount).toLocaleString()}</span>

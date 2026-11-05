@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "../../app/store";
 import { fetchInvoiceWithItems, clearSelectedInvoice } from "../../app/Slices/invoiceSlice";
@@ -37,7 +37,8 @@ const Invoice_View: React.FC = () => {
     const [paperSize, setPaperSize] = useState<PaperSize>("a4");
     const [isDownloading, setIsDownloading] = useState<boolean>(false);
     const autoDownload = searchParams.get("download") === "true";
-
+    const location = useLocation();
+    const cameFromEdit = location.state?.fromEdit === true;
     // Fetch invoice when component mounts
     useEffect(() => {
         if (id) {
@@ -92,7 +93,7 @@ const Invoice_View: React.FC = () => {
                 scale: 2,
                 useCORS: true,
                 logging: false,
-                backgroundColor: "#ffffff", 
+                backgroundColor: "#ffffff",
                 width: invoiceRef.current.scrollWidth,
                 height: invoiceRef.current.scrollHeight,
             });
@@ -164,10 +165,16 @@ const Invoice_View: React.FC = () => {
                 <div className="text-red-500 text-sm font-medium">Error: {error}</div>
                 <div className="text-xs text-text-muted">Invoice ID: {id}</div>
                 <button
-                    onClick={() => navigate("/invoices")}
+                    onClick={() => {
+                        if (cameFromEdit && id) {
+                            navigate(`/invoices/edit/${id}`);
+                        } else {
+                            navigate("/invoices");
+                        }
+                    }}
                     className="px-4 py-2 bg-orange-600 text-white rounded-lg text-sm hover:bg-orange-700 transition"
                 >
-                    Back to Invoices
+                    Back to {cameFromEdit ? "Edit" : "Invoices"}
                 </button>
             </div>
         );
@@ -178,10 +185,16 @@ const Invoice_View: React.FC = () => {
             <div className="min-h-screen bg-main-bg flex items-center justify-center flex-col gap-4 transition-colors duration-300">
                 <div className="text-text-muted text-sm">Invoice #{id} not found.</div>
                 <button
-                    onClick={() => navigate("/invoices")}
+                    onClick={() => {
+                        if (cameFromEdit && id) {
+                            navigate(`/invoices/edit/${id}`);
+                        } else {
+                            navigate("/invoices");
+                        }
+                    }}
                     className="px-4 py-2 bg-orange-600 text-white rounded-lg text-sm hover:bg-orange-700 transition"
                 >
-                    Back to Invoices
+                    Back to {cameFromEdit ? "Edit" : "Invoices"}
                 </button>
             </div>
         );
@@ -193,7 +206,15 @@ const Invoice_View: React.FC = () => {
             <div className="max-w-[210mm] mx-auto mb-4 flex items-center justify-between print:hidden">
                 <button
                     type="button"
-                    onClick={() => navigate("/invoices")}
+                    onClick={() => {
+                        // ✅ Agar edit page se aaye hain, toh wapis edit page par jayenge
+                        if (cameFromEdit && id) {
+                            navigate(`/invoices/edit/${id}`);
+                        } else {
+                            // Warna list page par jayenge
+                            navigate("/invoices");
+                        }
+                    }}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-col text-text-main bg-card-bg hover:bg-gray-100 dark:hover:bg-slate-700 text-xs font-semibold transition-all cursor-pointer"
                 >
                     <FaArrowLeft className="text-[10px]" /> Back

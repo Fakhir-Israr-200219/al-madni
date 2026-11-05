@@ -38,8 +38,16 @@ import {
   FaMoneyBillWave,
   FaListAlt,
   FaCalculator,
+  FaPrint, // ✅ Add karein
+  FaSpinner, // ✅ Add karein
+  FaEye, // ✅ View ke liye
 } from "react-icons/fa";
 import SearchableSelect from "../../components/SearchableSelect";
+import InvoicePrintable, { PaperSize } from "./InvoicePrintable"; // ✅ Import Printable
+import html2canvas from "html2canvas-pro"; // ✅ Print ke liye
+import jsPDF from "jspdf"; // ✅ Print ke liye
+import { save } from "@tauri-apps/plugin-dialog"; // ✅ Print ke liye
+import { writeFile } from "@tauri-apps/plugin-fs"; // ✅ Print ke liye
 
 const toNum = (val: unknown): number => {
   const n = typeof val === "string" ? parseFloat(val) : Number(val);
@@ -249,10 +257,10 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
                   onMouseEnter={() => setHighlightIndex(idx)}
                   onClick={() => selectAndClose(p)}
                   className={`w-full text-left px-2 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 cursor-pointer ${idx === highlightIndex
-                      ? "bg-orange-100 dark:bg-slate-700 text-orange-700 dark:text-orange-400 font-medium"
-                      : p.id === value
-                        ? "bg-orange-50/70 dark:bg-slate-800/50 text-orange-700 dark:text-orange-400 font-medium"
-                        : "text-text-main hover:bg-orange-50 dark:hover:bg-slate-800"
+                    ? "bg-orange-100 dark:bg-slate-700 text-orange-700 dark:text-orange-400 font-medium"
+                    : p.id === value
+                      ? "bg-orange-50/70 dark:bg-slate-800/50 text-orange-700 dark:text-orange-400 font-medium"
+                      : "text-text-main hover:bg-orange-50 dark:hover:bg-slate-800"
                     }`}
                 >
                   <span className="truncate">{p.name}</span>
@@ -334,7 +342,11 @@ const Invoice_Create_Update: React.FC = () => {
   const [isVerifying, setIsVerifying] = useState(false);
   const [pinAction, setPinAction] = useState<"save" | "delete">("save");
   const [triggerSaveAfterPin, setTriggerSaveAfterPin] = useState(false);
+  const [printingId, setPrintingId] = useState<number | null>(null);
+  const [printJob, setPrintJob] = useState<{ invoice: any; paperSize: PaperSize } | null>(null);
+  const printCaptureRef = useRef<HTMLDivElement>(null);
 
+  const A5_ITEM_LIMIT = 8;
   const generateInvoiceNumber = useCallback(() => {
     if (isGenerating || isEdit) return;
     setIsGenerating(true);
@@ -718,7 +730,92 @@ const Invoice_Create_Update: React.FC = () => {
         return "bg-gray-100 text-gray-600 border-gray-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700";
     }
   };
+  // ✅ Printing States
 
+
+  const sanitizeForFilename = (val: string) =>
+    val.trim().replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "Invoice";
+
+  const buildInvoiceFileName = (invoice: any) => {
+    const namePart = sanitizeForFilename(invoice.customer_name || "Walkin");
+    const datePart = new Date(invoice.created_at).toISOString().slice(0, 10);
+    return `${namePart}-${datePart}.pdf`;
+  };
+
+  const handlePrintClick = useCallback(async () => {
+    if (!isEdit || !id || printingId) return;
+    setPrintingId(Number(id));
+    try {
+      // selectedInvoiceWithItems already loaded hai edit mode mein
+      if (!selectedInvoiceWithItems) {
+        throw new Error("Invoice data not loaded.");
+      }
+      const paperSize: PaperSize = (selectedInvoiceWithItems.items || []).length > A5_ITEM_LIMIT ? "a4" : "a5";
+      setPrintJob({ invoice: selectedInvoiceWithItems, paperSize });
+    } catch (err: any) {
+      dispatch(showToast({ type: "error", message: err?.message || "Could not load invoice for printing." }));
+      setPrintingId(null);
+    }
+  }, [dispatch, printingId, isEdit, id, selectedInvoiceWithItems]);
+
+  // ✅ Print Effect (jaisa list mein hai)
+  useEffect(() => {
+    if (!printJob) return;
+    let cancelled = false;
+
+    (async () => {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      if (cancelled || !printCaptureRef.current) return;
+
+      try {
+        const canvas = await html2canvas(printCaptureRef.current, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          width: printCaptureRef.current.scrollWidth,
+          height: printCaptureRef.current.scrollHeight,
+        });
+
+        const imgData = canvas.toDataURL("image/png");
+        const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: printJob.paperSize });
+
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const ratio = pdfWidth / canvas.width;
+        const scaledHeight = canvas.height * ratio;
+
+        let heightLeft = scaledHeight;
+        let position = 0;
+        pdf.addImage(imgData, "PNG", 0, position, pdfWidth, scaledHeight);
+        heightLeft -= pdf.internal.pageSize.getHeight();
+
+        while (heightLeft > 0) {
+          position = heightLeft - scaledHeight;
+          pdf.addPage();
+          pdf.addImage(imgData, "PNG", 0, position, pdfWidth, scaledHeight);
+          heightLeft -= pdf.internal.pageSize.getHeight();
+        }
+
+        const defaultName = buildInvoiceFileName(printJob.invoice);
+        const path = await save({ defaultPath: defaultName, filters: [{ name: "PDF", extensions: ["pdf"] }] });
+
+        if (path) {
+          const bytes = new Uint8Array(pdf.output("arraybuffer"));
+          await writeFile(path, bytes);
+          dispatch(showToast({ type: "success", message: `Saved ${defaultName}. This invoice needs ${printJob.paperSize.toUpperCase()} paper.` }));
+        }
+      } catch (err) {
+        console.error("Failed to generate/save invoice PDF:", err);
+        dispatch(showToast({ type: "error", message: "Failed to generate/save invoice PDF." }));
+      } finally {
+        if (!cancelled) {
+          setPrintJob(null);
+          setPrintingId(null);
+        }
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [printJob, dispatch]);
   return (
     <div className="w-full space-y-4 pb-12">
       {/* ==================== TOP HEADER BAR ==================== */}
@@ -745,6 +842,28 @@ const Invoice_Create_Update: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {isEdit && id && (
+            <button
+              type="button"
+              onClick={() => navigate(`/invoices/view/${id}`, { state: { fromEdit: true } })}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 text-blue-600 bg-blue-50 hover:bg-blue-100 hover:border-blue-300 transition-all cursor-pointer text-xs font-semibold shadow-xs active:scale-95 dark:bg-blue-900/20 dark:border-blue-900/50 dark:text-blue-400 dark:hover:bg-blue-900/40"
+            >
+              <FaEye className="text-[10px]" /> View
+            </button>
+          )}
+
+          {/* ✅ Print Button (only edit mode) */}
+          {isEdit && id && (
+            <button
+              type="button"
+              onClick={handlePrintClick}
+              disabled={printingId === Number(id)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-col text-text-muted bg-card-bg hover:text-orange-600 hover:bg-orange-50 hover:border-orange-200 transition-all cursor-pointer text-xs font-semibold shadow-xs active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed dark:hover:bg-orange-900/20 dark:hover:border-orange-900/50 dark:hover:text-orange-400"
+            >
+              {printingId === Number(id) ? <FaSpinner className="text-[10px] animate-spin" /> : <FaPrint className="text-[10px]" />}
+              {printingId === Number(id) ? "Saving..." : "Print"}
+            </button>
+          )}
           {isEdit && (
             <button
               type="button"
@@ -1118,10 +1237,10 @@ const Invoice_Create_Update: React.FC = () => {
 
               <div
                 className={`flex items-center justify-between pt-2 mt-1 border-t border-border-col ${totals.overpaid > 0
-                    ? "text-blue-600 dark:text-blue-400"
-                    : totals.due > 0
-                      ? "text-red-500 dark:text-red-400"
-                      : "text-emerald-600 dark:text-emerald-400"
+                  ? "text-blue-600 dark:text-blue-400"
+                  : totals.due > 0
+                    ? "text-red-500 dark:text-red-400"
+                    : "text-emerald-600 dark:text-emerald-400"
                   }`}
               >
                 <span className="font-bold text-sm">
@@ -1158,6 +1277,12 @@ const Invoice_Create_Update: React.FC = () => {
         onVerify={handleVerifyPin}
         isVerifying={isVerifying}
       />
+      {/* ✅ Print Job (Off-screen) */}
+      {printJob && (
+        <div style={{ position: "fixed", top: 0, left: "-10000px", zIndex: -1 }}>
+          <InvoicePrintable ref={printCaptureRef} invoice={printJob.invoice} products={products} paperSize={printJob.paperSize} />
+        </div>
+      )}
     </div>
   );
 };

@@ -19,6 +19,7 @@ import {
 import ChartCard from "../components/ChartCard";
 import ChartGrid from "../components/ChartGrid";
 import LineChart from "../components/LineChart";
+import TreeMapChart from "../components/TreeMapChart";
 
 type ChartId =
   | "most-sales-employee"
@@ -136,16 +137,11 @@ const Dashboard = () => {
         isFocused={focused}
         onFocus={() => toggleFocus(id)}
       >
-        <LineChart
+        {/* ✅ Yahan LineChart ko replace karein */}
+        <TreeMapChart
           labels={chartData?.labels || []}
-          series={[{
-            label: cardProps.title,
-            data: chartData?.series || [],
-            color: cardProps.color,
-            fill: true,
-          }]}
-          height="100%"
-          showLegend={false}
+          series={chartData?.series || []}
+          color={cardProps.color}
           yPrefix={cardProps.yPrefix}
         />
       </ChartCard>

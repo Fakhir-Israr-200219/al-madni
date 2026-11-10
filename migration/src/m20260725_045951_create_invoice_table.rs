@@ -16,6 +16,7 @@ impl MigrationTrait for Migration {
                     .col(string(Invoice::InvoiceNumber).unique_key())
                     .col(integer_null(Invoice::CustomerId))
                     .col(integer(Invoice::EmployeeId))
+                    .col(integer(Invoice::CompanyId))
                     .col(decimal(Invoice::TotalAmount))
                     .col(decimal(Invoice::DiscountAmount).default(0.0))
                     .col(decimal(Invoice::TaxAmount).default(0.0))
@@ -40,6 +41,14 @@ impl MigrationTrait for Migration {
                             .on_delete(ForeignKeyAction::Restrict)
                             .on_update(ForeignKeyAction::Cascade),
                     )
+                     .foreign_key(
+                        ForeignKey::create()
+                            .name("fk_invoice_company_id")
+                            .from(Invoice::Table, Invoice::CompanyId)
+                            .to(Company::Table, Company::Id)
+                            .on_delete(ForeignKeyAction::Restrict) // Company delete na ho agar invoice ho
+                            .on_update(ForeignKeyAction::Cascade),
+                    )
                     .to_owned(),
             )
             .await
@@ -60,6 +69,7 @@ pub enum Invoice {
     InvoiceNumber,
     CustomerId,
     EmployeeId,
+    CompanyId,
     TotalAmount,
     DiscountAmount,
     TaxAmount,
@@ -80,6 +90,12 @@ pub enum Customer {
 #[derive(DeriveIden)]
 pub enum Employee {
     #[sea_orm(iden = "employee")]
+    Table,
+    Id,
+}
+#[derive(DeriveIden)]
+pub enum Company {
+    #[sea_orm(iden = "company")]
     Table,
     Id,
 }

@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, FromQueryResult, Serialize, Deserialize)]
 pub struct EmployeeResponseDto {
     pub id: i32,
+    pub company_id: i32,      // ✅ Add kiya (Required)
     pub name: String,
     pub email: Option<String>,
     pub phone: Option<String>,
@@ -14,13 +15,15 @@ pub struct EmployeeResponseDto {
     pub created_at: DateTime,
     pub updated_at: Option<DateTime>,
 
-    // Role table se joined field
+    // Joined fields
     pub role_name: Option<String>,
+    pub company_name: Option<String>, // ✅ Add kiya (Company Name ke liye)
 }
 
 // 2. Create Employee DTO
 #[derive(Debug, Deserialize)]
 pub struct CreateEmployeeDto {
+    pub company_id: i32,      // ✅ Add kiya (Required)
     pub name: String,
     pub email: Option<String>,
     pub phone: Option<String>,
@@ -33,6 +36,7 @@ pub struct CreateEmployeeDto {
 #[derive(Debug, Deserialize)]
 pub struct UpdateEmployeeDto {
     pub id: i32,
+    pub company_id: i32,      // ✅ Add kiya (Required)
     pub name: String,
     pub email: Option<String>,
     pub phone: Option<String>,
@@ -44,8 +48,10 @@ pub struct UpdateEmployeeDto {
 // 4. Employee Filter / Query DTO
 #[derive(Debug, Deserialize, Default)]
 pub struct EmployeeFilterDto {
-    pub search: Option<String>,     // Name, Email, ya Phone search
-    pub role_id: Option<i32>,       // Single role-based filtering
-    pub role_ids: Option<Vec<i32>>, // Multiple roles-based filtering
-    pub is_active: Option<bool>,    // Active/Inactive filter
+    pub search: Option<String>,
+    pub company_id: Option<i32>,       // ✅ Add kiya
+    pub company_ids: Option<Vec<i32>>, // ✅ Add kiya
+    pub role_id: Option<i32>,
+    pub role_ids: Option<Vec<i32>>,
+    pub is_active: Option<bool>,
 }

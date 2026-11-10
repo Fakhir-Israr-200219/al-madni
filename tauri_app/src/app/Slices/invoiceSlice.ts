@@ -26,25 +26,27 @@ export interface InvoiceItemModel {
   created_at: string;
 }
 
-// ✅ Updated CreateInvoiceDto — removed paid_amount & payment_method
+// ✅ Updated CreateInvoiceDto — company_id added
 export interface CreateInvoiceDto {
   invoice_number: string;
+  company_id: number; // ✅ Add kiya (Required)
   customer_id?: number | null;
   employee_id: number;
   total_amount: number;
   discount_amount?: number | null;
   tax_amount?: number | null;
   grand_total: number;
-  due_amount?: number | null;          // ✅ Only due_amount
+  due_amount?: number | null;
   status: string;
   items?: InvoiceItemInputDto[] | null;
   created_at?: string | null;
 }
 
-// ✅ Updated UpdateInvoiceDto — removed paid_amount & payment_method
+// ✅ Updated UpdateInvoiceDto — company_id added
 export interface UpdateInvoiceDto {
   id: number;
   invoice_number: string;
+  company_id: number; // ✅ Add kiya (Required)
   customer_id?: number | null;
   employee_id: number;
   total_amount: number;
@@ -54,55 +56,61 @@ export interface UpdateInvoiceDto {
   due_amount?: number | null;
   status: string;
   created_at?: string | null;
-  items?: InvoiceItemInputDto[] | null;   // ✅ NEW — line items update ke liye
+  items?: InvoiceItemInputDto[] | null;
 }
 
-// ✅ Updated InvoiceResponseDto — removed paid_amount & payment_method
+// ✅ Updated InvoiceResponseDto — company_id & company_name added
 export interface InvoiceResponseDto {
   id: number;
   invoice_number: string;
+  company_id: number; // ✅ Add kiya
   customer_id: number | null;
   employee_id: number;
   total_amount: number;
   discount_amount: number;
   tax_amount: number;
   grand_total: number;
-  due_amount: number;                  // ✅ Only due_amount
+  due_amount: number;
   status: string;
   created_at: string;
   updated_at: string | null;
   customer_name: string | null;
   employee_name: string | null;
+  company_name: string | null; // ✅ Add kiya
 }
 
-// ✅ Updated InvoiceWithItemsResponseDto — removed paid_amount & payment_method
+// ✅ Updated InvoiceWithItemsResponseDto — company_id & company_name added
 export interface InvoiceWithItemsResponseDto {
   id: number;
   invoice_number: string;
+  company_id: number; // ✅ Add kiya
   customer_id: number | null;
   employee_id: number;
   total_amount: number;
   discount_amount: number;
   tax_amount: number;
   grand_total: number;
-  due_amount: number;                  // ✅ Only due_amount
+  due_amount: number;
   status: string;
   created_at: string;
   updated_at: string | null;
   customer_name: string | null;
   employee_name: string | null;
+  company_name: string | null; // ✅ Add kiya
   items: InvoiceItemModel[];
 }
 
-// ✅ Updated InvoiceFilterDto — removed payment_method
+// ✅ Updated InvoiceFilterDto — company_id & company_ids added
 export interface InvoiceFilterDto {
   search?: string | null;
   invoice_number?: string | null;
+  company_id?: number | null;       // ✅ Add kiya
+  company_ids?: number[] | null;    // ✅ Add kiya
   customer_id?: number | null;
   customer_ids?: number[] | null;
   employee_id?: number | null;
   employee_ids?: number[] | null;
-  status?: string | null;              // ✅ Only status
+  status?: string | null;
   min_grand_total?: number | null;
   max_grand_total?: number | null;
   date_from?: string | null;
@@ -206,7 +214,7 @@ export const updateInvoice = createAsyncThunk(
         { payload }
       );
       dispatch(fetchAllInvoices(undefined));
-      return response;   // 👈 ab invoice + items dono milenge
+      return response; 
     } catch (error: any) {
       return rejectWithValue(error.message || 'Failed to update invoice');
     }
@@ -322,7 +330,7 @@ const invoiceSlice = createSlice({
       .addCase(updateInvoice.fulfilled, (state, action) => {
         state.loading = false;
         state.statusMsg = 'Invoice updated successfully!';
-        state.selectedInvoiceWithItems = action.payload;   // ✅ updated invoice + items
+        state.selectedInvoiceWithItems = action.payload;
       })
       .addCase(updateInvoice.rejected, (state, action) => {
         state.loading = false;

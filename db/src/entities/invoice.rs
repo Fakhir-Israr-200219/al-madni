@@ -8,6 +8,7 @@ pub struct Model {
     pub id: i32,
     #[sea_orm(unique)]
     pub invoice_number: String,
+    pub company_id: i32, // ✅ Naya Field (Required)
     pub customer_id: Option<i32>,
     pub employee_id: i32,
     pub total_amount: Decimal,
@@ -19,8 +20,16 @@ pub struct Model {
     pub created_at: DateTime,
     pub updated_at: Option<DateTime>,
 }
+
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
 pub enum Relation {
+    // ✅ NEW: Company Relation
+    #[sea_orm(
+        belongs_to = "super::company::Entity",
+        from = "Column::CompanyId",
+        to = "super::company::Column::Id"
+    )]
+    Company,
     #[sea_orm(
         belongs_to = "super::customer::Entity",
         from = "Column::CustomerId",
@@ -35,9 +44,15 @@ pub enum Relation {
     Employee,
     #[sea_orm(has_many = "super::invoice_item::Entity")]
     InvoiceItem,
-    // ✅ NEW
     #[sea_orm(has_many = "super::payment::Entity")]
     Payment,
+}
+
+// ✅ NEW: Company Implementation
+impl Related<super::company::Entity> for Entity {
+    fn to() -> RelationDef {
+        Relation::Company.def()
+    }
 }
 
 impl Related<super::customer::Entity> for Entity {
@@ -58,12 +73,10 @@ impl Related<super::invoice_item::Entity> for Entity {
     }
 }
 
-// ✅ NEW
 impl Related<super::payment::Entity> for Entity {
     fn to() -> RelationDef {
         Relation::Payment.def()
     }
 }
-
 
 impl ActiveModelBehavior for ActiveModel {}

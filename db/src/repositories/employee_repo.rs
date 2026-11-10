@@ -9,7 +9,7 @@ use crate::dtos::employee::{
     CreateEmployeeDto, EmployeeResponseDto, UpdateEmployeeDto,
 };
 use crate::entities::employee::{
-    ActiveModel, Entity as Employee, Model as EmployeeModel,Column as EmployeeColumn
+    ActiveModel, Entity as Employee, Model as EmployeeModel, Column as EmployeeColumn
 };
 
 pub struct EmployeeRepository {
@@ -25,6 +25,7 @@ impl EmployeeRepository {
     pub async fn create(&self, input: CreateEmployeeDto) -> Result<EmployeeModel, DbErr> {
         let new_employee = ActiveModel {
             id: ActiveValue::NotSet,
+            company_id: Set(input.company_id), // ✅ Add kiya
             name: Set(input.name),
             email: Set(input.email),
             phone: Set(input.phone),
@@ -38,14 +39,20 @@ impl EmployeeRepository {
         new_employee.insert(&self.db).await
     }
 
-    // READ (Get All with LEFT JOIN on Role)
+    // READ (Get All with LEFT JOIN on Role AND Company)
     pub async fn get_all(&self) -> Result<Vec<EmployeeResponseDto>, DbErr> {
         Employee::find()
             .column_as(Expr::col((Alias::new("role"), Alias::new("name"))), "role_name")
+            .column_as(Expr::col((Alias::new("company"), Alias::new("name"))), "company_name") // ✅ Company name fetch
             .join_as(
                 JoinType::LeftJoin,
                 crate::entities::employee::Relation::Role.def(),
                 Alias::new("role"),
+            )
+            .join_as(
+                JoinType::LeftJoin,
+                crate::entities::employee::Relation::Company.def(), // ✅ Company join
+                Alias::new("company"),
             )
             .order_by_desc(EmployeeColumn::Id)
             .into_model::<EmployeeResponseDto>()
@@ -53,14 +60,20 @@ impl EmployeeRepository {
             .await
     }
 
-    // READ (Get By ID with LEFT JOIN on Role)
+    // READ (Get By ID with LEFT JOIN on Role AND Company)
     pub async fn get_by_id(&self, id: i32) -> Result<Option<EmployeeResponseDto>, DbErr> {
         Employee::find_by_id(id)
             .column_as(Expr::col((Alias::new("role"), Alias::new("name"))), "role_name")
+            .column_as(Expr::col((Alias::new("company"), Alias::new("name"))), "company_name") // ✅ Company name fetch
             .join_as(
                 JoinType::LeftJoin,
                 crate::entities::employee::Relation::Role.def(),
                 Alias::new("role"),
+            )
+            .join_as(
+                JoinType::LeftJoin,
+                crate::entities::employee::Relation::Company.def(), // ✅ Company join
+                Alias::new("company"),
             )
             .into_model::<EmployeeResponseDto>()
             .one(&self.db)
@@ -76,6 +89,7 @@ impl EmployeeRepository {
 
         match employee {
             Some(mut db_employee) => {
+                db_employee.company_id = Set(input.company_id); // ✅ Add kiya
                 db_employee.name = Set(input.name);
                 db_employee.email = Set(input.email);
                 db_employee.phone = Set(input.phone);

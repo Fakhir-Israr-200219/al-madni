@@ -1,7 +1,8 @@
 make all list desc [x]
 after create any think return back to update [x]
-associate category to company
-invoice be specidfic to the compnay company is root product empolye or anything in invoice is coem from company
+invoice be specidfic to the compnay company is root product empolye or anything in invoice is coem from company [x]
+make emopyee acossiate ko company [x]
+
 make direct print option
 print option only 2 a5 or 14
 if the cutomer have 2 invoices in the same day so print in single a4 invoice 

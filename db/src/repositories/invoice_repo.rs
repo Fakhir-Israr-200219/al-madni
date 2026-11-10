@@ -8,6 +8,7 @@ use sea_orm::prelude::Decimal;
 use crate::dtos::invoice::{CreateInvoiceDto, InvoiceResponseDto, UpdateInvoiceDto};
 use crate::entities::customer::{Column as CustomerColumn, Entity as CustomerEntity};
 use crate::entities::employee::{Column as EmployeeColumn, Entity as EmployeeEntity};
+use crate::entities::company::{Column as CompanyColumn, Entity as CompanyEntity}; // ✅ Company import
 use crate::entities::invoice::{
     ActiveModel, Column as InvoiceColumn, Entity as Invoice, Model as InvoiceModel
 };
@@ -33,6 +34,7 @@ impl InvoiceRepository {
         let new_invoice = ActiveModel {
             id: ActiveValue::NotSet,
             invoice_number: Set(dto.invoice_number),
+            company_id: Set(dto.company_id), // ✅ Add kiya
             customer_id: Set(dto.customer_id),
             employee_id: Set(dto.employee_id),
             total_amount: Set(dto.total_amount),
@@ -48,13 +50,15 @@ impl InvoiceRepository {
         new_invoice.insert(db).await
     }
 
-    // READ ALL (Pure DB fetch without filter logic)
+    // READ ALL
     pub async fn get_all(&self) -> Result<Vec<InvoiceResponseDto>, DbErr> {
         Invoice::find()
             .left_join(CustomerEntity)
             .left_join(EmployeeEntity)
+            .left_join(CompanyEntity) // ✅ Company join
             .column_as(CustomerColumn::Name, "customer_name")
             .column_as(EmployeeColumn::Name, "employee_name")
+            .column_as(CompanyColumn::Name, "company_name") // ✅ Company name fetch
             .order_by_desc(InvoiceColumn::Id)
             .into_model::<InvoiceResponseDto>()
             .all(&self.db)
@@ -65,8 +69,10 @@ impl InvoiceRepository {
         Invoice::find_by_id(id)
             .left_join(CustomerEntity)
             .left_join(EmployeeEntity)
+            .left_join(CompanyEntity) // ✅ Company join
             .column_as(CustomerColumn::Name, "customer_name")
             .column_as(EmployeeColumn::Name, "employee_name")
+            .column_as(CompanyColumn::Name, "company_name") // ✅ Company name fetch
             .into_model::<InvoiceResponseDto>()
             .one(&self.db)
             .await
@@ -77,8 +83,10 @@ impl InvoiceRepository {
             .filter(InvoiceColumn::InvoiceNumber.eq(invoice_number))
             .left_join(CustomerEntity)
             .left_join(EmployeeEntity)
+            .left_join(CompanyEntity) // ✅ Company join
             .column_as(CustomerColumn::Name, "customer_name")
             .column_as(EmployeeColumn::Name, "employee_name")
+            .column_as(CompanyColumn::Name, "company_name") // ✅ Company name fetch
             .into_model::<InvoiceResponseDto>()
             .one(&self.db)
             .await
@@ -94,6 +102,7 @@ impl InvoiceRepository {
         match invoice {
             Some(mut db_invoice) => {
                 db_invoice.invoice_number = Set(dto.invoice_number);
+                db_invoice.company_id = Set(dto.company_id); // ✅ Add kiya
                 db_invoice.customer_id = Set(dto.customer_id);
                 db_invoice.employee_id = Set(dto.employee_id);
                 db_invoice.total_amount = Set(dto.total_amount);

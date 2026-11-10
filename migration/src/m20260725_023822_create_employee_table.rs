@@ -12,6 +12,7 @@ impl MigrationTrait for Migration {
                     .table(Employee::Table)
                     .if_not_exists()
                     .col(pk_auto(Employee::Id))
+                    .col(integer(Employee::CompanyId)) // ✅ Naya Column (Required/NOT NULL)
                     .col(string(Employee::Name))
                     .col(string_null(Employee::Email))
                     .col(string_null(Employee::Phone))
@@ -20,6 +21,16 @@ impl MigrationTrait for Migration {
                     .col(boolean(Employee::IsActive).default(true))
                     .col(timestamp(Employee::CreatedAt).default(Expr::current_timestamp()))
                     .col(timestamp_null(Employee::UpdatedAt))
+                    // ✅ Company Foreign Key
+                    .foreign_key(
+                        ForeignKey::create()
+                            .name("fk_employee_company_id")
+                            .from(Employee::Table, Employee::CompanyId)
+                            .to(Company::Table, Company::Id)
+                            .on_delete(ForeignKeyAction::Restrict) // Company delete na ho agar employee ho
+                            .on_update(ForeignKeyAction::Cascade),
+                    )
+                    // ✅ Role Foreign Key
                     .foreign_key(
                         ForeignKey::create()
                             .name("fk_employee_role_id")
@@ -45,6 +56,7 @@ pub enum Employee {
     #[sea_orm(iden = "employee")] // Singular table name
     Table,
     Id,
+    CompanyId, // ✅ Add kiya
     Name,
     Email,
     Phone,
@@ -58,6 +70,14 @@ pub enum Employee {
 #[derive(DeriveIden)]
 pub enum Role {
     #[sea_orm(iden = "role")] // Singular referenced table
+    Table,
+    Id,
+}
+
+// ✅ Add Company Enum
+#[derive(DeriveIden)]
+pub enum Company {
+    #[sea_orm(iden = "company")]
     Table,
     Id,
 }

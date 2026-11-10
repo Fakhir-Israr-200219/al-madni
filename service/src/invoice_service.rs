@@ -27,6 +27,11 @@ impl InvoiceService {
             ));
         }
 
+        // ✅ Company ID Validation
+        if dto.company_id <= 0 {
+            return Err(AppError::Validation("Invalid company ID!".to_owned()));
+        }
+
         if dto.employee_id <= 0 {
             return Err(AppError::Validation("Invalid employee ID!".to_owned()));
         }
@@ -70,6 +75,11 @@ impl InvoiceService {
             return Err(AppError::Validation(
                 "Invoice number cannot be empty!".to_owned(),
             ));
+        }
+
+        // ✅ Company ID Validation
+        if dto.company_id <= 0 {
+            return Err(AppError::Validation("Invalid company ID!".to_owned()));
         }
 
         if dto.employee_id <= 0 {
@@ -126,6 +136,7 @@ impl InvoiceService {
 
         let input = CreateInvoiceDto {
             invoice_number: dto.invoice_number,
+            company_id: dto.company_id, // ✅ Add kiya
             customer_id: dto.customer_id,
             employee_id: dto.employee_id,
             total_amount: dto.total_amount,
@@ -134,15 +145,13 @@ impl InvoiceService {
             grand_total: dto.grand_total,
             due_amount: dto.due_amount,
             status: dto.status,
-            items: dto.items, // <-- Missing field added here
+            items: dto.items,
             created_at: Some(created_at.to_string()),
         };
 
-        // DB connection parameter pass kar rahe hain (pehla argument)
         let db = self.repos.invoice.get_db();
         let invoice = self.repos.invoice.create(db, input).await?;
 
-        // Agar payload me line items pass kiye gaye hain to bulk insert kar do
         if let Some(items) = items_option {
             if !items.is_empty() {
                 let item_inputs: Vec<CreateInvoiceItemInput> = items
@@ -202,7 +211,7 @@ impl InvoiceService {
 
         if let Some(f) = filter {
             invoices.retain(|inv| {
-                // Search in multiple fields
+                // Search in multiple fields (including company name)
                 if let Some(ref search) = f.search {
                     let term = search.to_lowercase();
                     let match_inv = inv.invoice_number.to_lowercase().contains(&term);
@@ -215,8 +224,12 @@ impl InvoiceService {
                         .employee_name
                         .as_ref()
                         .map_or(false, |e| e.to_lowercase().contains(&term));
+                    let match_comp = inv
+                        .company_name
+                        .as_ref()
+                        .map_or(false, |c| c.to_lowercase().contains(&term)); // ✅ Add kiya
 
-                    if !(match_inv || match_st || match_cust || match_emp) {
+                    if !(match_inv || match_st || match_cust || match_emp || match_comp) {
                         return false;
                     }
                 }
@@ -228,6 +241,20 @@ impl InvoiceService {
                             .to_lowercase()
                             .contains(&inv_no.to_lowercase())
                     {
+                        return false;
+                    }
+                }
+
+                // ✅ Company ID Filter
+                if let Some(company_id) = f.company_id {
+                    if inv.company_id != company_id {
+                        return false;
+                    }
+                }
+
+                // ✅ Company IDs Filter
+                if let Some(ref company_ids) = f.company_ids {
+                    if !company_ids.is_empty() && !company_ids.contains(&inv.company_id) {
                         return false;
                     }
                 }
@@ -278,11 +305,11 @@ impl InvoiceService {
                         return false;
                     }
                 }
-                // ✅ NEW: Date filters
+
                 if let Some(ref date_from) = f.date_from {
                     if !date_from.trim().is_empty() {
                         if let Ok(parsed_date) = NaiveDate::parse_from_str(date_from, "%Y-%m-%d") {
-                            let inv_date = inv.created_at.date(); // ✅ FIXED: direct .date()
+                            let inv_date = inv.created_at.date();
                             if inv_date < parsed_date {
                                 return false;
                             }
@@ -290,11 +317,10 @@ impl InvoiceService {
                     }
                 }
 
-                // Date To filter
                 if let Some(ref date_to) = f.date_to {
                     if !date_to.trim().is_empty() {
                         if let Ok(parsed_date) = NaiveDate::parse_from_str(date_to, "%Y-%m-%d") {
-                            let inv_date = inv.created_at.date(); // ✅ FIXED: direct .date()
+                            let inv_date = inv.created_at.date();
                             if inv_date > parsed_date {
                                 return false;
                             }
@@ -364,7 +390,6 @@ impl InvoiceService {
         let items_option = dto.items.clone();
         let invoice_id = dto.id;
 
-        // Invoice update (result directly use nahi karenge, neeche fresh fetch karenge)
         let _updated_invoice = self.repos.invoice.update(dto).await?;
 
         if let Some(items) = items_option {
@@ -392,7 +417,6 @@ impl InvoiceService {
             }
         }
 
-        // ✅ Fresh invoice + items DB se fetch karke return
         self.fetch_invoice_with_line_items(invoice_id).await
     }
 
@@ -412,7 +436,7 @@ impl InvoiceService {
 
         Ok(())
     }
-     // ✅ Ye function add karo taake command database access kar sake
+
     pub fn get_db(&self) -> &sea_orm::DatabaseConnection {
         self.repos.invoice.get_db()
     }

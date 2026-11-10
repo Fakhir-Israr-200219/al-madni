@@ -76,6 +76,7 @@ impl PaymentService {
         let update_dto = UpdateInvoiceDto {
             id: invoice.id,
             invoice_number: invoice.invoice_number,
+            company_id: invoice.company_id, // ✅ Add kiya (Required field)
             customer_id: invoice.customer_id,
             employee_id: invoice.employee_id,
             total_amount: invoice.total_amount,

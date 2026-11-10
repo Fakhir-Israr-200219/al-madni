@@ -22,6 +22,7 @@ pub struct InvoiceItemInputDto {
 #[derive(Debug, Deserialize, Serialize, Clone)]
 pub struct CreateInvoiceDto {
     pub invoice_number: String,
+    pub company_id: i32, // ✅ Add kiya
     pub customer_id: Option<i32>,
     pub employee_id: i32,
     pub total_amount: Decimal,
@@ -38,6 +39,7 @@ pub struct CreateInvoiceDto {
 pub struct UpdateInvoiceDto {
     pub id: i32,
     pub invoice_number: String,
+    pub company_id: i32, // ✅ Add kiya
     pub customer_id: Option<i32>,
     pub employee_id: i32,
     pub total_amount: Decimal,
@@ -56,6 +58,7 @@ pub struct UpdateInvoiceDto {
 pub struct InvoiceResponseDto {
     pub id: i32,
     pub invoice_number: String,
+    pub company_id: i32, // ✅ Add kiya
     pub customer_id: Option<i32>,
     pub employee_id: i32,
     pub total_amount: Decimal,
@@ -68,6 +71,7 @@ pub struct InvoiceResponseDto {
     pub updated_at: Option<DateTime>,
     pub customer_name: Option<String>,
     pub employee_name: Option<String>,
+    pub company_name: Option<String>, // ✅ Add kiya (taake frontend pe dikh sake)
 }
 
 #[derive(Debug, Serialize)]
@@ -81,6 +85,8 @@ pub struct InvoiceWithItemsResponseDto {
 pub struct InvoiceFilterDto {
     pub search: Option<String>,
     pub invoice_number: Option<String>,
+    pub company_id: Option<i32>,      // ✅ Add kiya (Filter ke liye)
+    pub company_ids: Option<Vec<i32>>, // ✅ Add kiya (Filter ke liye)
     pub customer_id: Option<i32>,
     pub customer_ids: Option<Vec<i32>>,
     pub employee_id: Option<i32>,

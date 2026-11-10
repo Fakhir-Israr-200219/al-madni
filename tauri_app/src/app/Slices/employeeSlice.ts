@@ -5,6 +5,7 @@ import { invoke } from '@tauri-apps/api/core';
 
 export interface EmployeeResponseDto {
   id: number;
+  company_id: number; // ✅ Add kiya
   name: string;
   email: string | null;
   phone: string | null;
@@ -13,10 +14,14 @@ export interface EmployeeResponseDto {
   is_active: boolean;
   created_at: string;
   updated_at: string | null;
-  role_name: string | null; // Role table se joined field
+  
+  // Joined fields
+  role_name: string | null; 
+  company_name: string | null; // ✅ Add kiya
 }
 
 export interface CreateEmployeeDto {
+  company_id: number; // ✅ Add kiya (Required)
   name: string;
   email?: string | null;
   phone?: string | null;
@@ -27,6 +32,7 @@ export interface CreateEmployeeDto {
 
 export interface UpdateEmployeeDto {
   id: number;
+  company_id: number; // ✅ Add kiya (Required)
   name: string;
   email?: string | null;
   phone?: string | null;
@@ -37,6 +43,8 @@ export interface UpdateEmployeeDto {
 
 export interface EmployeeFilterDto {
   search?: string | null;
+  company_id?: number | null;      // ✅ Add kiya
+  company_ids?: number[] | null;   // ✅ Add kiya
   role_id?: number | null;
   role_ids?: number[] | null;
   is_active?: boolean | null;
@@ -84,7 +92,7 @@ export const fetchEmployeeById = createAsyncThunk(
   }
 );
 
-// 3. Create Employee (Re-fetches fresh joined list afterwards for role_name)
+// 3. Create Employee
 export const createEmployee = createAsyncThunk(
   'employee/create',
   async (payload: CreateEmployeeDto, { dispatch, rejectWithValue }) => {
@@ -98,7 +106,7 @@ export const createEmployee = createAsyncThunk(
   }
 );
 
-// 4. Update Employee (Re-fetches fresh joined list afterwards)
+// 4. Update Employee
 export const updateEmployee = createAsyncThunk(
   'employee/update',
   async (payload: UpdateEmployeeDto, { dispatch, rejectWithValue }) => {

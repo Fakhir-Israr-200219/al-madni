@@ -13,6 +13,7 @@ import {
 import { fetchAllCustomers } from "../../app/Slices/customerSlice";
 import { fetchAllEmployees } from "../../app/Slices/employeeSlice";
 import { fetchAllProducts } from "../../app/Slices/productSlice";
+import { fetchCompanies } from "../../app/Slices/companySlice"; // ✅ Company fetch
 import { showToast } from "../../app/Slices/toastSlice";
 import MultiSelect from "../../components/MultiSelect";
 import InvoicePrintable, { PaperSize } from "./InvoicePrintable";
@@ -37,12 +38,14 @@ import {
     FaToggleOn,
     FaPrint,
     FaSpinner,
-    FaCalendarAlt
+    FaCalendarAlt,
+    FaBuilding, // ✅ Company Icon
 } from "react-icons/fa";
 
 interface ColumnVisibility {
     id: boolean;
     invoice_number: boolean;
+    company: boolean; // ✅ Add kiya
     customer: boolean;
     employee: boolean;
     amounts: boolean;
@@ -55,6 +58,7 @@ interface ColumnVisibility {
 const DEFAULT_COLUMNS: ColumnVisibility = {
     id: true,
     invoice_number: true,
+    company: true, // ✅ Default true
     customer: true,
     employee: true,
     amounts: true,
@@ -93,6 +97,7 @@ const Invoice_List: React.FC = () => {
     const { customers } = useSelector((state: RootState) => state.customer);
     const { employees } = useSelector((state: RootState) => state.employee);
     const { products } = useSelector((state: RootState) => state.product);
+    const { companies } = useSelector((state: RootState) => state.company); // ✅ Company State
 
     // Local States
     const [perPage, setPerPage] = useState<number>(20);
@@ -104,6 +109,7 @@ const Invoice_List: React.FC = () => {
 
     // Filter States
     const [filterInvoiceNumber, setFilterInvoiceNumber] = useState<string>("");
+    const [filterCompanyIds, setFilterCompanyIds] = useState<number[]>([]); // ✅ Company Filter
     const [filterCustomerIds, setFilterCustomerIds] = useState<number[]>([]);
     const [filterEmployeeIds, setFilterEmployeeIds] = useState<number[]>([]);
     const [filterPaymentMethod, setFilterPaymentMethod] = useState<string>("");
@@ -133,7 +139,8 @@ const Invoice_List: React.FC = () => {
     useEffect(() => {
         dispatch(fetchAllCustomers());
         dispatch(fetchAllEmployees());
-    }, [dispatch]);
+        if (companies.length === 0) dispatch(fetchCompanies()); // ✅ Fetch Companies
+    }, [dispatch, companies.length]);
 
     /* ---------- Print Logic (unchanged) ---------- */
     const [printingId, setPrintingId] = useState<number | null>(null);
@@ -222,6 +229,7 @@ const Invoice_List: React.FC = () => {
         const filter: InvoiceFilterDto = {};
         if (search.trim()) filter.search = search.trim();
         if (filterInvoiceNumber.trim()) filter.invoice_number = filterInvoiceNumber.trim();
+        if (filterCompanyIds.length > 0) filter.company_ids = filterCompanyIds; // ✅ Add Company IDs
         if (filterCustomerIds.length > 0) filter.customer_ids = filterCustomerIds;
         if (filterEmployeeIds.length > 0) filter.employee_ids = filterEmployeeIds;
         if (filterStatus) filter.status = filterStatus;
@@ -237,8 +245,8 @@ const Invoice_List: React.FC = () => {
 
         return () => clearTimeout(handle);
     }, [
-        dispatch, search, filterInvoiceNumber, filterCustomerIds,
-        filterEmployeeIds, filterPaymentMethod, filterStatus,
+        dispatch, search, filterInvoiceNumber, filterCompanyIds,
+        filterCustomerIds, filterEmployeeIds, filterPaymentMethod, filterStatus,
         filterMinGrandTotal, filterMaxGrandTotal, filterDateFrom, filterDateTo,
     ]);
 
@@ -246,6 +254,7 @@ const Invoice_List: React.FC = () => {
         setSearch("");
         setSearchId("");
         setFilterInvoiceNumber("");
+        setFilterCompanyIds([]); // ✅ Reset
         setFilterCustomerIds([]);
         setFilterEmployeeIds([]);
         setFilterPaymentMethod("");
@@ -287,7 +296,7 @@ const Invoice_List: React.FC = () => {
     };
 
     const activeFilterCount =
-        (filterInvoiceNumber ? 1 : 0) + filterCustomerIds.length + filterEmployeeIds.length +
+        (filterInvoiceNumber ? 1 : 0) + filterCompanyIds.length + filterCustomerIds.length + filterEmployeeIds.length +
         (filterPaymentMethod ? 1 : 0) + (filterStatus ? 1 : 0) + (filterMinGrandTotal ? 1 : 0) +
         (filterMaxGrandTotal ? 1 : 0) + (filterDateFrom ? 1 : 0) + (filterDateTo ? 1 : 0);
 
@@ -297,10 +306,11 @@ const Invoice_List: React.FC = () => {
             return;
         }
 
-        const headers = ["ID", "Invoice Number", "Customer", "Employee", "Total Amount", "Discount", "Tax", "Grand Total", "Due", "Status", "Created At"];
+        const headers = ["ID", "Invoice Number", "Company", "Customer", "Employee", "Total Amount", "Discount", "Tax", "Grand Total", "Due", "Status", "Created At"]; // ✅ Add Company
         const rows = filteredInvoices.map((inv) => [
             inv.id,
             `"${inv.invoice_number.replace(/"/g, '""')}"`,
+            `"${(inv.company_name || "N/A").replace(/"/g, '""')}"`, // ✅ Add Company
             `"${(inv.customer_name || "Walk-in").replace(/"/g, '""')}"`,
             `"${(inv.employee_name || "N/A").replace(/"/g, '""')}"`,
             toNum(inv.total_amount), toNum(inv.discount_amount), toNum(inv.tax_amount),
@@ -372,7 +382,7 @@ const Invoice_List: React.FC = () => {
                             <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-xs" />
                             <input
                                 type="text"
-                                placeholder="Invoice #, Customer, Employee..."
+                                placeholder="Invoice #, Customer, Employee, Company..."
                                 value={search}
                                 onChange={(e) => handleSearchChange(e.target.value)}
                                 className={inputClass}
@@ -466,13 +476,29 @@ const Invoice_List: React.FC = () => {
                                 </div>
                             </div>
 
+                            {/* ✅ Company MultiSelect */}
                             <div className="flex flex-col gap-1 w-full">
-                                <MultiSelect label="Customer" icon={<FaUser className="text-xs" />} options={customers.map((c: any) => ({ id: c.id, name: c.name }))} selected={filterCustomerIds} onChange={setFilterCustomerIds} placeholder="All Customers" />
+                                <MultiSelect 
+                                    label="Company" 
+                                    icon={<FaBuilding className="text-xs" />} 
+                                    options={companies.map((c: any) => ({ id: c.id, name: c.name }))} 
+                                    selected={filterCompanyIds} 
+                                    onChange={setFilterCompanyIds} 
+                                    placeholder="All Companies" 
+                                />
                             </div>
 
                             <div className="flex flex-col gap-1 w-full">
+                                <MultiSelect label="Customer" icon={<FaUser className="text-xs" />} options={customers.map((c: any) => ({ id: c.id, name: c.name }))} selected={filterCustomerIds} onChange={setFilterCustomerIds} placeholder="All Customers" />
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
+                            <div className="flex flex-col gap-1 w-full">
                                 <MultiSelect label="Employee" icon={<FaUserTie className="text-xs" />} options={employees.map((e: any) => ({ id: e.id, name: e.name }))} selected={filterEmployeeIds} onChange={setFilterEmployeeIds} placeholder="All Employees" />
                             </div>
+                            <div className="hidden md:block"></div>
+                            <div className="hidden md:block"></div>
                         </div>
                     </div>
                 )}
@@ -496,6 +522,15 @@ const Invoice_List: React.FC = () => {
                                 Total: {filterMinGrandTotal || "0"} – {filterMaxGrandTotal || "∞"} <button onClick={() => { setFilterMinGrandTotal(""); setFilterMaxGrandTotal(""); }} className="hover:text-indigo-900 dark:hover:text-indigo-200 cursor-pointer"><FaTimes className="text-[8px]" /></button>
                             </span>
                         )}
+                        {/* ✅ Company Chips */}
+                        {filterCompanyIds.map((id) => {
+                            const comp = companies.find((c: any) => c.id === id);
+                            return (
+                                <span key={`comp-${id}`} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-medium dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-900/50">
+                                    Comp: {comp?.name || id} <button onClick={() => setFilterCompanyIds((prev) => prev.filter((x) => x !== id))} className="hover:text-emerald-900 dark:hover:text-emerald-200 cursor-pointer"><FaTimes className="text-[8px]" /></button>
+                                </span>
+                            );
+                        })}
                         {filterCustomerIds.map((id) => {
                             const cust = customers.find((c: any) => c.id === id);
                             return (
@@ -586,6 +621,7 @@ const Invoice_List: React.FC = () => {
                             <tr className="bg-main-bg/50 border-b border-border-col text-[11px] font-semibold text-text-muted uppercase tracking-wider">
                                 {visibleColumns.id && <th className="py-3 px-4 w-16">ID</th>}
                                 {visibleColumns.invoice_number && <th className="py-3 px-4">Invoice #</th>}
+                                {visibleColumns.company && <th className="py-3 px-4">Company</th>} {/* ✅ Company Column */}
                                 {visibleColumns.customer && <th className="py-3 px-4">Customer</th>}
                                 {visibleColumns.employee && <th className="py-3 px-4">Employee</th>}
                                 {visibleColumns.amounts && <th className="py-3 px-4">Grand Total / Due</th>}
@@ -612,6 +648,14 @@ const Invoice_List: React.FC = () => {
                                                         </div>
                                                         <p className="font-semibold text-text-main leading-tight font-mono">{inv.invoice_number}</p>
                                                     </div>
+                                                </td>
+                                            )}
+                                            {visibleColumns.company && (
+                                                <td className="py-3 px-4">
+                                                    <span className="flex items-center gap-1 text-[11px] font-medium text-text-main">
+                                                        <FaBuilding className="text-text-muted text-[10px]" />
+                                                        {inv.company_name || "N/A"}
+                                                    </span>
                                                 </td>
                                             )}
                                             {visibleColumns.customer && (<td className="py-3 px-4">{inv.customer_name || "Walk-in"}</td>)}

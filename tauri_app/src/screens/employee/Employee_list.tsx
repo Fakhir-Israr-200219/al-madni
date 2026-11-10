@@ -7,6 +7,7 @@ import {
   fetchEmployeeById,
 } from "../../app/Slices/employeeSlice";
 import { fetchAllRoles } from "../../app/Slices/roleSlice";
+import { fetchCompanies } from "../../app/Slices/companySlice"; // ✅ Company fetch
 import {
   FaSearch,
   FaColumns,
@@ -24,11 +25,13 @@ import {
   FaEnvelope,
   FaPhone,
   FaKey,
+  FaBuilding, // ✅ Company icon
 } from "react-icons/fa";
 
 interface ColumnVisibility {
   id: boolean;
   name: boolean;
+  company: boolean; // ✅ Add kiya
   email: boolean;
   phone: boolean;
   role: boolean;
@@ -40,6 +43,7 @@ interface ColumnVisibility {
 const DEFAULT_COLUMNS: ColumnVisibility = {
   id: true,
   name: true,
+  company: true, // ✅ Default true
   email: true,
   phone: true,
   role: true,
@@ -55,11 +59,13 @@ const Employee_List = () => {
   // Redux States
   const { employees, loading } = useSelector((state: RootState) => state.employee);
   const { roles } = useSelector((state: RootState) => state.role);
+  const { companies } = useSelector((state: RootState) => state.company); // ✅ Company State
 
   // Local States
   const [perPage, setPerPage] = useState<number>(20);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [search, setSearch] = useState<string>("");
+  const [selectedCompanyId, setSelectedCompanyId] = useState<string>(""); // ✅ Company Filter
   const [selectedRoleId, setSelectedRoleId] = useState<string>("");
   const [selectedStatus, setSelectedStatus] = useState<string>("");
   const [searchId, setSearchId] = useState<string>("");
@@ -87,10 +93,9 @@ const Employee_List = () => {
   // Initial Data Fetch
   useEffect(() => {
     dispatch(fetchAllEmployees(undefined));
-    if (roles.length === 0) {
-      dispatch(fetchAllRoles());
-    }
-  }, [dispatch]);
+    if (roles.length === 0) dispatch(fetchAllRoles());
+    if (companies.length === 0) dispatch(fetchCompanies()); // ✅ Fetch Companies
+  }, [dispatch, roles.length, companies.length]);
 
   const handleSearchChange = (val: string) => {
     setSearch(val);
@@ -123,7 +128,11 @@ const Employee_List = () => {
         emp.name.toLowerCase().includes(query) ||
         (emp.email && emp.email.toLowerCase().includes(query)) ||
         (emp.phone && emp.phone.toLowerCase().includes(query)) ||
-        (emp.role_name && emp.role_name.toLowerCase().includes(query));
+        (emp.role_name && emp.role_name.toLowerCase().includes(query)) ||
+        (emp.company_name && emp.company_name.toLowerCase().includes(query)); // ✅ Search company name
+
+      const matchesCompany =
+        !selectedCompanyId || emp.company_id === Number(selectedCompanyId); // ✅ Company Filter
 
       const matchesRole =
         !selectedRoleId || emp.role_id === Number(selectedRoleId);
@@ -132,9 +141,9 @@ const Employee_List = () => {
         !selectedStatus ||
         (selectedStatus === "active" ? emp.is_active : !emp.is_active);
 
-      return matchesSearch && matchesRole && matchesStatus;
+      return matchesSearch && matchesCompany && matchesRole && matchesStatus;
     });
-  }, [employees, searchedEmployee, search, selectedRoleId, selectedStatus]);
+  }, [employees, searchedEmployee, search, selectedCompanyId, selectedRoleId, selectedStatus]);
 
   // Pagination Logic
   const totalPages = Math.ceil(filteredEmployees.length / perPage) || 1;
@@ -154,10 +163,11 @@ const Employee_List = () => {
       return;
     }
 
-    const headers = ["ID", "Name", "Email", "Phone", "Role", "PIN Code", "Status"];
+    const headers = ["ID", "Name", "Company", "Email", "Phone", "Role", "PIN Code", "Status"]; // ✅ Add Company
     const rows = filteredEmployees.map((e) => [
       e.id,
       `"${e.name.replace(/"/g, '""')}"`,
+      `"${(e.company_name || "N/A").replace(/"/g, '""')}"`, // ✅ Add Company Name
       `"${(e.email || "N/A").replace(/"/g, '""')}"`,
       `"${(e.phone || "N/A").replace(/"/g, '""')}"`,
       `"${(e.role_name || "Unassigned").replace(/"/g, '""')}"`,
@@ -202,18 +212,18 @@ const Employee_List = () => {
         </button>
       </div>
 
-      {/* 2. FILTER CARD (Structured 3-Column Grid) */}
+      {/* 2. FILTER CARD */}
       <div className="bg-card-bg rounded-xl p-3 shadow-xs border border-border-col space-y-3 w-full">
         {/* ROW 1: General Filters */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 w-full">
           {/* Field 1: Search Text */}
-          <div className="flex flex-col gap-1 w-full">
+          <div className="flex flex-col gap-1 w-full md:col-span-2">
             <label className="text-[11px] font-semibold text-text-muted">Search Text:</label>
             <div className="relative w-full">
               <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-xs" />
               <input
                 type="text"
-                placeholder="Name, Email, Phone..."
+                placeholder="Name, Email, Phone, Company..."
                 value={search}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 className={inputClass}
@@ -230,7 +240,27 @@ const Employee_List = () => {
             </div>
           </div>
 
-          {/* Field 2: Role Filter */}
+          {/* Field 2: Company Filter */}
+          <div className="flex flex-col gap-1 w-full">
+            <label className="text-[11px] font-semibold text-text-muted">Company Filter:</label>
+            <select
+              value={selectedCompanyId}
+              onChange={(e) => {
+                setSelectedCompanyId(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="w-full px-2.5 py-1.5 bg-input-bg border border-border-col rounded-lg text-xs text-text-main font-medium outline-none focus:border-orange-500 transition-all cursor-pointer"
+            >
+              <option value="">All Companies</option>
+              {companies.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Field 3: Role Filter */}
           <div className="flex flex-col gap-1 w-full">
             <label className="text-[11px] font-semibold text-text-muted">Role Filter:</label>
             <select
@@ -249,8 +279,11 @@ const Employee_List = () => {
               ))}
             </select>
           </div>
+        </div>
 
-          {/* Field 3: Status Filter */}
+        {/* ROW 2: Status & Employee ID */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 w-full pt-1 border-t border-border-col">
+          {/* Status */}
           <div className="flex flex-col gap-1 w-full">
             <label className="text-[11px] font-semibold text-text-muted">Status Filter:</label>
             <select
@@ -266,11 +299,9 @@ const Employee_List = () => {
               <option value="inactive">Inactive Only</option>
             </select>
           </div>
-        </div>
 
-        {/* ROW 2: Employee ID Filter */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full pt-1 border-t border-border-col">
-          <form onSubmit={handleSearchById} className="flex flex-col gap-1 w-full">
+          {/* Employee ID Search */}
+          <form onSubmit={handleSearchById} className="flex flex-col gap-1 w-full md:col-span-2">
             <label className="text-[11px] font-semibold text-text-muted">Employee ID:</label>
             <div className="relative w-full">
               <FaHashtag className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-xs" />
@@ -285,7 +316,6 @@ const Employee_List = () => {
           </form>
 
           <div className="hidden md:block"></div>
-          <div className="hidden md:block"></div>
         </div>
 
         {/* ROW 3: Action Buttons */}
@@ -294,6 +324,7 @@ const Employee_List = () => {
             type="button"
             onClick={() => {
               setSearch("");
+              setSelectedCompanyId(""); // ✅ Reset Company
               setSelectedRoleId("");
               setSelectedStatus("");
               setSearchId("");
@@ -402,6 +433,7 @@ const Employee_List = () => {
               <tr className="bg-main-bg/50 border-b border-border-col text-text-muted text-[10px] font-bold uppercase tracking-wider">
                 {visibleColumns.id && <th className="px-4 py-2.5">ID</th>}
                 {visibleColumns.name && <th className="px-4 py-2.5">Employee</th>}
+                {visibleColumns.company && <th className="px-4 py-2.5">Company</th>} {/* ✅ Company Column */}
                 {visibleColumns.email && <th className="px-4 py-2.5">Email</th>}
                 {visibleColumns.phone && <th className="px-4 py-2.5">Phone</th>}
                 {visibleColumns.role && <th className="px-4 py-2.5">Role</th>}
@@ -431,6 +463,16 @@ const Employee_List = () => {
                         <FaUserTie className="text-orange-500 text-xs" />
                         {emp.name}
                       </div>
+                    </td>
+                  )}
+
+                  {/* COMPANY */}
+                  {visibleColumns.company && (
+                    <td className="px-4 py-2.5">
+                      <span className="flex items-center gap-1 text-[11px] font-medium text-text-main">
+                        <FaBuilding className="text-text-muted text-[10px]" />
+                        {emp.company_name || "N/A"}
+                      </span>
                     </td>
                   )}
 

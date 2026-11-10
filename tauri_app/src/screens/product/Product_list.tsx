@@ -315,65 +315,10 @@ const Product_List: React.FC = () => {
           </button>
         </div>
 
-        {/* ROW 2 & 3 — More Filters */}
+        {/* ROW 2 & 3 — More Filters (Sirf MultiSelect ab yahan hai) */}
         {showMoreFilters && (
           <div className="space-y-3 w-full pt-1 border-t border-border-col">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
-              <div className="flex flex-col gap-1 w-full">
-                <label className="text-[11px] font-semibold text-text-muted flex items-center gap-1.5">
-                  <FaBuilding className="text-text-muted text-[10px]" /> Company:
-                </label>
-                <select
-                  value={filterCompanyIds.length === 1 ? filterCompanyIds[0] : ""}
-                  onChange={(e) =>
-                    setFilterCompanyIds(e.target.value ? [Number(e.target.value)] : [])
-                  }
-                  className="w-full px-3 py-1.5 bg-input-bg border border-border-col rounded-lg text-xs text-text-main outline-none focus:border-orange-500 transition-all cursor-pointer"
-                >
-                  <option value="">{filterCompanyIds.length > 1 ? "Multiple selected" : "All Companies"}</option>
-                  {companies.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex flex-col gap-1 w-full">
-                <label className="text-[11px] font-semibold text-text-muted flex items-center gap-1.5">
-                  <FaTag className="text-text-muted text-[10px]" /> Brand:
-                </label>
-                <select
-                  value={filterBrandIds.length === 1 ? filterBrandIds[0] : ""}
-                  onChange={(e) =>
-                    setFilterBrandIds(e.target.value ? [Number(e.target.value)] : [])
-                  }
-                  className="w-full px-3 py-1.5 bg-input-bg border border-border-col rounded-lg text-xs text-text-main outline-none focus:border-orange-500 transition-all cursor-pointer"
-                >
-                  <option value="">{filterBrandIds.length > 1 ? "Multiple selected" : "All Brands"}</option>
-                  {brands.map((b) => (
-                    <option key={b.id} value={b.id}>{b.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex flex-col gap-1 w-full">
-                <label className="text-[11px] font-semibold text-text-muted flex items-center gap-1.5">
-                  <FaLayerGroup className="text-text-muted text-[10px]" /> Category:
-                </label>
-                <select
-                  value={filterCategoryIds.length === 1 ? filterCategoryIds[0] : ""}
-                  onChange={(e) =>
-                    setFilterCategoryIds(e.target.value ? [Number(e.target.value)] : [])
-                  }
-                  className="w-full px-3 py-1.5 bg-input-bg border border-border-col rounded-lg text-xs text-text-main outline-none focus:border-orange-500 transition-all cursor-pointer"
-                >
-                  <option value="">{filterCategoryIds.length > 1 ? "Multiple selected" : "All Categories"}</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
+            {/* ✅ Sirf MultiSelect rakha hai, single dropdowns remove kar diye hain */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
               <MultiSelect
                 label="Company"

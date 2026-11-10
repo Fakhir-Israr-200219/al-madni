@@ -6,7 +6,7 @@ use sea_orm::{
 };
 
 use crate::dtos::product::{CreateProductDto, ProductResponseDto, UpdateProductDto};
-use crate::entities::product::{ActiveModel, Entity as Product, Model as ProductModel};
+use crate::entities::product::{ActiveModel, Entity as Product, Model as ProductModel,Column as ProductColumn};
 
 pub struct ProductRepository {
     db: DatabaseConnection,
@@ -72,6 +72,8 @@ impl ProductRepository {
                 crate::entities::product::Relation::Category.def(),
                 Alias::new("category"),
             )
+            // ✅ Yahan Descending order lagaya
+            .order_by_desc(ProductColumn::Id)
             .into_model::<ProductResponseDto>()
             .all(&self.db)
             .await

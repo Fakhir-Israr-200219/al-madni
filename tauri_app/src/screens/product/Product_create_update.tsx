@@ -115,38 +115,43 @@ const Product_create_update: React.FC = () => {
       : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
 
-  const handleSave = async (e?: FormEvent) => {
+    const handleSave = async (e?: FormEvent) => {
     if (e) e.preventDefault();
     setTouched(true);
 
     if (!name.trim() || costPrice === "" || sellingPrice === "") return;
 
-    let imagePath = uploadedImagePath || imageUrl;
-
-    // ✅ Sirf ek baar upload karein
-    if (selectedImagePath) {
-      imagePath = await uploadProductImage(selectedImagePath, imageFileName);
-    }
-
-    const payload = {
-      name: name.trim(),
-      sku: sku.trim() || null,
-      barcode: barcode.trim() || null,
-      description: description.trim() || null,
-      cost_price: Number(costPrice),
-      selling_price: Number(sellingPrice),
-      quantity: Number(quantity) || 0,
-      min_stock_alert: minStockAlert !== "" ? Number(minStockAlert) : null,
-      unit: unit.trim() || null,
-      image_url: imagePath,
-      is_active: isActive,
-      brand_id: brandId !== "" ? Number(brandId) : null,
-      company_id: companyId !== "" ? Number(companyId) : null,
-      category_id: categoryId !== "" ? Number(categoryId) : null,
-    };
+    // ✅ Loading state (taake double click na ho)
+    // Agar aapke paas isSubmitting state nahi hai, toh aap loading state use kar sakte hain
+    if (loading) return; 
 
     try {
+      let imagePath = uploadedImagePath || imageUrl;
+
+      // ✅ Sirf ek baar upload karein
+      if (selectedImagePath) {
+        imagePath = await uploadProductImage(selectedImagePath, imageFileName);
+      }
+
+      const payload = {
+        name: name.trim(),
+        sku: sku.trim() || null,
+        barcode: barcode.trim() || null,
+        description: description.trim() || null,
+        cost_price: Number(costPrice),
+        selling_price: Number(sellingPrice),
+        quantity: Number(quantity) || 0,
+        min_stock_alert: minStockAlert !== "" ? Number(minStockAlert) : null,
+        unit: unit.trim() || null,
+        image_url: imagePath,
+        is_active: isActive,
+        brand_id: brandId !== "" ? Number(brandId) : null,
+        company_id: companyId !== "" ? Number(companyId) : null,
+        category_id: categoryId !== "" ? Number(categoryId) : null,
+      };
+
       if (isEdit && id) {
+        // ✅ Update Case
         await dispatch(updateProduct({ id: Number(id), ...payload })).unwrap();
         dispatch(
           showToast({
@@ -154,16 +159,28 @@ const Product_create_update: React.FC = () => {
             message: "Product updated successfully!",
           })
         );
+        // Page par hi rahega, navigate nahi karega
+
       } else {
-        await dispatch(createProduct(payload)).unwrap();
+        // ✅ Create Case
+        const response = await dispatch(createProduct(payload)).unwrap();
         dispatch(
           showToast({
             type: "success",
             message: "Product created successfully!",
           })
         );
+
+        // ✅ Naya ID milne par edit page par le jayein
+        if (response && response.id) {
+          // Redux list update karein taake naya product wahan aa jaye
+          await dispatch(fetchAllProducts()); 
+          navigate(`/products/edit/${response.id}`, { replace: true });
+        }
       }
-      navigate("/products");
+
+      // navigate("/products"); // ❌ Yeh line hata di hai
+
     } catch (error: any) {
       console.error("Failed to save product:", error);
       dispatch(

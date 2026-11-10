@@ -200,10 +200,8 @@ const Company_create_update = () => {
 
     try {
       let logoPath = uploadedLogoPath;
-      if (selectedLogoPath) {
-        logoPath = await uploadLogo(selectedLogoPath, logoFileName);
-      }
-      // Upload new logo if selected
+
+      // ✅ Fix: Logo ko sirf ek dafa upload karein (pehle 2 dafa ho raha tha)
       if (selectedLogoPath) {
         logoPath = await uploadLogo(selectedLogoPath, logoFileName);
       }
@@ -219,13 +217,23 @@ const Company_create_update = () => {
       };
 
       if (isEdit && id) {
+        // ✅ Update Case
         await dispatch(updateCompany({ id: Number(id), ...payload })).unwrap();
         dispatch(showToast({ type: "success", message: "Company updated successfully!" }));
+        // Yahan se navigate hata diya taake page par hi rahe
       } else {
-        await dispatch(registerCompany(payload)).unwrap();
+        // ✅ Create Case
+        const response = await dispatch(registerCompany(payload)).unwrap();
         dispatch(showToast({ type: "success", message: "Company created successfully!" }));
+
+        // ✅ Naya ID milne par URL ko Edit mode mein badal dein
+        if (response && response.id) {
+          navigate(`/company/edit/${response.id}`, { replace: true });
+        }
       }
-      navigate("/company");
+
+      // navigate("/company"); // ❌ Yeh line hata di hai
+
     } catch (err: any) {
       console.error("Action failed:", err);
       dispatch(showToast({ type: "error", message: err?.message || "Failed to save company." }));

@@ -61,7 +61,7 @@ const CategoryCreateUpdate = () => {
     }`;
 
   // Save / Update Handler
-  const handleSave = async (e?: FormEvent) => {
+    const handleSave = async (e?: FormEvent) => {
     if (e) e.preventDefault();
     setTouched(true);
 
@@ -83,6 +83,7 @@ const CategoryCreateUpdate = () => {
 
     try {
       if (isEdit && id) {
+        // ✅ Update Case
         await dispatch(updateCategory({ id: Number(id), ...payload })).unwrap();
         dispatch(
           showToast({
@@ -90,17 +91,27 @@ const CategoryCreateUpdate = () => {
             message: "Category updated successfully!",
           })
         );
+        // Yahan se navigate hata diya taake list par wapis na jaye
+        
       } else {
-        await dispatch(createCategory(payload)).unwrap();
+        // ✅ Create Case
+        const response = await dispatch(createCategory(payload)).unwrap();
+        
         dispatch(
           showToast({
             type: "success",
             message: "Category created successfully!",
           })
         );
-      }
 
-      navigate("/categories");
+        // ✅ Naya ID milne par URL ko Edit (Update) mode mein badal dein
+        if (response && response.id) {
+          navigate(`/categories/edit/${response.id}`, { replace: true });
+        }
+      }
+      
+      // navigate("/categories"); // ❌ Yeh line hata di hai
+
     } catch (err: any) {
       dispatch(
         showToast({

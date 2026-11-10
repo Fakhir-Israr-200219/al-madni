@@ -71,12 +71,12 @@ const Brand_create_update = () => {
 
   // ✅ Theme Input Class
   const inputClass = (err?: boolean) =>
-    `w-full px-3.5 py-2 text-sm text-text-main bg-input-bg border rounded-lg transition-all duration-200 outline-none ${
-      err
-        ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
-        : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+    `w-full px-3.5 py-2 text-sm text-text-main bg-input-bg border rounded-lg transition-all duration-200 outline-none ${err
+      ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
+      : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     } placeholder:text-text-muted`;
 
+  // SAVE / UPDATE
   // SAVE / UPDATE
   const handleSave = async (e?: FormEvent) => {
     if (e) e.preventDefault();
@@ -89,6 +89,7 @@ const Brand_create_update = () => {
 
     try {
       if (isEdit && id) {
+        // ✅ Update Case
         await dispatch(
           updateBrand({
             id: Number(id),
@@ -104,8 +105,10 @@ const Brand_create_update = () => {
             message: "Brand updated successfully!",
           })
         );
+        // Yahan se navigate hata diya taake page par hi rahe
       } else {
-        await dispatch(
+        // ✅ Create Case
+        const response = await dispatch(
           createBrand({
             name,
             description: descVal,
@@ -113,15 +116,19 @@ const Brand_create_update = () => {
             is_active: isActive,
           })
         ).unwrap();
+
         dispatch(
           showToast({
             type: "success",
             message: "Brand created successfully!",
           })
         );
-      }
 
-      navigate("/brand");
+        // ✅ Naya ID milne par URL ko Update mode mein badal dein
+        if (response && response.id) {
+          navigate(`/brand_create/${response.id}`, { replace: true });
+        }
+      }
     } catch (err: any) {
       console.error("Action failed:", err);
       dispatch(

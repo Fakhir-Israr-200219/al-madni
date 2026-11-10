@@ -61,7 +61,7 @@ const Customer_create_update = () => {
   // Delete Confirmation Modal State
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  
+
   // Fetch initial data on Mount
   useEffect(() => {
     dispatch(fetchAllCustomers(undefined));
@@ -114,8 +114,7 @@ const Customer_create_update = () => {
 
   // ✅ Theme Input Class
   const inputClass = (err?: boolean) =>
-    `w-full px-3.5 py-2 text-xs text-text-main bg-input-bg rounded-lg border transition-all duration-200 outline-none placeholder:text-text-muted ${
-      err
+    `w-full px-3.5 py-2 text-xs text-text-main bg-input-bg rounded-lg border transition-all duration-200 outline-none placeholder:text-text-muted ${err
       ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
       : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
@@ -154,6 +153,7 @@ const Customer_create_update = () => {
 
     try {
       if (isEdit && id) {
+        // ✅ Update Case
         await dispatch(
           updateCustomer({ id: Number(id), ...payload })
         ).unwrap();
@@ -163,17 +163,26 @@ const Customer_create_update = () => {
             message: "Customer updated successfully!",
           })
         );
+        // Yahan se navigate hata diya taake list par wapis na jaye
+
       } else {
-        await dispatch(createCustomer(payload)).unwrap();
+        // ✅ Create Case
+        const response = await dispatch(createCustomer(payload)).unwrap();
         dispatch(
           showToast({
             type: "success",
             message: "Customer created successfully!",
           })
         );
+
+        // ✅ Naya ID milne par URL ko Edit mode mein badal dein
+        if (response && response.id) {
+          navigate(`/customers/edit/${response.id}`, { replace: true });
+        }
       }
 
-      navigate("/customers");
+      // navigate("/customers"); // ❌ Yeh line hata di hai
+
     } catch (error: any) {
       console.error("Failed to save customer:", error);
       dispatch(

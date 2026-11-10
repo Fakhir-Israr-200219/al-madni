@@ -132,6 +132,7 @@ const Payment_Create_Update: React.FC = () => {
     const executeSave = async () => {
         try {
             if (isEdit && id) {
+                // ✅ Update Case
                 const payload: UpdatePaymentDto = {
                     id: Number(id),
                     amount: Number(amount),
@@ -141,7 +142,10 @@ const Payment_Create_Update: React.FC = () => {
                 };
                 await dispatch(updatePayment(payload)).unwrap();
                 dispatch(showToast({ type: "success", message: "Payment updated successfully!" }));
+                // Page par hi rahega, navigate nahi karega
+
             } else {
+                // ✅ Create Case
                 const payload: CreatePaymentDto = {
                     invoice_id: Number(invoiceId),
                     customer_id: customerId === "" ? null : Number(customerId),
@@ -151,10 +155,18 @@ const Payment_Create_Update: React.FC = () => {
                     payment_date: paymentDate,
                     note: note.trim() || null,
                 };
-                await dispatch(recordPayment(payload)).unwrap();
+                const response = await dispatch(recordPayment(payload)).unwrap();
                 dispatch(showToast({ type: "success", message: "Payment recorded successfully!" }));
+
+                // ✅ Naya ID milne par edit page par le jayein
+                if (response && response.id) {
+                    await dispatch(fetchPaymentById(response.id)); // Redux mein naya data load karein
+                    navigate(`/payments/edit/${response.id}`, { replace: true });
+                }
             }
-            navigate("/payments");
+
+            // navigate("/payments"); // ❌ Yeh line hata di hai
+
         } catch (err: any) {
             console.error("Failed to save payment:", err);
             dispatch(
@@ -239,7 +251,7 @@ const Payment_Create_Update: React.FC = () => {
             if (isValid) {
                 dispatch(showToast({ type: "success", message: "PIN verified successfully!" }));
                 setShowPinModal(false);
-                
+
                 // ✅ Decide which action to perform based on pinAction
                 if (pinAction === "delete") {
                     await executeDelete();

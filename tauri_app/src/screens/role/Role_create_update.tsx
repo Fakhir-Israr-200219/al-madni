@@ -72,7 +72,7 @@ const Role_create_update = () => {
         : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
 
-  const handleSave = async (e?: FormEvent) => {
+    const handleSave = async (e?: FormEvent) => {
     if (e) e.preventDefault();
     setTouched(true);
     if (!name.trim()) return;
@@ -85,6 +85,7 @@ const Role_create_update = () => {
 
     try {
       if (isEdit && id) {
+        // ✅ Update Case
         await dispatch(updateRole({ id: Number(id), ...payload })).unwrap();
         dispatch(
           showToast({
@@ -92,16 +93,26 @@ const Role_create_update = () => {
             message: "Role updated successfully!",
           })
         );
+        // Page par hi rahega, navigate nahi karega
+
       } else {
-        await dispatch(createRole(payload)).unwrap();
+        // ✅ Create Case
+        const response = await dispatch(createRole(payload)).unwrap();
         dispatch(
           showToast({
             type: "success",
             message: "Role created successfully!",
           })
         );
+
+        // ✅ Naya ID milne par edit page par le jayein
+        if (response && response.id) {
+          navigate(`/roles/edit/${response.id}`, { replace: true });
+        }
       }
-      navigate("/roles");
+
+      // navigate("/roles"); // ❌ Yeh line hata di hai
+
     } catch (error: any) {
       console.error("Failed to save role:", error);
       dispatch(

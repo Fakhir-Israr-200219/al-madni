@@ -1,5 +1,5 @@
 use sea_orm::*;
-use crate::entities::company::{Entity as Company, Model as CompanyModel, ActiveModel};
+use crate::entities::company::{Entity as Company, Model as CompanyModel, ActiveModel,Column as CompanyColumn};
 use crate::dtos::company::{CreateCompanyInput, UpdateCompanyInput};
 
 pub struct CompanyRepository {
@@ -33,7 +33,7 @@ impl CompanyRepository {
 
     // 2. Get All Companies
     pub async fn get_all(&self) -> Result<Vec<CompanyModel>, DbErr> {
-        Company::find().all(&self.db).await
+        Company::find().order_by_desc(CompanyColumn::Id).all(&self.db).await
     }
 
     // 3. Update Company — all fields

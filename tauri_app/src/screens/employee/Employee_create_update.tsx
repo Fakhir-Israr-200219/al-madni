@@ -91,8 +91,7 @@ const Employee_create_update = () => {
 
   // ✅ Theme Input Class
   const inputClass = (err?: boolean) =>
-    `w-full px-3.5 py-2 text-xs text-text-main bg-input-bg rounded-lg border transition-all duration-200 outline-none placeholder:text-text-muted ${
-      err
+    `w-full px-3.5 py-2 text-xs text-text-main bg-input-bg rounded-lg border transition-all duration-200 outline-none placeholder:text-text-muted ${err
       ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
       : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
@@ -127,6 +126,7 @@ const Employee_create_update = () => {
 
     try {
       if (isEdit && id) {
+        // ✅ Update Case
         await dispatch(
           updateEmployee({ id: Number(id), ...payload })
         ).unwrap();
@@ -136,17 +136,26 @@ const Employee_create_update = () => {
             message: "Employee updated successfully!",
           })
         );
+        // Yahan se navigate hata diya taake page par hi rahe
+
       } else {
-        await dispatch(createEmployee(payload)).unwrap();
+        // ✅ Create Case
+        const response = await dispatch(createEmployee(payload)).unwrap();
         dispatch(
           showToast({
             type: "success",
             message: "Employee created successfully!",
           })
         );
+
+        // ✅ Naya ID milne par URL ko Edit mode mein badal dein
+        if (response && response.id) {
+          navigate(`/employees/edit/${response.id}`, { replace: true });
+        }
       }
 
-      navigate("/employees");
+      // navigate("/employees"); // ❌ Yeh line hata di hai
+
     } catch (error: any) {
       console.error("Failed to save employee:", error);
       dispatch(

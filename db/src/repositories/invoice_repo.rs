@@ -1,3 +1,4 @@
+use sea_orm::QueryOrder;
 use sea_orm::{
     prelude::*, sqlx::types::chrono, ActiveValue, DatabaseConnection, DeleteResult,
     QuerySelect, Set,
@@ -8,7 +9,7 @@ use crate::dtos::invoice::{CreateInvoiceDto, InvoiceResponseDto, UpdateInvoiceDt
 use crate::entities::customer::{Column as CustomerColumn, Entity as CustomerEntity};
 use crate::entities::employee::{Column as EmployeeColumn, Entity as EmployeeEntity};
 use crate::entities::invoice::{
-    ActiveModel, Column as InvoiceColumn, Entity as Invoice, Model as InvoiceModel,
+    ActiveModel, Column as InvoiceColumn, Entity as Invoice, Model as InvoiceModel
 };
 
 pub struct InvoiceRepository {
@@ -54,6 +55,7 @@ impl InvoiceRepository {
             .left_join(EmployeeEntity)
             .column_as(CustomerColumn::Name, "customer_name")
             .column_as(EmployeeColumn::Name, "employee_name")
+            .order_by_desc(InvoiceColumn::Id)
             .into_model::<InvoiceResponseDto>()
             .all(&self.db)
             .await

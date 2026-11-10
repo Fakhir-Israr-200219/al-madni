@@ -556,11 +556,12 @@ const Invoice_Create_Update: React.FC = () => {
       }
 
       if (isEdit && id) {
+        // ✅ Update Case
         const payload: UpdateInvoiceDto = {
           id: Number(id),
           invoice_number: invoiceNumber.trim(),
           customer_id: customerId,
-          employee_id: Number(employeeId), // ✅ Yahan fix kiya
+          employee_id: Number(employeeId),
           total_amount: totals.totalAmount,
           discount_amount: totals.discountAmount || null,
           tax_amount: totals.tax || null,
@@ -574,11 +575,14 @@ const Invoice_Create_Update: React.FC = () => {
         dispatch(
           showToast({ type: "success", message: "Invoice updated successfully!" })
         );
+        // Page par hi rahega, navigate nahi karega
+
       } else {
-        const payload: CreateInvoiceDto = {
+        // ✅ Create Case
+        const response = await dispatch(createInvoice({
           invoice_number: invoiceNumber.trim(),
           customer_id: customerId,
-          employee_id: Number(employeeId), // ✅ Yahan fix kiya
+          employee_id: Number(employeeId),
           total_amount: totals.totalAmount,
           discount_amount: totals.discountAmount || null,
           tax_amount: totals.tax || null,
@@ -587,13 +591,21 @@ const Invoice_Create_Update: React.FC = () => {
           status,
           items,
           created_at: invoiceDate,
-        };
-        await dispatch(createInvoice(payload)).unwrap();
+        })).unwrap();
+
         dispatch(
           showToast({ type: "success", message: "Invoice created successfully!" })
         );
+
+        // ✅ Naya ID milne par Redux mein naya invoice load karein
+        if (response && response.id) {
+          await dispatch(fetchInvoiceWithItems(response.id));
+          navigate(`/invoices/edit/${response.id}`, { replace: true });
+        }
       }
-      navigate("/invoices");
+
+      // navigate("/invoices"); // ❌ Yeh line hata di hai
+
     } catch (err: any) {
       console.error("Failed to save invoice:", err);
       dispatch(

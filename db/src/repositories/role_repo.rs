@@ -1,7 +1,7 @@
 use sea_orm::{sqlx::types::chrono, *};
 use crate::dtos::role::{CreateRoleDto,UpdateRoleDto};
 use crate::entities::role::{
-    ActiveModel, Entity as Role, Model as RoleModel,
+    ActiveModel, Entity as Role, Model as RoleModel,Column as RoleColumn
 };
 
 pub struct RoleRepository {
@@ -29,7 +29,7 @@ impl RoleRepository {
 
     // READ (Get All)
     pub async fn get_all(&self) -> Result<Vec<RoleModel>, DbErr> {
-        Role::find().all(&self.db).await
+        Role::find().order_by_desc(RoleColumn::Id).all(&self.db).await
     }
 
     // READ (Get By ID)

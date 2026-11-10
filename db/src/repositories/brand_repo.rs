@@ -1,5 +1,5 @@
 use sea_orm::{sqlx::types::chrono, *};
-use crate::entities::brand::{Entity as Brand, Model as BrandModel, ActiveModel};
+use crate::entities::brand::{Entity as Brand, Model as BrandModel, ActiveModel, Column as BrandColumn};
 use crate::entities::company::{Entity as Company, Model as CompanyModel};
 use crate::dtos::brand::{CreateBrandInput, UpdateBrandInput};
 
@@ -31,6 +31,7 @@ impl BrandRepository {
     pub async fn get_all(&self) -> Result<Vec<(BrandModel, Option<CompanyModel>)>, DbErr> {
         Brand::find()
             .find_also_related(Company)
+            .order_by_desc(BrandColumn::Id)
             .all(&self.db)
             .await
     }

@@ -1,6 +1,6 @@
 use sea_orm::{prelude::*, sqlx::types::chrono, *};
 use crate::dtos::customer::{CreateCustomerDto, CustomerResponseDto, UpdateCustomerDto};
-use crate::entities::customer::{ActiveModel, Entity as Customer, Model as CustomerModel};
+use crate::entities::customer::{ActiveModel, Entity as Customer, Model as CustomerModel,Column as CustomerColumn};
 use crate::entities::employee::{Column as EmployeeColumn, Entity as EmployeeEntity};
 
 pub struct CustomerRepository {
@@ -36,6 +36,7 @@ impl CustomerRepository {
         Customer::find()
             .left_join(EmployeeEntity)
             .column_as(EmployeeColumn::Name, "employee_name")
+            .order_by_desc(CustomerColumn::Id) 
             .into_model::<CustomerResponseDto>()
             .all(&self.db)
             .await

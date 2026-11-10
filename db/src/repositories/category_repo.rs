@@ -1,9 +1,7 @@
-use sea_orm::{sqlx::types::chrono, *};
+use sea_orm::{sqlx::types::chrono, *, QueryOrder};
 
 use crate::dtos::category::{CreateCategoryDto, UpdateCategoryDto};
-use crate::entities::category::{
-    ActiveModel, Entity as Category, Model as CategoryModel,
-};
+use crate::entities::category::{ActiveModel, Column as CategoryColumn, Entity as Category, Model as CategoryModel};
 
 pub struct CategoryRepository {
     db: DatabaseConnection,
@@ -30,7 +28,10 @@ impl CategoryRepository {
 
     // READ (Get All)
     pub async fn get_all(&self) -> Result<Vec<CategoryModel>, DbErr> {
-        Category::find().all(&self.db).await
+        Category::find()
+            .order_by_desc(CategoryColumn::Id) // ✅ Naya item sab se upar
+            .all(&self.db)
+            .await
     }
 
     // READ (Get By ID)

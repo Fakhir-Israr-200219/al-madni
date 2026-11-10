@@ -9,7 +9,7 @@ use crate::dtos::employee::{
     CreateEmployeeDto, EmployeeResponseDto, UpdateEmployeeDto,
 };
 use crate::entities::employee::{
-    ActiveModel, Entity as Employee, Model as EmployeeModel,
+    ActiveModel, Entity as Employee, Model as EmployeeModel,Column as EmployeeColumn
 };
 
 pub struct EmployeeRepository {
@@ -47,6 +47,7 @@ impl EmployeeRepository {
                 crate::entities::employee::Relation::Role.def(),
                 Alias::new("role"),
             )
+            .order_by_desc(EmployeeColumn::Id)
             .into_model::<EmployeeResponseDto>()
             .all(&self.db)
             .await

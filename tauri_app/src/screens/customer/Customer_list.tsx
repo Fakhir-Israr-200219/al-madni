@@ -528,10 +528,9 @@ const CustomerList: React.FC = () => {
                   {visibleColumns.status && (
                     <td className="px-4 py-2.5">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                          customer.is_active
-                          ? "bg-emerald-50 text-emerald-600 border border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-900/50"
-                          : "bg-gray-100 text-gray-500 border border-gray-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${customer.is_active
+                            ? "bg-emerald-50 text-emerald-600 border border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-900/50"
+                            : "bg-gray-100 text-gray-500 border border-gray-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
                           }`}
                       >
                         {customer.is_active ? "Active" : "Inactive"}

@@ -28,3 +28,5 @@ migration = { path = "../../migration" }
 sea-orm = { version = "1.1.20" }
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
+yeib_print = "0.1.2"
+chrono = { version = "0.4", features = ["serde"] }

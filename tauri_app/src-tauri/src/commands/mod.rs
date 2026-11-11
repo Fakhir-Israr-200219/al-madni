@@ -10,6 +10,7 @@ pub mod payment;
 pub mod dashboard_cmd;
 pub mod setting_cmd;
 pub mod export_cmd;
+pub mod print_cmd;
 
 pub use company_cmd::*;
 pub use brand_cmd::*;
@@ -23,7 +24,4 @@ pub use payment::*;
 pub use setting_cmd::*;
 pub use export_cmd::*;
 pub use dashboard_cmd::*;
-
-
-
-
+pub use print_cmd::*;

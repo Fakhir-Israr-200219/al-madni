@@ -74,7 +74,7 @@ pub struct InvoiceResponseDto {
     pub company_name: Option<String>, // ✅ Add kiya (taake frontend pe dikh sake)
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct InvoiceWithItemsResponseDto {
     #[serde(flatten)]
     pub invoice: InvoiceResponseDto,
@@ -96,4 +96,14 @@ pub struct InvoiceFilterDto {
     pub max_grand_total: Option<Decimal>,
     pub date_from: Option<String>, // Format: "YYYY-MM-DD"
     pub date_to: Option<String>,
+}
+
+// ... InvoiceFilterDto same rahega
+
+// ✅ Print Batch DTO
+#[derive(Debug, Serialize, Deserialize)]
+pub struct PrintBatchResponseDto {
+    pub invoices: Vec<InvoiceWithItemsResponseDto>,
+    pub total_items: usize,
+    pub suggested_paper_size: String, // "a4" ya "a5"
 }

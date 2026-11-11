@@ -165,6 +165,8 @@ pub fn run() {
             verify_pin_command,
             //export cmd
             export_data_csv_command,
+            print_invoice_direct,
+            get_print_batch_command
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

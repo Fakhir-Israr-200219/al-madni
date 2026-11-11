@@ -47,6 +47,7 @@ import {
 import SearchableSelect from "../../components/SearchableSelect";
 import InvoicePrintable, { PaperSize } from "./InvoicePrintable";
 import html2canvas from "html2canvas-pro";
+import { invoke } from "@tauri-apps/api/core";
 import jsPDF from "jspdf";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeFile } from "@tauri-apps/plugin-fs";
@@ -258,13 +259,12 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
                   }}
                   onMouseEnter={() => setHighlightIndex(idx)}
                   onClick={() => selectAndClose(p)}
-                  className={`w-full text-left px-2 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 cursor-pointer ${
-                    idx === highlightIndex
+                  className={`w-full text-left px-2 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 cursor-pointer ${idx === highlightIndex
                       ? "bg-orange-100 dark:bg-slate-700 text-orange-700 dark:text-orange-400 font-medium"
                       : p.id === value
-                      ? "bg-orange-50/70 dark:bg-slate-800/50 text-orange-700 dark:text-orange-400 font-medium"
-                      : "text-text-main hover:bg-orange-50 dark:hover:bg-slate-800"
-                  }`}
+                        ? "bg-orange-50/70 dark:bg-slate-800/50 text-orange-700 dark:text-orange-400 font-medium"
+                        : "text-text-main hover:bg-orange-50 dark:hover:bg-slate-800"
+                    }`}
                 >
                   <span className="truncate">{p.name}</span>
                   <span className="text-[10px] text-text-muted shrink-0">
@@ -346,11 +346,14 @@ const Invoice_Create_Update: React.FC = () => {
   const [showPinModal, setShowPinModal] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [pinAction, setPinAction] = useState<"save" | "delete">("save");
-  const [printingId, setPrintingId] = useState<number | null>(null);
-  const [printJob, setPrintJob] = useState<{ invoice: any; paperSize: PaperSize } | null>(null);
-  const printCaptureRef = useRef<HTMLDivElement>(null);
 
-  const A5_ITEM_LIMIT = 8;
+  // ✅ NEW: Print States
+  const [batchInvoices, setBatchInvoices] = useState<any[] | null>(null);
+  const [showPrintModal, setShowPrintModal] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [printingId, setPrintingId] = useState<number | null>(null);
+  const [paperSize, setPaperSize] = useState<PaperSize>("a4");
+  const printBatchRef = useRef<HTMLDivElement>(null);
 
   const generateInvoiceNumber = useCallback(() => {
     if (isGenerating || isEdit) return;
@@ -420,10 +423,9 @@ const Invoice_Create_Update: React.FC = () => {
 
   // ✅ Theme Input Class
   const inputClass = (err?: boolean) =>
-    `w-full px-3.5 py-2 text-xs text-text-main bg-input-bg rounded-lg border transition-all duration-200 outline-none placeholder:text-text-muted ${
-      err
-        ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
-        : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+    `w-full px-3.5 py-2 text-xs text-text-main bg-input-bg rounded-lg border transition-all duration-200 outline-none placeholder:text-text-muted ${err
+      ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
+      : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
 
   const cellInputClass =
@@ -465,8 +467,8 @@ const Invoice_Create_Update: React.FC = () => {
       row.manual_discount !== ""
         ? toNum(row.manual_discount)
         : row.discount_percentage !== ""
-        ? subtotalBefore * (toNum(row.discount_percentage) / 100)
-        : 0;
+          ? subtotalBefore * (toNum(row.discount_percentage) / 100)
+          : 0;
     const subtotal = Math.max(subtotalBefore - discountValue, 0);
     return { subtotalBefore, discountValue, subtotal };
   }, []);
@@ -496,8 +498,8 @@ const Invoice_Create_Update: React.FC = () => {
       paidAmount >= grandTotal && grandTotal > 0
         ? "paid"
         : paidAmount > 0
-        ? "partial"
-        : "partial";
+          ? "partial"
+          : "partial";
 
     return {
       totalAmount,
@@ -746,50 +748,63 @@ const Invoice_Create_Update: React.FC = () => {
     }
   };
 
-  const sanitizeForFilename = (val: string) =>
-    val.trim().replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "Invoice";
-
-  const buildInvoiceFileName = (invoice: any) => {
-    const namePart = sanitizeForFilename(invoice.customer_name || "Walkin");
-    const datePart = new Date(invoice.created_at).toISOString().slice(0, 10);
-    return `${namePart}-${datePart}.pdf`;
-  };
-
-  const handlePrintClick = useCallback(async () => {
-    if (!isEdit || !id || printingId) return;
+  // ✅ Print Data Fetch (Merge System)
+  const handlePrintClick = async () => {
+    if (!isEdit || !id) return;
     setPrintingId(Number(id));
+
     try {
-      if (!selectedInvoiceWithItems) {
-        throw new Error("Invoice data not loaded.");
+      const batch: any = await invoke("get_print_batch_command", {
+        invoiceId: Number(id),
+      });
+
+      if (!batch || !batch.invoices || batch.invoices.length === 0) {
+        throw new Error("No invoices found for this customer on this date.");
       }
-      const paperSize: PaperSize = (selectedInvoiceWithItems.items || []).length > A5_ITEM_LIMIT ? "a4" : "a5";
-      setPrintJob({ invoice: selectedInvoiceWithItems, paperSize });
+
+      setBatchInvoices(batch.invoices);
+      setPaperSize(batch.suggested_paper_size || "a4");
+      setShowPrintModal(true);
     } catch (err: any) {
-      dispatch(showToast({ type: "error", message: err?.message || "Could not load invoice for printing." }));
+      dispatch(showToast({ type: "error", message: err || "Failed to load print data" }));
+    } finally {
       setPrintingId(null);
     }
-  }, [dispatch, printingId, isEdit, id, selectedInvoiceWithItems]);
+  };
 
-  useEffect(() => {
-    if (!printJob) return;
-    let cancelled = false;
+  // ✅ Execute Action (Print / Save PDF)
+  const executeAction = async () => {
+    if (!printBatchRef.current) return;
+    setIsProcessing(true);
 
-    (async () => {
-      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-      if (cancelled || !printCaptureRef.current) return;
+    try {
+      const canvas = await html2canvas(printBatchRef.current, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+        width: printBatchRef.current.scrollWidth,
+        height: printBatchRef.current.scrollHeight,
+      });
+      const imgData = canvas.toDataURL("image/png");
+
+      let printSuccess = false;
 
       try {
-        const canvas = await html2canvas(printCaptureRef.current, {
-          scale: 2,
-          useCORS: true,
-          backgroundColor: "#ffffff",
-          width: printCaptureRef.current.scrollWidth,
-          height: printCaptureRef.current.scrollHeight,
+        await invoke("print_invoice_direct", {
+          payload: {
+            printer_name: null,
+            paper_size: paperSize,
+            pages: [imgData],
+          },
         });
+        printSuccess = true;
+        dispatch(showToast({ type: "success", message: "Printed successfully!" }));
+      } catch (printErr) {
+        console.warn("Printer not found, saving PDF instead...", printErr);
+      }
 
-        const imgData = canvas.toDataURL("image/png");
-        const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: printJob.paperSize });
-
+      if (!printSuccess) {
+        const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: paperSize });
         const pdfWidth = pdf.internal.pageSize.getWidth();
         const ratio = pdfWidth / canvas.width;
         const scaledHeight = canvas.height * ratio;
@@ -806,27 +821,30 @@ const Invoice_Create_Update: React.FC = () => {
           heightLeft -= pdf.internal.pageSize.getHeight();
         }
 
-        const defaultName = buildInvoiceFileName(printJob.invoice);
-        const path = await save({ defaultPath: defaultName, filters: [{ name: "PDF", extensions: ["pdf"] }] });
+        const customerName = batchInvoices?.[0]?.customer_name || "Walkin";
+        const datePart = new Date(batchInvoices?.[0]?.created_at || new Date()).toISOString().slice(0, 10);
+        const safeName = `${customerName.replace(/[^a-zA-Z0-9]/g, "_")}-${datePart}.pdf`;
+
+        const path = await save({
+          defaultPath: safeName,
+          filters: [{ name: "PDF", extensions: ["pdf"] }],
+        });
 
         if (path) {
           const bytes = new Uint8Array(pdf.output("arraybuffer"));
           await writeFile(path, bytes);
-          dispatch(showToast({ type: "success", message: `Saved ${defaultName}. This invoice needs ${printJob.paperSize.toUpperCase()} paper.` }));
-        }
-      } catch (err) {
-        console.error("Failed to generate/save invoice PDF:", err);
-        dispatch(showToast({ type: "error", message: "Failed to generate/save invoice PDF." }));
-      } finally {
-        if (!cancelled) {
-          setPrintJob(null);
-          setPrintingId(null);
+          dispatch(showToast({ type: "success", message: `Printer nahi mila. Saved as PDF.` }));
         }
       }
-    })();
 
-    return () => { cancelled = true; };
-  }, [printJob, dispatch]);
+      setShowPrintModal(false);
+    } catch (err: any) {
+      console.error("Print/PDF Error:", err);
+      dispatch(showToast({ type: "error", message: "Failed to process. Please try again." }));
+    } finally {
+      setIsProcessing(false);
+    }
+  };
 
   // ✅ Filtered Lists (Company -> Employee -> Customer)
   const companyProducts = useMemo(() => {
@@ -888,9 +906,10 @@ const Invoice_Create_Update: React.FC = () => {
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-col text-text-muted bg-card-bg hover:text-orange-600 hover:bg-orange-50 hover:border-orange-200 transition-all cursor-pointer text-xs font-semibold shadow-xs active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed dark:hover:bg-orange-900/20 dark:hover:border-orange-900/50 dark:hover:text-orange-400"
             >
               {printingId === Number(id) ? <FaSpinner className="text-[10px] animate-spin" /> : <FaPrint className="text-[10px]" />}
-              {printingId === Number(id) ? "Saving..." : "Print"}
+              {printingId === Number(id) ? "Loading..." : "Print"}
             </button>
           )}
+
           {isEdit && (
             <button
               type="button"
@@ -943,7 +962,7 @@ const Invoice_Create_Update: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            
+
             {/* ✅ Company Selection (Sab se pehle) */}
             <div className="md:col-span-3">
               <SearchableSelect
@@ -1289,20 +1308,19 @@ const Invoice_Create_Update: React.FC = () => {
               )}
 
               <div
-                className={`flex items-center justify-between pt-2 mt-1 border-t border-border-col ${
-                  totals.overpaid > 0
+                className={`flex items-center justify-between pt-2 mt-1 border-t border-border-col ${totals.overpaid > 0
                     ? "text-blue-600 dark:text-blue-400"
                     : totals.due > 0
-                    ? "text-red-500 dark:text-red-400"
-                    : "text-emerald-600 dark:text-emerald-400"
-                }`}
+                      ? "text-red-500 dark:text-red-400"
+                      : "text-emerald-600 dark:text-emerald-400"
+                  }`}
               >
                 <span className="font-bold text-sm">
                   {totals.overpaid > 0
                     ? "Change / Overpaid"
                     : totals.due > 0
-                    ? "Balance Due"
-                    : "✓ Fully Paid"}
+                      ? "Balance Due"
+                      : "✓ Fully Paid"}
                 </span>
                 <span className="font-bold text-sm">
                   Rs. {(totals.overpaid > 0 ? totals.overpaid : totals.due).toLocaleString()}
@@ -1331,11 +1349,46 @@ const Invoice_Create_Update: React.FC = () => {
         onVerify={handleVerifyPin}
         isVerifying={isVerifying}
       />
-      
-      {/* Print Job (Off-screen) */}
-      {printJob && (
-        <div style={{ position: "fixed", top: 0, left: "-10000px", zIndex: -1 }}>
-          <InvoicePrintable ref={printCaptureRef} invoice={printJob.invoice} products={products} paperSize={printJob.paperSize} />
+
+      {/* ✅ PRINT PREVIEW MODAL */}
+      {showPrintModal && batchInvoices && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm print:hidden">
+          <div className="bg-card-bg w-full max-w-5xl rounded-xl shadow-2xl border border-border-col flex flex-col max-h-[90vh]">
+
+            <div className="px-5 py-3 border-b border-border-col flex justify-between bg-main-bg/50 rounded-t-xl">
+              <h2 className="font-bold text-text-main flex items-center gap-2">
+                <FaPrint className="text-orange-500" /> Print Preview ({batchInvoices.length} Invoices Merged)
+              </h2>
+              <button onClick={() => setShowPrintModal(false)} className="text-text-muted hover:text-red-500"><FaTimes /></button>
+            </div>
+
+            <div className="px-5 py-3 border-b border-border-col flex justify-center gap-4 bg-card-bg">
+              <span className="text-sm font-semibold text-text-muted mt-1">Paper Size:</span>
+              <div className="flex gap-2 bg-main-bg p-1 rounded-lg border border-border-col">
+                <button onClick={() => setPaperSize("a4")} className={`px-6 py-1 rounded-md text-xs font-bold transition-all ${paperSize === "a4" ? "bg-white dark:bg-slate-700 shadow-sm text-orange-600" : "text-text-muted"}`}>A4</button>
+                <button onClick={() => setPaperSize("a5")} className={`px-6 py-1 rounded-md text-xs font-bold transition-all ${paperSize === "a5" ? "bg-white dark:bg-slate-700 shadow-sm text-orange-600" : "text-text-muted"}`}>A5</button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-auto p-6 bg-gray-200 dark:bg-slate-900 flex justify-center">
+              <div className="origin-top transform scale-[0.6] md:scale-[0.8] transition-transform bg-white shadow-xl">
+                <div ref={printBatchRef}>
+                  <InvoicePrintable
+                    invoices={batchInvoices}
+                    products={products}
+                    paperSize={paperSize}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="px-5 py-3 border-t border-border-col flex justify-end gap-3 bg-main-bg/50 rounded-b-xl">
+              <button onClick={() => setShowPrintModal(false)} disabled={isProcessing} className="px-4 py-2 text-xs font-semibold text-text-main border border-border-col rounded-lg hover:bg-gray-100 transition-all">Cancel</button>
+              <button onClick={executeAction} disabled={isProcessing} className="px-6 py-2 text-xs font-semibold text-white bg-orange-600 rounded-lg hover:bg-orange-700 disabled:opacity-50 transition-all shadow-md">
+                {isProcessing ? "Processing..." : "Confirm & Print / Save PDF"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

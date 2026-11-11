@@ -10,3 +10,9 @@ remove print defult vrowser dialog
 strictly 2 option of print
 if count of line item is exceed so sfter the limit of line item use second page other side stric use single page 
 the item count we decide in after soe tiem
+
+
+phaly jis ko prinet kia hjaraha hy us ka date dhekho 
+us date main kia customer ni koi or ivoice hy us ko bhi uthao
+us ki line item ko count kro phir page ka size discript kr k user ko privew us main show kro
+phir print 

@@ -57,47 +57,53 @@ const Dashboard = () => {
     const currentSales = stats.this_month_sales || 0;
     let salesTrend = 0;
     let salesTrendPositive = true;
+    let salesTrendAvailable = false;
 
     if (prevSales > 0) {
       salesTrend = ((currentSales - prevSales) / prevSales) * 100;
       salesTrendPositive = salesTrend >= 0;
+      salesTrendAvailable = true;
     } else if (currentSales > 0) {
-      salesTrend = 100; // Agar pehle 0 tha aur ab kuch hai toh 100% growth
+      salesTrend = 100;
       salesTrendPositive = true;
+      salesTrendAvailable = true;
     }
 
-    // Baaki cards ke trends (Yahan hum demo ke liye fixed values de rahe hain, 
-    // kyunki backend se abhi pichhla data nahi aa raha. Agar backend me add ho jaye toh yahan bhi dynamic kar dena)
     return [
-      { 
-        title: "Available Stock", 
-        value: stats.current_stock.toLocaleString(), 
-        percentage: 5.2, // Stock trend (Iske liye pichhle hafte ka stock chahiye hoga)
-        isPositive: true 
+      {
+        title: "Available Stock",
+        value: stats.current_stock.toLocaleString(),
+        percentage: null,          // ❌ hardcoded 5.2 hatao
+        isPositive: true,
+        hasTrend: false,           // backend se data aane par true karna
       },
-      { 
-        title: "This Month Sales", 
-        value: `Rs. ${stats.this_month_sales.toLocaleString()}`, 
-        percentage: Math.abs(Number(salesTrend.toFixed(1))), // ✅ Dynamic Sales Trend
-        isPositive: salesTrendPositive 
+      {
+        title: "This Month Sales",
+        value: `Rs. ${stats.this_month_sales.toLocaleString()}`,
+        percentage: salesTrendAvailable ? Math.abs(Number(salesTrend.toFixed(1))) : null,
+        isPositive: salesTrendPositive,
+        hasTrend: salesTrendAvailable,
       },
-      { 
-        title: "Current Dues", 
-        value: `Rs. ${stats.current_dues.toLocaleString()}`, 
-        percentage: 2.4, // Dues trend (Iske liye pichhle mahine ke dues chahiye honge)
-        isPositive: false 
+      {
+        title: "Current Dues",
+        value: `Rs. ${stats.current_dues.toLocaleString()}`,
+        percentage: null,          // ❌ hardcoded 2.4 hatao
+        isPositive: false,
+        hasTrend: false,
       },
-      { 
-        title: "Last Day Sale", 
-        value: `Rs. ${stats.last_day_sale.toLocaleString()}`, 
-        percentage: 1.2, // Last day sale trend
-        isPositive: true 
+      {
+        title: "Last Day Sale",
+        value: `Rs. ${stats.last_day_sale.toLocaleString()}`,
+        percentage: null,          // ❌ hardcoded 1.2 hatao
+        isPositive: true,
+        hasTrend: false,
       },
-      { 
-        title: "Total Customers", 
-        value: stats.total_customers.toLocaleString(), 
-        percentage: 4.0, // Customer trend
-        isPositive: true 
+      {
+        title: "Total Customers",
+        value: stats.total_customers.toLocaleString(),
+        percentage: null,          // ❌ hardcoded 4.0 hatao
+        isPositive: true,
+        hasTrend: false,
       },
     ];
   }, [overview]);
@@ -168,11 +174,16 @@ const Dashboard = () => {
               <div className="relative z-10">
                 <h4 className="text-text-muted text-sm font-medium mb-2">{card.title}</h4>
                 <div className="text-2xl font-bold text-text-main mb-3">{card.value}</div>
-                <div className={`flex items-center text-sm font-medium ${card.isPositive ? "text-green-500" : "text-red-500"}`}>
-                  {card.isPositive ? <IoTrendingUp className="mr-1 text-lg" /> : <IoTrendingDown className="mr-1 text-lg" />}
-                  <span className="font-bold">{card.percentage}%</span>
-                  <span className="text-text-muted ml-2 font-normal">vs last month</span> {/* ✅ Text change kiya */}
-                </div>
+
+                {card.hasTrend ? (
+                  <div className={`flex items-center text-sm font-medium ${card.isPositive ? "text-green-500" : "text-red-500"}`}>
+                    {card.isPositive ? <IoTrendingUp className="mr-1 text-lg" /> : <IoTrendingDown className="mr-1 text-lg" />}
+                    <span className="font-bold">{card.percentage}%</span>
+                    <span className="text-text-muted ml-2 font-normal">vs last month</span>
+                  </div>
+                ) : (
+                  <div className="text-sm text-text-muted font-normal">No previous data</div>
+                )}
               </div>
             </div>
           ))}
@@ -194,11 +205,10 @@ const Dashboard = () => {
         <button
           type="button"
           onClick={() => setShowMore(!showMore)}
-          className={`group inline-flex items-center gap-2 px-5 py-2.5 rounded-full border text-xs font-semibold transition-all duration-200 active:scale-95 cursor-pointer shadow-xs ${
-            showMore
-              ? "bg-orange-50 border-orange-200 text-orange-700 hover:bg-orange-100 dark:bg-slate-800 dark:border-slate-700 dark:text-orange-400"
-              : "bg-card-bg border-border-col text-text-muted hover:bg-gray-50 dark:hover:bg-slate-800"
-          }`}
+          className={`group inline-flex items-center gap-2 px-5 py-2.5 rounded-full border text-xs font-semibold transition-all duration-200 active:scale-95 cursor-pointer shadow-xs ${showMore
+            ? "bg-orange-50 border-orange-200 text-orange-700 hover:bg-orange-100 dark:bg-slate-800 dark:border-slate-700 dark:text-orange-400"
+            : "bg-card-bg border-border-col text-text-muted hover:bg-gray-50 dark:hover:bg-slate-800"
+            }`}
         >
           {showMore ? <FaChevronUp className="text-[10px]" /> : <FaChevronDown className="text-[10px]" />}
           <span>{showMore ? "Show Less" : "Show More Charts"}</span>

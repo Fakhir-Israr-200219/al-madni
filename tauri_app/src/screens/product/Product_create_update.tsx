@@ -1,4 +1,4 @@
-import React, { useState, useEffect, FormEvent } from "react";
+import React, { useState, useEffect, FormEvent, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "../../app/store";
@@ -73,10 +73,30 @@ const Product_create_update: React.FC = () => {
   const [imageFileName, setImageFileName] = useState<string>("");
   const [uploadedImagePath, setUploadedImagePath] = useState<string>("");
 
+  const isFirstRender = useRef(true);
+
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      // Initial mount par sirf fetch karo, brand reset mat karo
+      if (companyId !== "") {
+        dispatch(fetchBrands({ company_id: Number(companyId) }));
+      }
+      return;
+    }
+
+    if (companyId !== "") {
+      dispatch(fetchBrands({ company_id: Number(companyId) }));
+    } else {
+      dispatch(fetchBrands(undefined));
+    }
+    setBrandId(""); // ✅ sirf manual company change par reset
+  }, [companyId, dispatch]);
+
+
   // Pre-fill form on Edit Mode
   useEffect(() => {
     dispatch(fetchCompanies());
-    dispatch(fetchBrands(undefined));
     dispatch(fetchAllCategories());
 
     if (isEdit && id) {
@@ -115,7 +135,7 @@ const Product_create_update: React.FC = () => {
       : "border-border-col focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
     }`;
 
-    const handleSave = async (e?: FormEvent) => {
+  const handleSave = async (e?: FormEvent) => {
     if (e) e.preventDefault();
     setTouched(true);
 
@@ -123,7 +143,7 @@ const Product_create_update: React.FC = () => {
 
     // ✅ Loading state (taake double click na ho)
     // Agar aapke paas isSubmitting state nahi hai, toh aap loading state use kar sakte hain
-    if (loading) return; 
+    if (loading) return;
 
     try {
       let imagePath = uploadedImagePath || imageUrl;
@@ -174,7 +194,7 @@ const Product_create_update: React.FC = () => {
         // ✅ Naya ID milne par edit page par le jayein
         if (response && response.id) {
           // Redux list update karein taake naya product wahan aa jaye
-          await dispatch(fetchAllProducts()); 
+          await dispatch(fetchAllProducts());
           navigate(`/products/edit/${response.id}`, { replace: true });
         }
       }
@@ -584,12 +604,18 @@ const Product_create_update: React.FC = () => {
               {/* Brand SearchableSelect */}
               <SearchableSelect
                 label="Brand"
-                options={brands.map((b) => ({ id: b.id, name: b.name }))}
+                options={
+                  companyId === ""
+                    ? []
+                    : brands.map((b) => ({ id: b.id, name: b.name }))
+                }
                 value={brandId}
                 onChange={setBrandId}
-                placeholder="-- Select Brand --"
+                placeholder={
+                  companyId === "" ? "-- Select Company First --" : "-- Select Brand --"
+                }
                 required={false}
-                parentName="brand"
+                parentName={companyId === "" ? undefined : "brand"}   // ✅ company empty → message nahi
                 icon={<FaTag className="text-text-muted text-[10px]" />}
               />
 

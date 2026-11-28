@@ -17,6 +17,8 @@ import { invoke } from "@tauri-apps/api/core";
 import jsPDF from "jspdf";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeFile } from "@tauri-apps/plugin-fs";
+import { createPortal } from "react-dom";   // Create_Update mein already hai
+import { capturePages } from "../../utils/capturePages";
 
 const Invoice_View: React.FC = () => {
     const { id } = useParams();
@@ -135,102 +137,37 @@ const Invoice_View: React.FC = () => {
 
     const executeAction = async () => {
         if (!printBatchRef.current) return;
-
         setIsProcessing(true);
 
         try {
-            const root = printBatchRef.current;
-
-            const pageElements = Array.from(
-                root.querySelectorAll<HTMLElement>(".invoice-print-page")
-            );
-
-            if (pageElements.length === 0) {
-                throw new Error("No printable pages found.");
-            }
-
-            const activePaperSize =
-                (root.querySelector("[data-invoice-print-root]")
-                    ?.getAttribute("data-paper-size") as PaperSize) || "a4";
-
-            const pageImages: string[] = [];
-
-            // Capture every physical page separately
-            for (const pageElement of pageElements) {
-
-                const canvas = await html2canvas(pageElement, {
-                    scale: 2,
-                    useCORS: true,
-                    backgroundColor: "#ffffff",
-                    width: pageElement.offsetWidth,
-                    height: pageElement.offsetHeight,
-                    windowWidth: pageElement.offsetWidth,
-                    windowHeight: pageElement.offsetHeight,
-                });
-
-                pageImages.push(canvas.toDataURL("image/png"));
-            }
+            const pageImages = await capturePages(printBatchRef.current);
 
             let printSuccess = false;
-
-            // Direct Print
             try {
                 await invoke("print_invoice_direct", {
-                    payload: {
-                        printer_name: null,
-                        paper_size: activePaperSize,
-                        pages: pageImages,
-                    },
+                    payload: { printer_name: null, paper_size: paperSize, pages: pageImages },
                 });
-
                 printSuccess = true;
-
-                dispatch(showToast({
-                    type: "success",
-                    message: `${pageImages.length} page(s) printed successfully!`
-                }));
-
+                dispatch(showToast({ type: "success", message: `${pageImages.length} page(s) printed successfully!` }));
             } catch (printErr) {
                 console.warn("Printer unavailable. Saving PDF instead...", printErr);
             }
 
-            // PDF Fallback
             if (!printSuccess) {
+                const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: paperSize });
+                const pdfW = pdf.internal.pageSize.getWidth();
+                const pdfH = pdf.internal.pageSize.getHeight();
 
-                const pdf = new jsPDF({
-                    orientation: "portrait",
-                    unit: "mm",
-                    format: activePaperSize,
+                pageImages.forEach((img, i) => {
+                    if (i > 0) pdf.addPage(paperSize, "portrait");
+                    pdf.addImage(img, "PNG", 0, 0, pdfW, pdfH);
                 });
 
-                const pdfWidth = pdf.internal.pageSize.getWidth();
-                const pdfHeight = pdf.internal.pageSize.getHeight();
-
-                pageImages.forEach((imgData, index) => {
-
-                    if (index > 0) {
-                        pdf.addPage(activePaperSize, "portrait");
-                    }
-
-                    pdf.addImage(
-                        imgData,
-                        "PNG",
-                        0,
-                        0,
-                        pdfWidth,
-                        pdfHeight
-                    );
-                });
-
-                const customerName =
-                    batchInvoices?.[0]?.customer_name || "Walkin";
-
-                const datePart = new Date(
-                    batchInvoices?.[0]?.created_at || new Date()
-                ).toISOString().slice(0, 10);
-
-                const safeName =
-                    `${customerName.replace(/[^a-zA-Z0-9]/g, "_")}-${datePart}.pdf`;
+                const customerName = batchInvoices?.[0]?.customer_name || "Walkin";
+                const datePart = new Date(batchInvoices?.[0]?.created_at || new Date())
+                    .toISOString()
+                    .slice(0, 10);
+                const safeName = `${customerName.replace(/[^a-zA-Z0-9]/g, "_")}-${datePart}.pdf`;
 
                 const path = await save({
                     defaultPath: safeName,
@@ -238,30 +175,15 @@ const Invoice_View: React.FC = () => {
                 });
 
                 if (path) {
-                    const bytes = new Uint8Array(
-                        pdf.output("arraybuffer")
-                    );
-
-                    await writeFile(path, bytes);
-
-                    dispatch(showToast({
-                        type: "success",
-                        message: `PDF saved successfully! (${pageImages.length} pages)`
-                    }));
+                    await writeFile(path, new Uint8Array(pdf.output("arraybuffer")));
+                    dispatch(showToast({ type: "success", message: `PDF saved! (${pageImages.length} pages)` }));
                 }
             }
 
             setShowPrintModal(false);
-
         } catch (err: any) {
-
             console.error("Print/PDF Error:", err);
-
-            dispatch(showToast({
-                type: "error",
-                message: err?.message || "Failed to process. Please try again."
-            }));
-
+            dispatch(showToast({ type: "error", message: err?.message || "Failed to process. Please try again." }));
         } finally {
             setIsProcessing(false);
         }
@@ -370,7 +292,7 @@ const Invoice_View: React.FC = () => {
 
                             <div className="origin-top transform scale-[0.6] md:scale-[0.8] transition-transform bg-white shadow-xl">
 
-                                <div ref={printBatchRef}>
+                                <div>
                                     <InvoicePrintable
                                         invoices={batchInvoices}
                                         products={products}
@@ -406,6 +328,18 @@ const Invoice_View: React.FC = () => {
                     </div>
                 </div>
             )}
+            {showPrintModal && batchInvoices &&
+                createPortal(
+                    <div
+                        aria-hidden
+                        style={{ position: "fixed", left: -10000, top: 0, pointerEvents: "none" }}
+                    >
+                        <div ref={printBatchRef}>
+                            <InvoicePrintable invoices={batchInvoices} products={products} paperSize={paperSize} />
+                        </div>
+                    </div>,
+                    document.body
+                )}
 
         </div>
     );

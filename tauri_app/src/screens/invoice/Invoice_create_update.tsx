@@ -971,9 +971,8 @@ const Invoice_Create_Update: React.FC = () => {
                 value={companyId ?? ""}
                 onChange={(val) => {
                   setCompanyId(val === "" ? null : val);
-                  setEmployeeId(null); // ✅ Reset Employee
-                  setCustomerId(null); // ✅ Reset Customer
-                  setRows([makeEmptyRow()]); // ✅ Reset Line Items
+                  // ✅ Employee / Customer reset NAHI honge
+                  setRows([makeEmptyRow()]); // ✅ Line items reset (products company-specific hain)
                 }}
                 placeholder="-- Select Company --"
                 required={true}
@@ -983,6 +982,7 @@ const Invoice_Create_Update: React.FC = () => {
               />
             </div>
 
+            {/* Invoice Number */}
             <div>
               <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
@@ -1005,33 +1005,6 @@ const Invoice_Create_Update: React.FC = () => {
                 </p>
               )}
             </div>
-
-            {/* ✅ Employee Filtered by Company
-            <SearchableSelect
-              label="Employee"
-              options={allEmployees.map((e: any) => ({ id: e.id, name: e.name }))}
-              value={employeeId ?? ""}
-              onChange={(val) => {
-                setEmployeeId(val === "" ? null : val);
-                setCustomerId(null); // ✅ Reset Customer on Employee Change
-              }}
-              placeholder={companyId ? "-- Select Employee --" : "Select Company First"}
-              required={true}
-              error={employeeErr}
-              errorMessage="Please select an employee."
-              icon={<FaUserTie className="text-text-muted text-[10px]" />}
-            />
-
-            ✅ Customer Filtered by Employee
-            <SearchableSelect
-              label="Customer"
-              options={allCustomers.map((c: any) => ({ id: c.id, name: c.name }))}
-              value={customerId ?? ""}
-              onChange={(val) => setCustomerId(val === "" ? null : val)}
-              placeholder={employeeId ? "-- Select Customer --" : "Select Employee First"}
-              required={false}
-              icon={<FaUser className="text-text-muted text-[10px]" />}
-            /> */}
 
             {/* Employee — saare */}
             <SearchableSelect
@@ -1057,6 +1030,7 @@ const Invoice_Create_Update: React.FC = () => {
               icon={<FaUser className="text-text-muted text-[10px]" />}
             />
 
+            {/* Status */}
             <div>
               <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">
@@ -1076,6 +1050,7 @@ const Invoice_Create_Update: React.FC = () => {
               </select>
             </div>
 
+            {/* Invoice Date */}
             <div>
               <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">
                 <span className="flex items-center gap-1.5">

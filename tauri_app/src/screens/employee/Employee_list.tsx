@@ -77,7 +77,9 @@ const Employee_List = () => {
     const saved = localStorage.getItem("employee_list_columns");
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        // ✅ Merge: saved values + missing keys default se
+        return { ...DEFAULT_COLUMNS, ...parsed };
       } catch (e) {
         console.error("Failed to parse saved columns", e);
       }

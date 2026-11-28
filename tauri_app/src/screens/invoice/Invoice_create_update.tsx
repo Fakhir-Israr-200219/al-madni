@@ -20,7 +20,7 @@ import { fetchAllCustomers } from "../../app/Slices/customerSlice";
 import { fetchAllEmployees } from "../../app/Slices/employeeSlice";
 import { fetchCompanies } from "../../app/Slices/companySlice";
 import { showToast } from "../../app/Slices/toastSlice";
-import { verifyPin } from "../../app/Slices/settingSlice";
+import { fetchSettings, verifyPin } from "../../app/Slices/settingSlice";
 import ConfirmDeleteModal from "../../components/ConfirmDeleteModal";
 import VerifyPinModal from "../../components/VerifyPinModal";
 import {
@@ -379,6 +379,7 @@ const Invoice_Create_Update: React.FC = () => {
     dispatch(fetchAllCustomers());
     dispatch(fetchAllEmployees());
     dispatch(fetchCompanies());
+    dispatch(fetchSettings());
 
     if (isEdit && id) {
       dispatch(fetchInvoiceWithItems(Number(id)));
@@ -642,14 +643,21 @@ const Invoice_Create_Update: React.FC = () => {
     executeSave();
   };
 
+  // ✅ Handle Delete Intercept
   const handleDeleteConfirm = () => {
-    const hasInvoicePin = settings["invoice_edit_pin"] && settings["invoice_edit_pin"].trim() !== "";
+    // 1. Pehle Confirmation Modal ko band karo
     setShowDeleteModal(false);
 
+    // 2. Settings se PIN check karo
+    const savedPin = settings?.invoice_edit_pin;
+    const hasInvoicePin = savedPin && savedPin.trim() !== "";
+
+    // 3. Agar PIN set hai, toh PIN Modal kholo
     if (hasInvoicePin) {
       setPinAction("delete");
       setShowPinModal(true);
     } else {
+      // Agar PIN set nahi hai, toh direct delete karo
       executeDelete();
     }
   };

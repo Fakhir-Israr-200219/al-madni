@@ -1,9 +1,6 @@
 make colum visiblety futional
-show company name in emplyee list
 make transaction to hold any thing
 working on print ability
 working on date issue in invoice
-Employe or customer sary show kr du ok
-searchable select
 invocie delete main pin lagana hy bhai
 why customer id is not save here

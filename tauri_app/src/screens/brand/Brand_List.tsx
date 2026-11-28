@@ -22,7 +22,9 @@ import {
   FaDownload,
   FaFileAlt,
 } from "react-icons/fa";
-
+import { showToast } from "../../app/Slices/toastSlice";
+import { save } from "@tauri-apps/plugin-dialog";
+import { writeFile } from "@tauri-apps/plugin-fs";
 interface ColumnVisibility {
   id: boolean;
   name: boolean;
@@ -146,33 +148,47 @@ const Brand_List = () => {
   };
 
   // CSV Exporter
-  const handleExportCSV = useCallback(() => {
+  const handleExportCSV = useCallback(async () => {
     if (filteredBrands.length === 0) {
-      alert("No data available to export");
+      dispatch(showToast({ type: "error", message: "No data available to export." }));
       return;
     }
 
-    const headers = ["ID", "Brand Name", "Description", "Company Name", "Status"];
-    const rows = filteredBrands.map((b) => [
-      b.id,
-      `"${b.name.replace(/"/g, '""')}"`,
-      `"${(b.description || "").replace(/"/g, '""')}"`,
-      `"${getCompanyName(b.company_id, b.company_name).replace(/"/g, '""')}"`,
-      b.is_active ? "Active" : "Inactive",
-    ]);
+    try {
+      const headers = ["ID", "Brand Name", "Description", "Company Name", "Status"];
+      const rows = filteredBrands.map((b) => [
+        b.id,
+        `"${b.name.replace(/"/g, '""')}"`,
+        `"${(b.description || "").replace(/"/g, '""')}"`,
+        `"${getCompanyName(b.company_id, b.company_name).replace(/"/g, '""')}"`,
+        b.is_active ? "Active" : "Inactive",
+      ]);
 
-    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
+      const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
 
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `brands_export_${Date.now()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }, [filteredBrands, getCompanyName]);
+      const path = await save({
+        defaultPath: `brands_export_${new Date().toISOString().slice(0, 10)}.csv`,
+        filters: [{ name: "CSV", extensions: ["csv"] }],
+      });
+
+      // User ne dialog cancel kar diya
+      if (!path) return;
+
+      // BOM add kiya taake Excel mein Urdu/special characters sahi dikhein
+      const bytes = new TextEncoder().encode("\uFEFF" + csvContent);
+      await writeFile(path, bytes);
+
+      dispatch(
+        showToast({
+          type: "success",
+          message: `${filteredBrands.length} brands exported successfully!`,
+        })
+      );
+    } catch (err) {
+      console.error("Export failed:", err);
+      dispatch(showToast({ type: "error", message: "Export failed. Please try again." }));
+    }
+  }, [filteredBrands, getCompanyName, dispatch]);
 
   const resetAllFilters = () => {
     setNameFilter("");
@@ -466,16 +482,14 @@ const Brand_List = () => {
                   {visibleColumns.status && (
                     <td className="px-4 py-2.5">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${
-                          brand.is_active
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${brand.is_active
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-900/50"
                             : "bg-red-50 text-red-600 border border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-900/50"
-                        }`}
+                          }`}
                       >
                         <span
-                          className={`w-1 h-1 rounded-full mr-1 ${
-                            brand.is_active ? "bg-emerald-500" : "bg-red-500"
-                          }`}
+                          className={`w-1 h-1 rounded-full mr-1 ${brand.is_active ? "bg-emerald-500" : "bg-red-500"
+                            }`}
                         />
                         {brand.is_active ? "Active" : "Inactive"}
                       </span>

@@ -696,7 +696,11 @@ const InvoicePrintable = forwardRef<HTMLDivElement, InvoicePrintableProps>(
                 {inv.customer_name || "Walk-in Customer"}
               </div>
               <div style={{ fontSize: 10, color: "#6b7280" }}>
-                Customer ID: {inv.customer_id ?? "N/A"}
+                Customer: {inv.customer_name || "Walk-in Customer"}
+              </div>
+              {/* ✅ Company name add */}
+              <div style={{ fontSize: 10, color: "#374151", fontWeight: 600, marginTop: 3 }}>
+                Company: {(inv as any).company_name || "—"}
               </div>
             </div>
             <div style={{ textAlign: "right" }}>

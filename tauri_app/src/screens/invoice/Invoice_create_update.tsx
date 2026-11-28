@@ -260,10 +260,10 @@ const ProductPicker: React.FC<ProductPickerProps> = ({
                   onMouseEnter={() => setHighlightIndex(idx)}
                   onClick={() => selectAndClose(p)}
                   className={`w-full text-left px-2 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 cursor-pointer ${idx === highlightIndex
-                      ? "bg-orange-100 dark:bg-slate-700 text-orange-700 dark:text-orange-400 font-medium"
-                      : p.id === value
-                        ? "bg-orange-50/70 dark:bg-slate-800/50 text-orange-700 dark:text-orange-400 font-medium"
-                        : "text-text-main hover:bg-orange-50 dark:hover:bg-slate-800"
+                    ? "bg-orange-100 dark:bg-slate-700 text-orange-700 dark:text-orange-400 font-medium"
+                    : p.id === value
+                      ? "bg-orange-50/70 dark:bg-slate-800/50 text-orange-700 dark:text-orange-400 font-medium"
+                      : "text-text-main hover:bg-orange-50 dark:hover:bg-slate-800"
                     }`}
                 >
                   <span className="truncate">{p.name}</span>
@@ -852,15 +852,25 @@ const Invoice_Create_Update: React.FC = () => {
     return products.filter((p: any) => p.company_id === companyId);
   }, [products, companyId]);
 
-  const companyEmployees = useMemo(() => {
-    if (!companyId) return [];
-    return employees.filter((e: any) => e.company_id === companyId);
-  }, [employees, companyId]);
+  // const companyEmployees = useMemo(() => {
+  //   if (!companyId) return [];
+  //   return employees.filter((e: any) => e.company_id === companyId);
+  // }, [employees, companyId]);
 
-  const employeeCustomers = useMemo(() => {
-    if (!employeeId) return [];
-    return customers.filter((c: any) => c.employee_id === employeeId);
-  }, [customers, employeeId]);
+  // const employeeCustomers = useMemo(() => {
+  //   if (!employeeId) return [];
+  //   return customers.filter((c: any) => c.employee_id === employeeId);
+  // }, [customers, employeeId]);
+
+  // ✅ Saare employees (koi filter nahi)
+  const allEmployees = useMemo(() => {
+    return employees.map((e: any) => ({ id: e.id, name: e.name }));
+  }, [employees]);
+
+  // ✅ Saare customers (koi filter nahi)
+  const allCustomers = useMemo(() => {
+    return customers.map((c: any) => ({ id: c.id, name: c.name }));
+  }, [customers]);
 
   return (
     <div className="w-full space-y-4 pb-12">
@@ -1006,10 +1016,10 @@ const Invoice_Create_Update: React.FC = () => {
               )}
             </div>
 
-            {/* ✅ Employee Filtered by Company */}
+            {/* ✅ Employee Filtered by Company
             <SearchableSelect
               label="Employee"
-              options={companyEmployees.map((e: any) => ({ id: e.id, name: e.name }))}
+              options={allEmployees.map((e: any) => ({ id: e.id, name: e.name }))}
               value={employeeId ?? ""}
               onChange={(val) => {
                 setEmployeeId(val === "" ? null : val);
@@ -1022,13 +1032,37 @@ const Invoice_Create_Update: React.FC = () => {
               icon={<FaUserTie className="text-text-muted text-[10px]" />}
             />
 
-            {/* ✅ Customer Filtered by Employee */}
+            ✅ Customer Filtered by Employee
             <SearchableSelect
               label="Customer"
-              options={employeeCustomers.map((c: any) => ({ id: c.id, name: c.name }))}
+              options={allCustomers.map((c: any) => ({ id: c.id, name: c.name }))}
               value={customerId ?? ""}
               onChange={(val) => setCustomerId(val === "" ? null : val)}
               placeholder={employeeId ? "-- Select Customer --" : "Select Employee First"}
+              required={false}
+              icon={<FaUser className="text-text-muted text-[10px]" />}
+            /> */}
+
+            {/* Employee — saare */}
+            <SearchableSelect
+              label="Employee"
+              options={allEmployees}
+              value={employeeId ?? ""}
+              onChange={(val) => setEmployeeId(val === "" ? null : val)}
+              placeholder="-- Select Employee --"
+              required={true}
+              error={employeeErr}
+              errorMessage="Please select an employee."
+              icon={<FaUserTie className="text-text-muted text-[10px]" />}
+            />
+
+            {/* Customer — saare */}
+            <SearchableSelect
+              label="Customer"
+              options={allCustomers}
+              value={customerId ?? ""}
+              onChange={(val) => setCustomerId(val === "" ? null : val)}
+              placeholder="-- Select Customer --"
               required={false}
               icon={<FaUser className="text-text-muted text-[10px]" />}
             />
@@ -1309,10 +1343,10 @@ const Invoice_Create_Update: React.FC = () => {
 
               <div
                 className={`flex items-center justify-between pt-2 mt-1 border-t border-border-col ${totals.overpaid > 0
-                    ? "text-blue-600 dark:text-blue-400"
-                    : totals.due > 0
-                      ? "text-red-500 dark:text-red-400"
-                      : "text-emerald-600 dark:text-emerald-400"
+                  ? "text-blue-600 dark:text-blue-400"
+                  : totals.due > 0
+                    ? "text-red-500 dark:text-red-400"
+                    : "text-emerald-600 dark:text-emerald-400"
                   }`}
               >
                 <span className="font-bold text-sm">

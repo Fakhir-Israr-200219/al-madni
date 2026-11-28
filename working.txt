@@ -1,18 +1,9 @@
-make all list desc [x]
-after create any think return back to update [x]
-invoice be specidfic to the compnay company is root product empolye or anything in invoice is coem from company [x]
-make emopyee acossiate ko company [x]
-
-make direct print option
-print option only 2 a5 or 14
-if the cutomer have 2 invoices in the same day so print in single a4 invoice 
-remove print defult vrowser dialog
-strictly 2 option of print
-if count of line item is exceed so sfter the limit of line item use second page other side stric use single page 
-the item count we decide in after soe tiem
-
-
-phaly jis ko prinet kia hjaraha hy us ka date dhekho 
-us date main kia customer ni koi or ivoice hy us ko bhi uthao
-us ki line item ko count kro phir page ka size discript kr k user ko privew us main show kro
-phir print 
+make colum visiblety futional
+show company name in emplyee list
+make transaction to hold any thing
+working on print ability
+working on date issue in invoice
+Employe or customer sary show kr du ok
+searchable select
+invocie delete main pin lagana hy bhai
+why customer id is not save here

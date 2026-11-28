@@ -147,7 +147,7 @@ const Brand_List = () => {
     setVisibleColumns((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  // CSV Exporter
+  // CSV Exporte
   const handleExportCSV = useCallback(async () => {
     if (filteredBrands.length === 0) {
       dispatch(showToast({ type: "error", message: "No data available to export." }));

@@ -2,6 +2,9 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "../../app/store";
+import { save } from "@tauri-apps/plugin-dialog";
+import { writeFile } from "@tauri-apps/plugin-fs";
+import { showToast } from "../../app/Slices/toastSlice";
 import {
   fetchCompanies,
   searchCompanyById,
@@ -138,35 +141,51 @@ const Company_List = () => {
     setVisibleColumns((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const handleExportCSV = useCallback(() => {
+  const handleExportCSV = useCallback(async () => {
     if (filteredCompanies.length === 0) {
-      alert("No data available to export");
+      dispatch(
+        showToast({ type: "error", message: "No data available to export." })
+      );
       return;
     }
 
-    const headers = ["ID", "Company Name", "Phone", "Email", "Address", "City", "Status"];
-    const rows = filteredCompanies.map((c) => [
-      c.id,
-      `"${c.name.replace(/"/g, '""')}"`,
-      `"${(c.phone || "").replace(/"/g, '""')}"`,
-      `"${(c.email || "").replace(/"/g, '""')}"`,
-      `"${(c.address || "").replace(/"/g, '""')}"`,
-      `"${(c.city || "").replace(/"/g, '""')}"`,
-      c.is_active ? "Active" : "Inactive",
-    ]);
+    try {
+      const headers = ["ID", "Company Name", "Phone", "Email", "Address", "City", "Status"];
+      const rows = filteredCompanies.map((c) => [
+        c.id,
+        `"${c.name.replace(/"/g, '""')}"`,
+        `"${(c.phone || "").replace(/"/g, '""')}"`,
+        `"${(c.email || "").replace(/"/g, '""')}"`,
+        `"${(c.address || "").replace(/"/g, '""')}"`,
+        `"${(c.city || "").replace(/"/g, '""')}"`,
+        c.is_active ? "Active" : "Inactive",
+      ]);
 
-    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
+      const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
 
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `companies_export_${Date.now()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }, [filteredCompanies]);
+      const path = await save({
+        defaultPath: `companies_export_${new Date().toISOString().slice(0, 10)}.csv`,
+        filters: [{ name: "CSV", extensions: ["csv"] }],
+      });
+
+      // User ne dialog cancel kar diya
+      if (!path) return;
+
+      // BOM add kiya taake Excel mein Urdu/special characters sahi dikhein
+      const bytes = new TextEncoder().encode("\uFEFF" + csvContent);
+      await writeFile(path, bytes);
+
+      dispatch(
+        showToast({
+          type: "success",
+          message: `${filteredCompanies.length} companies exported successfully!`,
+        })
+      );
+    } catch (err) {
+      console.error("Export failed:", err);
+      dispatch(showToast({ type: "error", message: "Export failed. Please try again." }));
+    }
+  }, [filteredCompanies, dispatch]);
 
   const resetAllFilters = () => {
     setNameFilter("");

@@ -8,6 +8,9 @@ import {
 } from "../../app/Slices/employeeSlice";
 import { fetchAllRoles } from "../../app/Slices/roleSlice";
 import { fetchCompanies } from "../../app/Slices/companySlice"; // ✅ Company fetch
+import { save } from "@tauri-apps/plugin-dialog";
+import { writeFile } from "@tauri-apps/plugin-fs";
+import { showToast } from "../../app/Slices/toastSlice";
 import {
   FaSearch,
   FaColumns,
@@ -159,17 +162,20 @@ const Employee_List = () => {
   };
 
   // CSV Exporter
-  const handleExportCSV = useCallback(() => {
-    if (filteredEmployees.length === 0) {
-      alert("No data available to export");
-      return;
-    }
+  const handleExportCSV = useCallback(async () => {
+  if (filteredEmployees.length === 0) {
+    dispatch(
+      showToast({ type: "error", message: "No data available to export." })
+    );
+    return;
+  }
 
-    const headers = ["ID", "Name", "Company", "Email", "Phone", "Role", "PIN Code", "Status"]; // ✅ Add Company
+  try {
+    const headers = ["ID", "Name", "Company", "Email", "Phone", "Role", "PIN Code", "Status"];
     const rows = filteredEmployees.map((e) => [
       e.id,
       `"${e.name.replace(/"/g, '""')}"`,
-      `"${(e.company_name || "N/A").replace(/"/g, '""')}"`, // ✅ Add Company Name
+      `"${(e.company_name || "N/A").replace(/"/g, '""')}"`,
       `"${(e.email || "N/A").replace(/"/g, '""')}"`,
       `"${(e.phone || "N/A").replace(/"/g, '""')}"`,
       `"${(e.role_name || "Unassigned").replace(/"/g, '""')}"`,
@@ -178,17 +184,30 @@ const Employee_List = () => {
     ]);
 
     const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
 
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `employees_export_${Date.now()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }, [filteredEmployees]);
+    const path = await save({
+      defaultPath: `employees_export_${new Date().toISOString().slice(0, 10)}.csv`,
+      filters: [{ name: "CSV", extensions: ["csv"] }],
+    });
+
+    // User ne dialog cancel kar diya
+    if (!path) return;
+
+    // BOM add kiya taake Excel mein Urdu/special characters sahi dikhein
+    const bytes = new TextEncoder().encode("\uFEFF" + csvContent);
+    await writeFile(path, bytes);
+
+    dispatch(
+      showToast({
+        type: "success",
+        message: `${filteredEmployees.length} employees exported successfully!`,
+      })
+    );
+  } catch (err) {
+    console.error("Export failed:", err);
+    dispatch(showToast({ type: "error", message: "Export failed. Please try again." }));
+  }
+}, [filteredEmployees, dispatch]);
 
   // ✅ Theme Input Class
   const inputClass = "w-full pl-8 pr-7 py-1.5 bg-input-bg border border-border-col rounded-lg text-xs text-text-main placeholder:text-text-muted outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all";

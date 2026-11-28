@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "../../app/store";
+import { save } from "@tauri-apps/plugin-dialog";
+import { writeFile } from "@tauri-apps/plugin-fs";
 import {
   fetchAllPayments,
   deletePayment,
@@ -250,36 +252,52 @@ const Payment_List: React.FC = () => {
   };
 
   /* ---------- CSV Export ---------- */
-  const handleExportCSV = useCallback(() => {
+  const handleExportCSV = useCallback(async () => {
     if (filteredPayments.length === 0) {
-      alert("No payment data available to export");
+      dispatch(
+        showToast({ type: "error", message: "No payment data available to export." })
+      );
       return;
     }
 
-    const headers = ["ID", "Invoice #", "Customer", "Employee", "Amount", "Method", "Payment Date", "Note"];
-    const rows = filteredPayments.map((p) => [
-      p.id,
-      `"${(p.invoice_number || "").replace(/"/g, '""')}"`,
-      `"${(p.customer_name || "Walk-in").replace(/"/g, '""')}"`,
-      `"${(p.employee_name || "N/A").replace(/"/g, '""')}"`,
-      toNum(p.amount),
-      p.payment_method,
-      p.payment_date,
-      `"${(p.note || "").replace(/"/g, '""')}"`,
-    ]);
+    try {
+      const headers = ["ID", "Invoice #", "Customer", "Employee", "Amount", "Method", "Payment Date", "Note"];
+      const rows = filteredPayments.map((p) => [
+        p.id,
+        `"${(p.invoice_number || "").replace(/"/g, '""')}"`,
+        `"${(p.customer_name || "Walk-in").replace(/"/g, '""')}"`,
+        `"${(p.employee_name || "N/A").replace(/"/g, '""')}"`,
+        toNum(p.amount),
+        p.payment_method,
+        p.payment_date,
+        `"${(p.note || "").replace(/"/g, '""')}"`,
+      ]);
 
-    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
+      const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
 
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `payments_export_${Date.now()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }, [filteredPayments]);
+      const path = await save({
+        defaultPath: `payments_export_${new Date().toISOString().slice(0, 10)}.csv`,
+        filters: [{ name: "CSV", extensions: ["csv"] }],
+      });
+
+      // User ne dialog cancel kar diya
+      if (!path) return;
+
+      // BOM add kiya taake Excel mein Urdu/special characters sahi dikhein
+      const bytes = new TextEncoder().encode("\uFEFF" + csvContent);
+      await writeFile(path, bytes);
+
+      dispatch(
+        showToast({
+          type: "success",
+          message: `${filteredPayments.length} payments exported successfully!`,
+        })
+      );
+    } catch (err) {
+      console.error("Export failed:", err);
+      dispatch(showToast({ type: "error", message: "Export failed. Please try again." }));
+    }
+  }, [filteredPayments, dispatch]);
 
   // ✅ Theme Method Badges
   const methodBadgeClasses = (method: string) => {

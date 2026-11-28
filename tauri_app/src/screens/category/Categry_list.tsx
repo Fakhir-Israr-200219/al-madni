@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "../../app/store";
+import { save } from "@tauri-apps/plugin-dialog";
+import { writeFile } from "@tauri-apps/plugin-fs";
 import {
   fetchAllCategories,
   fetchCategoryById,
@@ -138,36 +140,47 @@ const CategoryList = () => {
   const colWidthClass = getColWidthClass();
 
   // CSV Exporter
-  const handleExportCSV = useCallback(() => {
+  const handleExportCSV = useCallback(async () => {
     if (filteredCategories.length === 0) {
       dispatch(
-        showToast({
-          type: "error",
-          message: "No data available to export",
-        })
+        showToast({ type: "error", message: "No data available to export." })
       );
       return;
     }
 
-    const headers = ["ID", "Category Name", "Description", "Status"];
-    const rows = filteredCategories.map((c) => [
-      c.id,
-      `"${c.name.replace(/"/g, '""')}"`,
-      `"${(c.description || "N/A").replace(/"/g, '""')}"`,
-      c.is_active ? "Active" : "Inactive",
-    ]);
+    try {
+      const headers = ["ID", "Category Name", "Description", "Status"];
+      const rows = filteredCategories.map((c) => [
+        c.id,
+        `"${c.name.replace(/"/g, '""')}"`,
+        `"${(c.description || "").replace(/"/g, '""')}"`,
+        c.is_active ? "Active" : "Inactive",
+      ]);
 
-    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
+      const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
 
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `categories_export_${Date.now()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+      const path = await save({
+        defaultPath: `categories_export_${new Date().toISOString().slice(0, 10)}.csv`,
+        filters: [{ name: "CSV", extensions: ["csv"] }],
+      });
+
+      // User ne dialog cancel kar diya
+      if (!path) return;
+
+      // BOM add kiya taake Excel mein Urdu/special characters sahi dikhein
+      const bytes = new TextEncoder().encode("\uFEFF" + csvContent);
+      await writeFile(path, bytes);
+
+      dispatch(
+        showToast({
+          type: "success",
+          message: `${filteredCategories.length} categories exported successfully!`,
+        })
+      );
+    } catch (err) {
+      console.error("Export failed:", err);
+      dispatch(showToast({ type: "error", message: "Export failed. Please try again." }));
+    }
   }, [filteredCategories, dispatch]);
 
   // ✅ Theme Input Class
@@ -401,11 +414,10 @@ const CategoryList = () => {
                   {visibleColumns.status && (
                     <td className={`px-4 py-2.5 ${colWidthClass}`}>
                       <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-medium text-[11px] ${
-                          category.is_active
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-medium text-[11px] ${category.is_active
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-900/50"
                             : "bg-gray-100 text-gray-600 border border-gray-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
-                        }`}
+                          }`}
                       >
                         {category.is_active ? (
                           <FaToggleOn className="text-emerald-500 dark:text-emerald-400 text-xs shrink-0" />

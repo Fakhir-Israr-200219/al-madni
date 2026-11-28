@@ -2,6 +2,9 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "../../app/store";
+import { save } from "@tauri-apps/plugin-dialog";
+import { writeFile } from "@tauri-apps/plugin-fs";
+import { showToast } from "../../app/Slices/toastSlice";
 import {
   fetchAllProducts,
   fetchProductById,
@@ -178,12 +181,15 @@ const Product_List: React.FC = () => {
     (filterIsActive !== null ? 1 : 0);
 
   // CSV Exporter
-  const handleExportCSV = useCallback(() => {
-    if (filteredProducts.length === 0) {
-      alert("No product data available to export");
-      return;
-    }
+  const handleExportCSV = useCallback(async () => {
+  if (filteredProducts.length === 0) {
+    dispatch(
+      showToast({ type: "error", message: "No product data available to export." })
+    );
+    return;
+  }
 
+  try {
     const headers = [
       "ID", "Name", "SKU", "Barcode", "Cost Price", "Selling Price",
       "Quantity", "Min Stock Alert", "Unit", "Category", "Brand",
@@ -195,7 +201,10 @@ const Product_List: React.FC = () => {
       `"${p.name.replace(/"/g, '""')}"`,
       `"${(p.sku || "").replace(/"/g, '""')}"`,
       `"${(p.barcode || "").replace(/"/g, '""')}"`,
-      p.cost_price, p.selling_price, p.quantity, p.min_stock_alert ?? "",
+      p.cost_price,
+      p.selling_price,
+      p.quantity,
+      p.min_stock_alert ?? "",
       `"${(p.unit || "").replace(/"/g, '""')}"`,
       `"${(p.category_name || "N/A").replace(/"/g, '""')}"`,
       `"${(p.brand_name || "N/A").replace(/"/g, '""')}"`,
@@ -204,17 +213,30 @@ const Product_List: React.FC = () => {
     ]);
 
     const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
 
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `products_export_${Date.now()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }, [filteredProducts]);
+    const path = await save({
+      defaultPath: `products_export_${new Date().toISOString().slice(0, 10)}.csv`,
+      filters: [{ name: "CSV", extensions: ["csv"] }],
+    });
+
+    // User ne dialog cancel kar diya
+    if (!path) return;
+
+    // BOM add kiya taake Excel mein Urdu/special characters sahi dikhein
+    const bytes = new TextEncoder().encode("\uFEFF" + csvContent);
+    await writeFile(path, bytes);
+
+    dispatch(
+      showToast({
+        type: "success",
+        message: `${filteredProducts.length} products exported successfully!`,
+      })
+    );
+  } catch (err) {
+    console.error("Export failed:", err);
+    dispatch(showToast({ type: "error", message: "Export failed. Please try again." }));
+  }
+}, [filteredProducts, dispatch]);
 
   // ✅ Theme Input Class
   const inputClass = "w-full pl-8 pr-7 py-1.5 bg-input-bg border border-border-col rounded-lg text-xs text-text-main placeholder:text-text-muted outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all";

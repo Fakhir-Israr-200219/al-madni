@@ -359,56 +359,69 @@ const Invoice_List: React.FC = () => {
         (filterDateFrom ? 1 : 0) +
         (filterDateTo ? 1 : 0);
 
-    const handleExportCSV = useCallback(() => {
+    const handleExportCSV = useCallback(async () => {
         if (filteredInvoices.length === 0) {
-            alert("No invoice data available to export");
+            dispatch(
+                showToast({ type: "error", message: "No invoice data available to export." })
+            );
             return;
         }
 
-        const headers = [
-            "ID",
-            "Invoice Number",
-            "Company",
-            "Customer",
-            "Employee",
-            "Total Amount",
-            "Discount",
-            "Tax",
-            "Grand Total",
-            "Due",
-            "Status",
-            "Created At",
-        ];
-        const rows = filteredInvoices.map((inv) => [
-            inv.id,
-            `"${inv.invoice_number.replace(/"/g, '""')}"`,
-            `"${(inv.company_name || "N/A").replace(/"/g, '""')}"`,
-            `"${(inv.customer_name || "Walk-in").replace(/"/g, '""')}"`,
-            `"${(inv.employee_name || "N/A").replace(/"/g, '""')}"`,
-            toNum(inv.total_amount),
-            toNum(inv.discount_amount),
-            toNum(inv.tax_amount),
-            toNum(inv.grand_total),
-            toNum(inv.due_amount),
-            inv.status,
-            inv.created_at,
-        ]);
+        try {
+            const headers = [
+                "ID",
+                "Invoice Number",
+                "Company",
+                "Customer",
+                "Employee",
+                "Total Amount",
+                "Discount",
+                "Tax",
+                "Grand Total",
+                "Due",
+                "Status",
+                "Created At",
+            ];
+            const rows = filteredInvoices.map((inv) => [
+                inv.id,
+                `"${inv.invoice_number.replace(/"/g, '""')}"`,
+                `"${(inv.company_name || "N/A").replace(/"/g, '""')}"`,
+                `"${(inv.customer_name || "Walk-in").replace(/"/g, '""')}"`,
+                `"${(inv.employee_name || "N/A").replace(/"/g, '""')}"`,
+                toNum(inv.total_amount),
+                toNum(inv.discount_amount),
+                toNum(inv.tax_amount),
+                toNum(inv.grand_total),
+                toNum(inv.due_amount),
+                inv.status,
+                inv.created_at,
+            ]);
 
-        const csvContent = [
-            headers.join(","),
-            ...rows.map((r) => r.join(",")),
-        ].join("\n");
-        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
+            const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
 
-        const link = document.createElement("a");
-        link.href = url;
-        link.setAttribute("download", `invoices_export_${Date.now()}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-    }, [filteredInvoices]);
+            const path = await save({
+                defaultPath: `invoices_export_${new Date().toISOString().slice(0, 10)}.csv`,
+                filters: [{ name: "CSV", extensions: ["csv"] }],
+            });
+
+            // User ne dialog cancel kar diya
+            if (!path) return;
+
+            // BOM add kiya taake Excel mein Urdu/special characters sahi dikhein
+            const bytes = new TextEncoder().encode("\uFEFF" + csvContent);
+            await writeFile(path, bytes);
+
+            dispatch(
+                showToast({
+                    type: "success",
+                    message: `${filteredInvoices.length} invoices exported successfully!`,
+                })
+            );
+        } catch (err) {
+            console.error("Export failed:", err);
+            dispatch(showToast({ type: "error", message: "Export failed. Please try again." }));
+        }
+    }, [filteredInvoices, dispatch]);
 
     const statusBadgeClasses = (status: string) => {
         switch (status.toLowerCase()) {
@@ -957,8 +970,8 @@ const Invoice_List: React.FC = () => {
                                                     </p>
                                                     <p
                                                         className={`text-[10px] ${hasDue
-                                                                ? "text-red-500 dark:text-red-400 font-medium"
-                                                                : "text-text-muted"
+                                                            ? "text-red-500 dark:text-red-400 font-medium"
+                                                            : "text-text-muted"
                                                             }`}
                                                     >
                                                         Due: Rs. {dueAmount.toLocaleString()}
@@ -1105,8 +1118,8 @@ const Invoice_List: React.FC = () => {
                                 <button
                                     onClick={() => setPaperSize("a4")}
                                     className={`px-6 py-1 rounded-md text-xs font-bold transition-all ${paperSize === "a4"
-                                            ? "bg-white dark:bg-slate-700 shadow-sm text-orange-600"
-                                            : "text-text-muted"
+                                        ? "bg-white dark:bg-slate-700 shadow-sm text-orange-600"
+                                        : "text-text-muted"
                                         }`}
                                 >
                                     A4
@@ -1114,8 +1127,8 @@ const Invoice_List: React.FC = () => {
                                 <button
                                     onClick={() => setPaperSize("a5")}
                                     className={`px-6 py-1 rounded-md text-xs font-bold transition-all ${paperSize === "a5"
-                                            ? "bg-white dark:bg-slate-700 shadow-sm text-orange-600"
-                                            : "text-text-muted"
+                                        ? "bg-white dark:bg-slate-700 shadow-sm text-orange-600"
+                                        : "text-text-muted"
                                         }`}
                                 >
                                     A5

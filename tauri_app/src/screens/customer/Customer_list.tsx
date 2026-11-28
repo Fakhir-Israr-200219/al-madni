@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "../../app/store"; // Store path as per your setup
+import { save } from "@tauri-apps/plugin-dialog";
+import { writeFile } from "@tauri-apps/plugin-fs";
+import { showToast } from "../../app/Slices/toastSlice";
 import {
   fetchAllCustomers,
   fetchCustomerById,
@@ -181,36 +184,52 @@ const CustomerList: React.FC = () => {
   };
 
   // Export CSV Handler
-  const handleExportCSV = useCallback(() => {
+  const handleExportCSV = useCallback(async () => {
     if (filteredCustomers.length === 0) {
-      alert("No customer data available to export");
+      dispatch(
+        showToast({ type: "error", message: "No customer data available to export." })
+      );
       return;
     }
 
-    const headers = ["ID", "Name", "Phone", "Email", "Area", "City", "Assigned Employee", "Status"];
-    const rows = filteredCustomers.map((c: any) => [
-      c.id,
-      `"${(c.name || "").replace(/"/g, '""')}"`,
-      `"${(c.phone || "N/A").replace(/"/g, '""')}"`,
-      `"${(c.email || "N/A").replace(/"/g, '""')}"`,
-      `"${(c.area || "N/A").replace(/"/g, '""')}"`,
-      `"${(c.city || "N/A").replace(/"/g, '""')}"`,
-      `"${(c.employee_name || "Unassigned").replace(/"/g, '""')}"`,
-      c.is_active ? "Active" : "Inactive",
-    ]);
+    try {
+      const headers = ["ID", "Name", "Phone", "Email", "Area", "City", "Assigned Employee", "Status"];
+      const rows = filteredCustomers.map((c: any) => [
+        c.id,
+        `"${(c.name || "").replace(/"/g, '""')}"`,
+        `"${(c.phone || "N/A").replace(/"/g, '""')}"`,
+        `"${(c.email || "N/A").replace(/"/g, '""')}"`,
+        `"${(c.area || "N/A").replace(/"/g, '""')}"`,
+        `"${(c.city || "N/A").replace(/"/g, '""')}"`,
+        `"${(c.employee_name || "Unassigned").replace(/"/g, '""')}"`,
+        c.is_active ? "Active" : "Inactive",
+      ]);
 
-    const csvContent = [headers.join(","), ...rows.map((r: any) => r.join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
+      const csvContent = [headers.join(","), ...rows.map((r: any) => r.join(","))].join("\n");
 
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `customers_export_${Date.now()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }, [filteredCustomers]);
+      const path = await save({
+        defaultPath: `customers_export_${new Date().toISOString().slice(0, 10)}.csv`,
+        filters: [{ name: "CSV", extensions: ["csv"] }],
+      });
+
+      // User ne dialog cancel kar diya
+      if (!path) return;
+
+      // BOM add kiya taake Excel mein Urdu/special characters sahi dikhein
+      const bytes = new TextEncoder().encode("\uFEFF" + csvContent);
+      await writeFile(path, bytes);
+
+      dispatch(
+        showToast({
+          type: "success",
+          message: `${filteredCustomers.length} customers exported successfully!`,
+        })
+      );
+    } catch (err) {
+      console.error("Export failed:", err);
+      dispatch(showToast({ type: "error", message: "Export failed. Please try again." }));
+    }
+  }, [filteredCustomers, dispatch]);
 
   // ✅ Theme Input Class
   const inputClass = "w-full pl-8 pr-7 py-1.5 bg-input-bg border border-border-col rounded-lg text-xs text-text-main placeholder:text-text-muted outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all";
@@ -529,8 +548,8 @@ const CustomerList: React.FC = () => {
                     <td className="px-4 py-2.5">
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${customer.is_active
-                            ? "bg-emerald-50 text-emerald-600 border border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-900/50"
-                            : "bg-gray-100 text-gray-500 border border-gray-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
+                          ? "bg-emerald-50 text-emerald-600 border border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-900/50"
+                          : "bg-gray-100 text-gray-500 border border-gray-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
                           }`}
                       >
                         {customer.is_active ? "Active" : "Inactive"}

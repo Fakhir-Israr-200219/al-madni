@@ -76,21 +76,7 @@ const Product_create_update: React.FC = () => {
   const isFirstRender = useRef(true);
 
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      // Initial mount par sirf fetch karo, brand reset mat karo
-      if (companyId !== "") {
-        dispatch(fetchBrands({ company_id: Number(companyId) }));
-      }
-      return;
-    }
-
-    if (companyId !== "") {
-      dispatch(fetchBrands({ company_id: Number(companyId) }));
-    } else {
-      dispatch(fetchBrands(undefined));
-    }
-    setBrandId(""); // ✅ sirf manual company change par reset
+    dispatch(fetchBrands(companyId !== "" ? { company_id: Number(companyId) } : undefined));
   }, [companyId, dispatch]);
 
 
@@ -631,11 +617,15 @@ const Product_create_update: React.FC = () => {
               />
 
               {/* Company SearchableSelect */}
+              {/* Company SearchableSelect */}
               <SearchableSelect
                 label="Company"
                 options={companies.map((c) => ({ id: c.id, name: c.name }))}
                 value={companyId}
-                onChange={setCompanyId}
+                onChange={(v) => {
+                  if (v !== companyId) setBrandId("");
+                  setCompanyId(v);
+                }}
                 placeholder="-- Select Company --"
                 required={false}
                 parentName="company"

@@ -10,7 +10,7 @@ pub struct CreateBrandInput {
 }
 
 // 2. Update Input DTO
-#[derive(Debug, Deserialize, Serialize, Clone )]
+#[derive(Debug, Deserialize, Serialize, Clone)]
 pub struct UpdateBrandInput {
     pub id: i32,
     pub name: String,

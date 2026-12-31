@@ -10,8 +10,6 @@ use crate::dtos::employee::{
 use crate::entities::employee::{
     ActiveModel, Entity as Employee, Model as EmployeeModel, Column as EmployeeColumn,
 };
-// ✅ Direct imports (alias ki zaroorat nahi)
-use crate::entities::company::{Column as CompanyColumn};
 use crate::entities::role::{Column as RoleColumn, Entity as RoleEntity};
 
 pub struct EmployeeRepository {
@@ -40,11 +38,10 @@ impl EmployeeRepository {
         new_employee.insert(&self.db).await
     }
 
-    // ✅ READ ALL — invoice pattern, koi alias nahi
+    // READ ALL
     pub async fn get_all(&self) -> Result<Vec<EmployeeResponseDto>, DbErr> {
-        Employee::find()                            // ✅ direct join
+        Employee::find()
             .left_join(RoleEntity)
-            .column_as(CompanyColumn::Name, "company_name")       // ✅ direct column
             .column_as(RoleColumn::Name, "role_name")
             .order_by_desc(EmployeeColumn::Id)
             .into_model::<EmployeeResponseDto>()
@@ -52,11 +49,10 @@ impl EmployeeRepository {
             .await
     }
 
-    // ✅ READ BY ID — same pattern
+    // READ BY ID
     pub async fn get_by_id(&self, id: i32) -> Result<Option<EmployeeResponseDto>, DbErr> {
         Employee::find_by_id(id)
             .left_join(RoleEntity)
-            .column_as(CompanyColumn::Name, "company_name")
             .column_as(RoleColumn::Name, "role_name")
             .into_model::<EmployeeResponseDto>()
             .one(&self.db)

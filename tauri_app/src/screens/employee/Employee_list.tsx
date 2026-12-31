@@ -7,7 +7,6 @@ import {
   fetchEmployeeById,
 } from "../../app/Slices/employeeSlice";
 import { fetchAllRoles } from "../../app/Slices/roleSlice";
-import { fetchCompanies } from "../../app/Slices/companySlice"; // ✅ Company fetch
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeFile } from "@tauri-apps/plugin-fs";
 import { showToast } from "../../app/Slices/toastSlice";
@@ -28,13 +27,11 @@ import {
   FaEnvelope,
   FaPhone,
   FaKey,
-  FaBuilding, // ✅ Company icon
 } from "react-icons/fa";
 
 interface ColumnVisibility {
   id: boolean;
   name: boolean;
-  company: boolean; // ✅ Add kiya
   email: boolean;
   phone: boolean;
   role: boolean;
@@ -46,7 +43,6 @@ interface ColumnVisibility {
 const DEFAULT_COLUMNS: ColumnVisibility = {
   id: true,
   name: true,
-  company: true, // ✅ Default true
   email: true,
   phone: true,
   role: true,
@@ -62,13 +58,11 @@ const Employee_List = () => {
   // Redux States
   const { employees, loading } = useSelector((state: RootState) => state.employee);
   const { roles } = useSelector((state: RootState) => state.role);
-  const { companies } = useSelector((state: RootState) => state.company); // ✅ Company State
 
   // Local States
   const [perPage, setPerPage] = useState<number>(20);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [search, setSearch] = useState<string>("");
-  const [selectedCompanyId, setSelectedCompanyId] = useState<string>(""); // ✅ Company Filter
   const [selectedRoleId, setSelectedRoleId] = useState<string>("");
   const [selectedStatus, setSelectedStatus] = useState<string>("");
   const [searchId, setSearchId] = useState<string>("");
@@ -81,7 +75,6 @@ const Employee_List = () => {
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        // ✅ Merge: saved values + missing keys default se
         return { ...DEFAULT_COLUMNS, ...parsed };
       } catch (e) {
         console.error("Failed to parse saved columns", e);
@@ -99,8 +92,7 @@ const Employee_List = () => {
   useEffect(() => {
     dispatch(fetchAllEmployees(undefined));
     if (roles.length === 0) dispatch(fetchAllRoles());
-    if (companies.length === 0) dispatch(fetchCompanies()); // ✅ Fetch Companies
-  }, [dispatch, roles.length, companies.length]);
+  }, [dispatch, roles.length]);
 
   const handleSearchChange = (val: string) => {
     setSearch(val);
@@ -133,11 +125,7 @@ const Employee_List = () => {
         emp.name.toLowerCase().includes(query) ||
         (emp.email && emp.email.toLowerCase().includes(query)) ||
         (emp.phone && emp.phone.toLowerCase().includes(query)) ||
-        (emp.role_name && emp.role_name.toLowerCase().includes(query)) ||
-        (emp.company_name && emp.company_name.toLowerCase().includes(query)); // ✅ Search company name
-
-      const matchesCompany =
-        !selectedCompanyId || emp.company_id === Number(selectedCompanyId); // ✅ Company Filter
+        (emp.role_name && emp.role_name.toLowerCase().includes(query));
 
       const matchesRole =
         !selectedRoleId || emp.role_id === Number(selectedRoleId);
@@ -146,9 +134,9 @@ const Employee_List = () => {
         !selectedStatus ||
         (selectedStatus === "active" ? emp.is_active : !emp.is_active);
 
-      return matchesSearch && matchesCompany && matchesRole && matchesStatus;
+      return matchesSearch && matchesRole && matchesStatus;
     });
-  }, [employees, searchedEmployee, search, selectedCompanyId, selectedRoleId, selectedStatus]);
+  }, [employees, searchedEmployee, search, selectedRoleId, selectedStatus]);
 
   // Pagination Logic
   const totalPages = Math.ceil(filteredEmployees.length / perPage) || 1;
@@ -163,54 +151,52 @@ const Employee_List = () => {
 
   // CSV Exporter
   const handleExportCSV = useCallback(async () => {
-  if (filteredEmployees.length === 0) {
-    dispatch(
-      showToast({ type: "error", message: "No data available to export." })
-    );
-    return;
-  }
+    if (filteredEmployees.length === 0) {
+      dispatch(
+        showToast({ type: "error", message: "No data available to export." })
+      );
+      return;
+    }
 
-  try {
-    const headers = ["ID", "Name", "Company", "Email", "Phone", "Role", "PIN Code", "Status"];
-    const rows = filteredEmployees.map((e) => [
-      e.id,
-      `"${e.name.replace(/"/g, '""')}"`,
-      `"${(e.company_name || "N/A").replace(/"/g, '""')}"`,
-      `"${(e.email || "N/A").replace(/"/g, '""')}"`,
-      `"${(e.phone || "N/A").replace(/"/g, '""')}"`,
-      `"${(e.role_name || "Unassigned").replace(/"/g, '""')}"`,
-      `"${e.pin_code || "N/A"}"`,
-      e.is_active ? "Active" : "Inactive",
-    ]);
+    try {
+      const headers = ["ID", "Name", "Email", "Phone", "Role", "PIN Code", "Status"];
+      const rows = filteredEmployees.map((e) => [
+        e.id,
+        `"${e.name.replace(/"/g, '""')}"`,
+        `"${(e.email || "N/A").replace(/"/g, '""')}"`,
+        `"${(e.phone || "N/A").replace(/"/g, '""')}"`,
+        `"${(e.role_name || "Unassigned").replace(/"/g, '""')}"`,
+        `"${e.pin_code || "N/A"}"`,
+        e.is_active ? "Active" : "Inactive",
+      ]);
 
-    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+      const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
 
-    const path = await save({
-      defaultPath: `employees_export_${new Date().toISOString().slice(0, 10)}.csv`,
-      filters: [{ name: "CSV", extensions: ["csv"] }],
-    });
+      const path = await save({
+        defaultPath: `employees_export_${new Date().toISOString().slice(0, 10)}.csv`,
+        filters: [{ name: "CSV", extensions: ["csv"] }],
+      });
 
-    // User ne dialog cancel kar diya
-    if (!path) return;
+      if (!path) return;
 
-    // BOM add kiya taake Excel mein Urdu/special characters sahi dikhein
-    const bytes = new TextEncoder().encode("\uFEFF" + csvContent);
-    await writeFile(path, bytes);
+      const bytes = new TextEncoder().encode("\uFEFF" + csvContent);
+      await writeFile(path, bytes);
 
-    dispatch(
-      showToast({
-        type: "success",
-        message: `${filteredEmployees.length} employees exported successfully!`,
-      })
-    );
-  } catch (err) {
-    console.error("Export failed:", err);
-    dispatch(showToast({ type: "error", message: "Export failed. Please try again." }));
-  }
-}, [filteredEmployees, dispatch]);
+      dispatch(
+        showToast({
+          type: "success",
+          message: `${filteredEmployees.length} employees exported successfully!`,
+        })
+      );
+    } catch (err) {
+      console.error("Export failed:", err);
+      dispatch(showToast({ type: "error", message: "Export failed. Please try again." }));
+    }
+  }, [filteredEmployees, dispatch]);
 
-  // ✅ Theme Input Class
-  const inputClass = "w-full pl-8 pr-7 py-1.5 bg-input-bg border border-border-col rounded-lg text-xs text-text-main placeholder:text-text-muted outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all";
+  // Theme Input Class
+  const inputClass =
+    "w-full pl-8 pr-7 py-1.5 bg-input-bg border border-border-col rounded-lg text-xs text-text-main placeholder:text-text-muted outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-200 transition-all";
 
   return (
     <div className="space-y-3 p-1 w-full mx-auto">
@@ -244,7 +230,7 @@ const Employee_List = () => {
               <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-xs" />
               <input
                 type="text"
-                placeholder="Name, Email, Phone, Company..."
+                placeholder="Name, Email, Phone, Role..."
                 value={search}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 className={inputClass}
@@ -261,27 +247,7 @@ const Employee_List = () => {
             </div>
           </div>
 
-          {/* Field 2: Company Filter */}
-          <div className="flex flex-col gap-1 w-full">
-            <label className="text-[11px] font-semibold text-text-muted">Company Filter:</label>
-            <select
-              value={selectedCompanyId}
-              onChange={(e) => {
-                setSelectedCompanyId(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="w-full px-2.5 py-1.5 bg-input-bg border border-border-col rounded-lg text-xs text-text-main font-medium outline-none focus:border-orange-500 transition-all cursor-pointer"
-            >
-              <option value="">All Companies</option>
-              {companies.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Field 3: Role Filter */}
+          {/* Field 2: Role Filter */}
           <div className="flex flex-col gap-1 w-full">
             <label className="text-[11px] font-semibold text-text-muted">Role Filter:</label>
             <select
@@ -300,11 +266,8 @@ const Employee_List = () => {
               ))}
             </select>
           </div>
-        </div>
 
-        {/* ROW 2: Status & Employee ID */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 w-full pt-1 border-t border-border-col">
-          {/* Status */}
+          {/* Field 3: Status Filter */}
           <div className="flex flex-col gap-1 w-full">
             <label className="text-[11px] font-semibold text-text-muted">Status Filter:</label>
             <select
@@ -320,7 +283,10 @@ const Employee_List = () => {
               <option value="inactive">Inactive Only</option>
             </select>
           </div>
+        </div>
 
+        {/* ROW 2: Employee ID */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 w-full pt-1 border-t border-border-col">
           {/* Employee ID Search */}
           <form onSubmit={handleSearchById} className="flex flex-col gap-1 w-full md:col-span-2">
             <label className="text-[11px] font-semibold text-text-muted">Employee ID:</label>
@@ -336,7 +302,7 @@ const Employee_List = () => {
             </div>
           </form>
 
-          <div className="hidden md:block"></div>
+          <div className="hidden md:block md:col-span-2"></div>
         </div>
 
         {/* ROW 3: Action Buttons */}
@@ -345,7 +311,6 @@ const Employee_List = () => {
             type="button"
             onClick={() => {
               setSearch("");
-              setSelectedCompanyId(""); // ✅ Reset Company
               setSelectedRoleId("");
               setSelectedStatus("");
               setSearchId("");
@@ -454,7 +419,6 @@ const Employee_List = () => {
               <tr className="bg-main-bg/50 border-b border-border-col text-text-muted text-[10px] font-bold uppercase tracking-wider">
                 {visibleColumns.id && <th className="px-4 py-2.5">ID</th>}
                 {visibleColumns.name && <th className="px-4 py-2.5">Employee</th>}
-                {visibleColumns.company && <th className="px-4 py-2.5">Company</th>} {/* ✅ Company Column */}
                 {visibleColumns.email && <th className="px-4 py-2.5">Email</th>}
                 {visibleColumns.phone && <th className="px-4 py-2.5">Phone</th>}
                 {visibleColumns.role && <th className="px-4 py-2.5">Role</th>}
@@ -484,16 +448,6 @@ const Employee_List = () => {
                         <FaUserTie className="text-orange-500 text-xs" />
                         {emp.name}
                       </div>
-                    </td>
-                  )}
-
-                  {/* COMPANY */}
-                  {visibleColumns.company && (
-                    <td className="px-4 py-2.5">
-                      <span className="flex items-center gap-1 text-[11px] font-medium text-text-main">
-                        <FaBuilding className="text-text-muted text-[10px]" />
-                        {emp.company_name || "N/A"}
-                      </span>
                     </td>
                   )}
 

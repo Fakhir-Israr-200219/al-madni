@@ -6,7 +6,7 @@ use sea_orm::{
 };
 
 use crate::dtos::invoice::{CreateInvoiceDto, InvoiceResponseDto, UpdateInvoiceDto};
-use crate::entities::company::{Column as CompanyColumn, Entity as CompanyEntity}; // ✅ Company import
+use crate::entities::company::{Column as CompanyColumn, Entity as CompanyEntity};
 use crate::entities::customer::{Column as CustomerColumn, Entity as CustomerEntity};
 use crate::entities::employee::{Column as EmployeeColumn, Entity as EmployeeEntity};
 use crate::entities::invoice::{

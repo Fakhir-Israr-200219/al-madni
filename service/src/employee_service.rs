@@ -1,9 +1,9 @@
+use crate::error::{AppError, AppResult};
 use db::dtos::employee::{
     CreateEmployeeDto, EmployeeFilterDto, EmployeeResponseDto, UpdateEmployeeDto,
 };
 use db::entities::employee::Model as EmployeeModel;
 use db::RepoContainer;
-use crate::error::{AppError, AppResult};
 use std::sync::Arc;
 
 pub struct EmployeeService {
@@ -17,17 +17,10 @@ impl EmployeeService {
 
     // 1. Create Employee
     pub async fn create_employee(&self, dto: CreateEmployeeDto) -> AppResult<EmployeeModel> {
-        // ✅ Validation Checks
+        // Validation Checks
         if dto.name.trim().is_empty() {
             return Err(AppError::Validation(
                 "Employee name cannot be empty!".to_owned(),
-            ));
-        }
-
-        // ✅ Company ID Validation
-        if dto.company_id <= 0 {
-            return Err(AppError::Validation(
-                "Invalid company ID!".to_owned(),
             ));
         }
 
@@ -63,7 +56,7 @@ impl EmployeeService {
         let mut employees = self.repos.employee.get_all().await?;
 
         if let Some(f) = filter {
-            // General Search (Name, Email, Phone, Company Name, Role Name)
+            // General Search (Name, Email, Phone, Role Name)
             if let Some(search_term) = f.search {
                 let term = search_term.to_lowercase();
                 if !term.trim().is_empty() {
@@ -77,27 +70,11 @@ impl EmployeeService {
                                 .as_ref()
                                 .map(|ph| ph.contains(&term))
                                 .unwrap_or(false)
-                            || e.company_name
-                                .as_ref()
-                                .map(|c| c.to_lowercase().contains(&term))
-                                .unwrap_or(false) // ✅ Company Name search
                             || e.role_name
                                 .as_ref()
                                 .map(|r| r.to_lowercase().contains(&term))
-                                .unwrap_or(false) // ✅ Role Name search
+                                .unwrap_or(false)
                     });
-                }
-            }
-
-            // ✅ Single Company ID Filter
-            if let Some(company_id) = f.company_id {
-                employees.retain(|e| e.company_id == company_id);
-            }
-
-            // ✅ Multiple Company IDs Filter
-            if let Some(company_ids) = f.company_ids {
-                if !company_ids.is_empty() {
-                    employees.retain(|e| company_ids.contains(&e.company_id));
                 }
             }
 
@@ -123,7 +100,7 @@ impl EmployeeService {
         Ok(employees)
     }
 
-    // 3. Fetch By ID (With Joined Role & Company)
+    // 3. Fetch By ID (With Joined Role)
     pub async fn fetch_employee_by_id(&self, id: i32) -> AppResult<EmployeeResponseDto> {
         let employee = self.repos.employee.get_by_id(id).await?;
 
@@ -141,13 +118,6 @@ impl EmployeeService {
         if dto.name.trim().is_empty() {
             return Err(AppError::Validation(
                 "Employee name cannot be empty!".to_owned(),
-            ));
-        }
-
-        // ✅ Company ID Validation
-        if dto.company_id <= 0 {
-            return Err(AppError::Validation(
-                "Invalid company ID!".to_owned(),
             ));
         }
 

@@ -10,7 +10,6 @@ import {
   fetchEmployeeById,
 } from "../../app/Slices/employeeSlice";
 import { fetchAllRoles } from "../../app/Slices/roleSlice";
-import { fetchCompanies } from "../../app/Slices/companySlice"; // ✅ Company fetch
 import { showToast } from "../../app/Slices/toastSlice";
 import {
   FaArrowLeft,
@@ -23,7 +22,6 @@ import {
   FaKey,
   FaToggleOn,
   FaTrashAlt,
-  FaBuilding, // ✅ Company Icon
 } from "react-icons/fa";
 import ConfirmDeleteModal from "../../components/ConfirmDeleteModal";
 import SearchableSelect from "../../components/SearchableSelect";
@@ -36,10 +34,8 @@ const Employee_create_update = () => {
 
   const { employees } = useSelector((state: RootState) => state.employee);
   const { roles } = useSelector((state: RootState) => state.role);
-  const { companies } = useSelector((state: RootState) => state.company); // ✅ Company State
 
   // Form Inputs State
-  const [companyId, setCompanyId] = useState<number | "">(""); // ✅ Company ID
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -57,15 +53,13 @@ const Employee_create_update = () => {
   // Load dropdown data if empty
   useEffect(() => {
     if (roles.length === 0) dispatch(fetchAllRoles());
-    if (companies.length === 0) dispatch(fetchCompanies()); // ✅ Fetch Companies
-  }, [dispatch, roles.length, companies.length]);
+  }, [dispatch, roles.length]);
 
   // Pre-fill form on Edit Mode
   useEffect(() => {
     if (isEdit && id) {
       const existing = employees.find((e) => e.id === Number(id));
       if (existing) {
-        setCompanyId(existing.company_id || ""); // ✅ Set Company ID
         setName(existing.name);
         setEmail(existing.email || "");
         setPhone(existing.phone || "");
@@ -76,7 +70,6 @@ const Employee_create_update = () => {
         dispatch(fetchEmployeeById(Number(id)))
           .unwrap()
           .then((emp) => {
-            setCompanyId(emp.company_id || ""); // ✅ Set Company ID
             setName(emp.name);
             setEmail(emp.email || "");
             setPhone(emp.phone || "");
@@ -92,10 +85,9 @@ const Employee_create_update = () => {
   }, [id, isEdit, employees, dispatch]);
 
   const nameErr = touched && !name.trim();
-  const companyErr = touched && !companyId; // ✅ Company validation
   const emailErr = touched && email.trim() !== "" && !/\S+@\S+\.\S+/.test(email);
 
-  // ✅ Theme Input Class
+  // Theme Input Class
   const inputClass = (err?: boolean) =>
     `w-full px-3.5 py-2 text-xs text-text-main bg-input-bg rounded-lg border transition-all duration-200 outline-none placeholder:text-text-muted ${
       err
@@ -108,8 +100,8 @@ const Employee_create_update = () => {
     if (e) e.preventDefault();
     setTouched(true);
 
-    if (!name.trim() || !companyId || emailErr || isSubmitting) {
-      if (!name.trim() || !companyId || emailErr) {
+    if (!name.trim() || emailErr || isSubmitting) {
+      if (!name.trim() || emailErr) {
         dispatch(
           showToast({
             type: "error",
@@ -121,7 +113,6 @@ const Employee_create_update = () => {
     }
 
     const payload = {
-      company_id: Number(companyId), // ✅ Company ID add kiya
       name: name.trim(),
       email: email.trim() === "" ? null : email.trim(),
       phone: phone.trim() === "" ? null : phone.trim(),
@@ -134,7 +125,7 @@ const Employee_create_update = () => {
 
     try {
       if (isEdit && id) {
-        // ✅ Update Case
+        // Update Case
         await dispatch(
           updateEmployee({ id: Number(id), ...payload })
         ).unwrap();
@@ -145,7 +136,7 @@ const Employee_create_update = () => {
           })
         );
       } else {
-        // ✅ Create Case
+        // Create Case
         const response = await dispatch(createEmployee(payload)).unwrap();
         dispatch(
           showToast({
@@ -154,9 +145,9 @@ const Employee_create_update = () => {
           })
         );
 
-        // ✅ Naya ID milne par Edit mode mein le jayein
+        // Naya ID milne par Edit mode mein le jayein
         if (response && response.id) {
-          await dispatch(fetchAllEmployees(undefined)); // List refresh
+          await dispatch(fetchAllEmployees(undefined));
           navigate(`/employees/edit/${response.id}`, { replace: true });
         }
       }
@@ -201,7 +192,6 @@ const Employee_create_update = () => {
   };
 
   const handleReset = () => {
-    setCompanyId(""); // ✅ Reset Company
     setName("");
     setEmail("");
     setPhone("");
@@ -291,22 +281,6 @@ const Employee_create_update = () => {
 
           {/* 3 COLUMNS GRID LAYOUT */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            
-            {/* ✅ Field: Company Select */}
-            <div className="md:col-span-3">
-              <SearchableSelect
-                label="Company"
-                options={companies.map((c) => ({ id: c.id, name: c.name }))}
-                value={companyId}
-                onChange={(val) => setCompanyId(val === "" ? "" : val)}
-                placeholder="-- Select Company --"
-                required={true}
-                error={companyErr}
-                errorMessage="Please select a company."
-                icon={<FaBuilding className="text-text-muted text-[10px]" />}
-              />
-            </div>
-
             {/* Field 1: Employee Name Input */}
             <div>
               <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5">

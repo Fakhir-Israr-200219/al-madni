@@ -5,7 +5,6 @@ import { invoke } from '@tauri-apps/api/core';
 
 export interface EmployeeResponseDto {
   id: number;
-  company_id: number; // ✅ Add kiya
   name: string;
   email: string | null;
   phone: string | null;
@@ -14,14 +13,12 @@ export interface EmployeeResponseDto {
   is_active: boolean;
   created_at: string;
   updated_at: string | null;
-  
+
   // Joined fields
-  role_name: string | null; 
-  company_name: string | null; // ✅ Add kiya
+  role_name: string | null;
 }
 
 export interface CreateEmployeeDto {
-  company_id: number; // ✅ Add kiya (Required)
   name: string;
   email?: string | null;
   phone?: string | null;
@@ -32,7 +29,6 @@ export interface CreateEmployeeDto {
 
 export interface UpdateEmployeeDto {
   id: number;
-  company_id: number; // ✅ Add kiya (Required)
   name: string;
   email?: string | null;
   phone?: string | null;
@@ -43,8 +39,6 @@ export interface UpdateEmployeeDto {
 
 export interface EmployeeFilterDto {
   search?: string | null;
-  company_id?: number | null;      // ✅ Add kiya
-  company_ids?: number[] | null;   // ✅ Add kiya
   role_id?: number | null;
   role_ids?: number[] | null;
   is_active?: boolean | null;

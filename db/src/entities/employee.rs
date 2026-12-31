@@ -6,7 +6,6 @@ use serde::{Deserialize, Serialize};
 pub struct Model {
     #[sea_orm(primary_key)]
     pub id: i32,
-    pub company_id: i32, // ✅ Required field
     pub name: String,
     pub email: Option<String>,
     pub phone: Option<String>,
@@ -20,12 +19,6 @@ pub struct Model {
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
 pub enum Relation {
     #[sea_orm(
-        belongs_to = "super::company::Entity",
-        from = "Column::CompanyId",
-        to = "super::company::Column::Id"
-    )]
-    Company,
-    #[sea_orm(
         belongs_to = "super::role::Entity",
         from = "Column::RoleId",
         to = "super::role::Column::Id"
@@ -37,13 +30,6 @@ pub enum Relation {
     Invoice,
     #[sea_orm(has_many = "super::payment::Entity")]
     Payment,
-}
-
-// ✅ Company ka Relation implement karein
-impl Related<super::company::Entity> for Entity {
-    fn to() -> RelationDef {
-        Relation::Company.def()
-    }
 }
 
 impl Related<super::role::Entity> for Entity {

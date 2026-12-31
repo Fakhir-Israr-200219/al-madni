@@ -11,7 +11,7 @@ use crate::entities::employee::{
     ActiveModel, Entity as Employee, Model as EmployeeModel, Column as EmployeeColumn,
 };
 // ✅ Direct imports (alias ki zaroorat nahi)
-use crate::entities::company::{Column as CompanyColumn, Entity as CompanyEntity};
+use crate::entities::company::{Column as CompanyColumn};
 use crate::entities::role::{Column as RoleColumn, Entity as RoleEntity};
 
 pub struct EmployeeRepository {
@@ -27,7 +27,6 @@ impl EmployeeRepository {
     pub async fn create(&self, input: CreateEmployeeDto) -> Result<EmployeeModel, DbErr> {
         let new_employee = ActiveModel {
             id: ActiveValue::NotSet,
-            company_id: Set(input.company_id),
             name: Set(input.name),
             email: Set(input.email),
             phone: Set(input.phone),
@@ -43,8 +42,7 @@ impl EmployeeRepository {
 
     // ✅ READ ALL — invoice pattern, koi alias nahi
     pub async fn get_all(&self) -> Result<Vec<EmployeeResponseDto>, DbErr> {
-        Employee::find()
-            .left_join(CompanyEntity)                             // ✅ direct join
+        Employee::find()                            // ✅ direct join
             .left_join(RoleEntity)
             .column_as(CompanyColumn::Name, "company_name")       // ✅ direct column
             .column_as(RoleColumn::Name, "role_name")
@@ -57,7 +55,6 @@ impl EmployeeRepository {
     // ✅ READ BY ID — same pattern
     pub async fn get_by_id(&self, id: i32) -> Result<Option<EmployeeResponseDto>, DbErr> {
         Employee::find_by_id(id)
-            .left_join(CompanyEntity)
             .left_join(RoleEntity)
             .column_as(CompanyColumn::Name, "company_name")
             .column_as(RoleColumn::Name, "role_name")
@@ -75,7 +72,6 @@ impl EmployeeRepository {
 
         match employee {
             Some(mut db_employee) => {
-                db_employee.company_id = Set(input.company_id);
                 db_employee.name = Set(input.name);
                 db_employee.email = Set(input.email);
                 db_employee.phone = Set(input.phone);
